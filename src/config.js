@@ -178,9 +178,12 @@ export const MOBILE_LAYOUT = {
   minBand: 420,
   touch: {
     joyX: 200, // joystick resting place, from its side
-    joyR: 130, // how far the knob goes from the centre (full speed at the edge)
+    joyR: 130, // how far the knob goes from the centre
     knobR: 56,
     deadZone: 0.15, // fraction of joyR that doesn't move the player
+    // Fraction of joyR that already gives full speed: on a small screen the thumb rarely
+    // gets to the edge, so a short push is enough to run.
+    fullSpeedAt: 0.45,
     // The buttons, in a diagonal on the other side: x from that side, dy from the middle
     // of the strip (positive: lower).
     kick: { x: 170, dy: 55, r: 118 },

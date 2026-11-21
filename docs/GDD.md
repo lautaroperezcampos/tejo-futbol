@@ -155,7 +155,8 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
   controles táctiles.
 - Abajo, la franja de **controles táctiles**:
   - **Joystick**, solo para moverse: aparece donde apoyás el pulgar en tu mitad de la
-    franja y lo sigue si se va lejos.
+    franja y lo sigue si se va lejos. Con un empujoncito ya corre a toda velocidad
+    (menos de la mitad del recorrido): en el celu el pulgar casi nunca llega al borde.
   - Del otro lado, **dos botones en diagonal**: **PATEAR** grande, abajo hacia el borde, y
     **DASH** más chico, arriba hacia el medio, para pasar el pulgar de DASH a PATEAR y
     meter el super zapatazo. El aro de DASH se llena con la carga y se pone amarillo

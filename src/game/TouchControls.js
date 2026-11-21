@@ -104,16 +104,18 @@ export default class TouchControls {
   }
 
   // What the player is doing this frame: { move, kickPressed, kickHeld, dash }.
+  // The speed climbs quickly from the dead zone to full at fullSpeedAt of the radius.
   read() {
-    const { joyR, deadZone } = MOBILE_LAYOUT.touch;
+    const { joyR, deadZone, fullSpeedAt } = MOBILE_LAYOUT.touch;
     let move = { x: 0, y: 0 };
     if (this.joy) {
       const dx = (this.joy.finger.x - this.joy.base.x) / joyR;
       const dy = (this.joy.finger.y - this.joy.base.y) / joyR;
       const len = Math.hypot(dx, dy);
       if (len > deadZone) {
-        move = { x: dx / Math.max(1, len), y: dy / Math.max(1, len) };
+        const speed = Math.min(1, (len - deadZone) / (fullSpeedAt - deadZone));
         this.lastMove = { x: dx / len, y: dy / len };
+        move = { x: this.lastMove.x * speed, y: this.lastMove.y * speed };
       }
     }
     const dash = this.dashPressed;
