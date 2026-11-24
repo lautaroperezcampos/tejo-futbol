@@ -37,7 +37,7 @@ export default class SetupPanel {
 
     const top = rows.length > 2 ? 230 : 290;
     const height = 240 + rows.length * 90 + 110;
-    const dim = scene.add.rectangle(0, 0, GAME_W, GAME_H, COLORS.ink, 0.78).setOrigin(0).setInteractive();
+    const dim = scene.add.rectangle(0, -GAME_H, GAME_W, GAME_H * 3, COLORS.ink, 0.78).setOrigin(0).setInteractive();
     const panel = scene.add.graphics();
     panel.fillStyle(COLORS.ink, 1);
     panel.fillRoundedRect(cx - 316, top + 6, 632, height, 26);

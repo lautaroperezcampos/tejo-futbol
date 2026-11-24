@@ -3,7 +3,7 @@ import { GAME_W, GAME_H, COLORS, PALETTE, FONTS } from '../config.js';
 import { makeTextures, kitTexture } from '../art.js';
 import {
   titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton, sportsCard, levelBadge, levelOf, starsOf,
-  keycap, padButton,
+  keycap, padButton, menuBackground,
 } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { NATION_BY_ID, CONFEDERATIONS } from '../cup/nations.js';
@@ -39,8 +39,7 @@ export default class NationSelectScene extends Phaser.Scene {
     makeTextures(this);
     wipeIn(this);
     playMenuMusic(this);
-    this.add.image(0, 0, 'menuBg').setOrigin(0);
-    this.add.rectangle(0, 0, GAME_W, GAME_H, COLORS.ink, 0.6).setOrigin(0);
+    menuBackground(this, 0.6);
     titleText(this, CX, 72, t('nation.title'), 50).setAngle(-3);
     optionsButton(this, GAME_W - 48, 48);
 

@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { GAME_W, GAME_H, COLORS, PALETTE, FONTS } from '../config.js';
 import { makeTextures } from '../art.js';
 import { flagTexture } from '../cup/flags.js';
-import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel } from '../ui.js';
+import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { pickKits } from '../league/teams.js';
 import { NATION_BY_ID } from '../cup/nations.js';
@@ -42,8 +42,7 @@ export default class CupScene extends Phaser.Scene {
     this.user = NATION_BY_ID[this.cup.userId];
     this.modal = null;
 
-    this.add.image(0, 0, 'menuBg').setOrigin(0);
-    this.add.rectangle(0, 0, GAME_W, GAME_H, COLORS.ink, 0.62).setOrigin(0);
+    menuBackground(this, 0.62);
     this.content = this.add.container(0, 0);
     this.views = this.availableViews();
     if (!this.views.includes(this.view)) this.view = this.views[0];
@@ -388,7 +387,7 @@ export default class CupScene extends Phaser.Scene {
     const finished = isFinished(this.cup);
     const title = t(finished ? 'cup.newTitle' : 'cup.quitTitle');
     const detail = finished ? t('cup.newDetail') : t('cup.quitDetail', { team: this.user.short });
-    const dim = this.add.rectangle(0, 0, GAME_W, GAME_H, COLORS.ink, 0.75).setOrigin(0).setInteractive();
+    const dim = this.add.rectangle(0, -GAME_H, GAME_W, GAME_H * 3, COLORS.ink, 0.75).setOrigin(0).setInteractive();
     const panel = this.add.graphics();
     panel.fillStyle(COLORS.ink, 1);
     panel.fillRoundedRect(CX - 316, 400, 632, 330, 26);

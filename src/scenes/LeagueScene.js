@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { GAME_W, GAME_H, COLORS, PALETTE, FONTS, LEAGUE } from '../config.js';
 import { makeTextures, kitTexture } from '../art.js';
-import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel } from '../ui.js';
+import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { TEAM_BY_ID, pickKits } from '../league/teams.js';
 import {
@@ -50,8 +50,7 @@ export default class LeagueScene extends Phaser.Scene {
     this.user = TEAM_BY_ID[this.league.userId];
     this.modal = null;
 
-    this.add.image(0, 0, 'menuBg').setOrigin(0);
-    this.add.rectangle(0, 0, GAME_W, GAME_H, COLORS.ink, 0.62).setOrigin(0);
+    menuBackground(this, 0.62);
     this.content = this.add.container(0, 0);
 
     this.views = this.availableViews();
@@ -262,7 +261,7 @@ export default class LeagueScene extends Phaser.Scene {
       : t('league.quitDetail', { team: this.user.short, round: Math.min(this.league.round + 1, totalRounds(this.league)), total: totalRounds(this.league) });
 
     // The dim layer swallows clicks so nothing behind the dialog reacts.
-    const dim = this.add.rectangle(0, 0, GAME_W, GAME_H, COLORS.ink, 0.75).setOrigin(0).setInteractive();
+    const dim = this.add.rectangle(0, -GAME_H, GAME_W, GAME_H * 3, COLORS.ink, 0.75).setOrigin(0).setInteractive();
     const panel = this.add.graphics();
     panel.fillStyle(COLORS.ink, 1);
     panel.fillRoundedRect(CX - 316, 400, 632, 330, 26);

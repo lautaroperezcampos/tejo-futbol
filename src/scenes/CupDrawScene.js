@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { GAME_W, GAME_H, COLORS, PALETTE, FONTS } from '../config.js';
 import { makeTextures } from '../art.js';
-import { titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton } from '../ui.js';
+import { titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton, menuBackground } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { NATION_BY_ID } from '../cup/nations.js';
 import { flagTexture } from '../cup/flags.js';
@@ -36,8 +36,7 @@ export default class CupDrawScene extends Phaser.Scene {
     makeTextures(this);
     wipeIn(this);
     playMenuMusic(this);
-    this.add.image(0, 0, 'menuBg').setOrigin(0);
-    this.add.rectangle(0, 0, GAME_W, GAME_H, COLORS.ink, 0.62).setOrigin(0);
+    menuBackground(this, 0.62);
     const groups = this.cup.format === 'groups';
     titleText(this, CX, 66, t(groups ? 'draw.titleGroups' : 'draw.titleBracket'), 46).setAngle(-3);
     this.status = uiText(this, CX, 132, '', 17, PALETTE.yellow);

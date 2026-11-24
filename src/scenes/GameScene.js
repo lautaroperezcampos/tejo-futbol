@@ -24,7 +24,7 @@ import {
   floatText, drawEyes, drawNetRipple, makeFans, drawCrowd, headingIntoGoal,
 } from '../game/juice.js';
 import { MATCH_SECONDS, botConfigFor } from '../league/league.js';
-import { MOBILE, vibrate } from '../mobile.js';
+import { MOBILE, SCREEN_H, vibrate } from '../mobile.js';
 import TouchControls from '../game/TouchControls.js';
 import { mainColor, pickKits, TEAM_BY_ID } from '../league/teams.js';
 
@@ -233,9 +233,9 @@ export default class GameScene extends Phaser.Scene {
   // pitch; screen y = UI y - uiCam.scrollY.
   layoutMobile() {
     const { crop, barH, minBand } = MOBILE_LAYOUT;
-    const h = Math.max(GAME_H, Math.round((GAME_W * window.innerHeight) / window.innerWidth));
+    const h = SCREEN_H;
     this.scale.setGameSize(GAME_W, h);
-    this.events.once('shutdown', () => this.scale.setGameSize(GAME_W, GAME_H));
+    this.events.once('shutdown', () => this.scale.setGameSize(GAME_W, h));
     const fieldH = Math.min((crop.h * GAME_W) / crop.w, h - barH - minBand);
     const zoom = fieldH / crop.h;
     const fieldW = crop.w * zoom;

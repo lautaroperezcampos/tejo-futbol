@@ -1,8 +1,8 @@
 import * as Phaser from 'phaser';
-import { GAME_W, GAME_H, BOT_LEVELS } from './config.js';
+import { GAME_W, BOT_LEVELS } from './config.js';
 import { TEAM_BY_ID } from './league/teams.js';
 import { trailerLeague } from './league/league.js';
-import { setupMobilePage } from './mobile.js';
+import { setupMobilePage, SCREEN_H } from './mobile.js';
 import { loadTranslations } from './i18n.js';
 import MenuScene from './scenes/MenuScene.js';
 import GameScene from './scenes/GameScene.js';
@@ -47,7 +47,7 @@ function startGame() {
     type: Phaser.AUTO,
     parent: 'game',
     width: GAME_W,
-    height: GAME_H,
+    height: SCREEN_H,
     backgroundColor: '#1d1240',
     scale: {
       mode: Phaser.Scale.FIT,

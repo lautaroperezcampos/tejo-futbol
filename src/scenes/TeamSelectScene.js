@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { GAME_W, GAME_H, COLORS, PALETTE, WIN_GOALS, FRIENDLY_LENGTHS, PITCHES } from '../config.js';
 import { makeTextures, kitTexture } from '../art.js';
 import {
-  titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton, sportsCard, levelBadge, levelOf, starsOf,
+  titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton, sportsCard, levelBadge, levelOf, starsOf, menuBackground,
 } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { TEAMS, pickKits } from '../league/teams.js';
@@ -48,8 +48,7 @@ export default class TeamSelectScene extends Phaser.Scene {
     makeTextures(this);
     wipeIn(this);
     playMenuMusic(this);
-    this.add.image(0, 0, 'menuBg').setOrigin(0);
-    this.add.rectangle(0, 0, GAME_W, GAME_H, COLORS.ink, 0.6).setOrigin(0);
+    menuBackground(this, 0.6);
 
     this.titleTxt = titleText(this, CX, 72, '', 50).setAngle(-3);
     this.subTxt = uiText(this, CX, 132, '', 19, PALETTE.yellow);

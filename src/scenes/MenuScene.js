@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { GAME_W, COLORS, PALETTE, FONTS } from '../config.js';
 import { makeTextures, SPRITE_SCALE } from '../art.js';
 import {
-  titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, openOptions,
+  titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, openOptions, menuBackground,
 } from '../ui.js';
 import { unlockAudio, sfx } from '../sound.js';
 import { loadLeague, totalRounds, isFinished as isLeagueFinished, currentPlayoffRound } from '../league/league.js';
@@ -43,7 +43,7 @@ export default class MenuScene extends Phaser.Scene {
     this.page = null;
     this.focus = null;
 
-    this.add.image(0, 0, 'menuBg').setOrigin(0);
+    menuBackground(this);
 
     // Logo: burst + ball behind the tilted title, ribbon underneath.
     const burst = this.add.image(CX + 230, 160, 'burst').setScale(1.2);

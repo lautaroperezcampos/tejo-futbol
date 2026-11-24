@@ -3,10 +3,18 @@
 // on-screen controls; PCs, laptops with a touch screen included, keep the normal version.
 // ?celular forces the phone version (to try it from a PC) and ?pc the normal one.
 import { t } from './i18n.js';
+import { GAME_W, GAME_H } from './config.js';
 
 const params = new URLSearchParams(window.location.search);
 export const MOBILE = params.has('celular')
   || (!params.has('pc') && window.matchMedia('(pointer: coarse)').matches);
+
+// Height of the game: on a phone the canvas takes the shape of the screen (taller than the
+// usual 820 x 1120), so there are no bands above and below. Menus centre their usual layout
+// on it (centerOnTallScreen in ui.js) and stretch their background to cover it all.
+export const SCREEN_H = MOBILE
+  ? Math.max(GAME_H, Math.round((GAME_W * window.innerHeight) / window.innerWidth))
+  : GAME_H;
 
 // Joystick on the right and kick button on the left (chosen in the options).
 const INVERT_KEY = 'tejo-futbol-controles-invertidos';

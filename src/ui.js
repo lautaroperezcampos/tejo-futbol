@@ -65,6 +65,7 @@ export function goTo(scene, key, data = {}) {
 // Call at the start of every scene's create().
 export function wipeIn(scene) {
   scene.leaving = false;
+  if (!scene.uiCam) centerOnTallScreen(scene);
   if (!scene.registry.get('wipeIn')) return;
   scene.registry.set('wipeIn', false);
   const make = () => makeWipe(scene);
@@ -76,11 +77,20 @@ export function wipeIn(scene) {
   });
 }
 
-// Screens opened over a match on a phone, where the screen is taller than the usual
-// layout: centres the 820 x 1120 layout on it.
+// On a phone the screen is taller than the usual 820 x 1120 layout (see SCREEN_H in
+// mobile.js): this centres the layout on it. wipeIn() calls it for every screen.
 export function centerOnTallScreen(scene) {
   const extra = scene.scale.height - GAME_H;
   if (extra > 0) scene.cameras.main.setScroll(0, -extra / 2);
+}
+
+// The stadium background of the menus, covering the whole screen (on a phone it's scaled
+// up to the screen's height, losing a bit of the sides), with an optional dark layer.
+export function menuBackground(scene, shade = 0) {
+  const top = scene.cameras.main.scrollY;
+  const height = scene.scale.height;
+  scene.add.image(GAME_W / 2, top, 'menuBg').setOrigin(0.5, 0).setScale(height / GAME_H);
+  if (shade) scene.add.rectangle(0, top, GAME_W, height, COLORS.ink, shade).setOrigin(0);
 }
 
 export function titleText(scene, x, y, text, size, color = PALETTE.titleFill) {
