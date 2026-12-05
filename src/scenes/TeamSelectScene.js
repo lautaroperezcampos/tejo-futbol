@@ -171,10 +171,11 @@ export default class TeamSelectScene extends Phaser.Scene {
 
     this.homeKit.setTexture(kitTexture(this, team.home, '10'));
     this.awayKit.setTexture(kitTexture(this, team.away, '10'));
-    const name = team.name.toUpperCase();
+    // Clubs go by their code (no real names); the city goes with the tagline.
+    const name = team.short.toUpperCase();
     this.nameText.setText(name).setFontSize(name.length > 12 ? 42 : 50);
     this.starsText.setText(starsOf(team.strength));
-    this.tagText.setText(tagline(team.strength));
+    this.tagText.setText(team.city ? `${team.city.toUpperCase()}  ·  ${tagline(team.strength)}` : tagline(team.strength));
     this.badge.setLevel(levelOf(team.strength));
     this.chooseBtn.container.list[1].setText(t('common.choose', { team: team.short }));
 

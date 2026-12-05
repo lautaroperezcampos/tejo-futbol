@@ -20,12 +20,11 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
   elegido, no el equipo.
 
 ## Liga Argentina
-- 30 equipos con sus colores reales (sin escudos): River, Boca, Racing, Independiente,
-  Estudiantes, Gimnasia, San Lorenzo, Huracán, Unión, Talleres, Rosario Central, Newell's,
-  Vélez, Argentinos Juniors, Platense, Defensa y Justicia, Belgrano, Tigre, Banfield,
-  Atlético Tucumán, Lanús, Instituto, Independiente Rivadavia, Barracas Central, Central
-  Córdoba, Sarmiento, Aldosivi, Deportivo Riestra, Gimnasia de Mendoza y Estudiantes de
-  Río Cuarto.
+- 30 equipos con los colores de los clubes de Primera, **sin escudos ni nombres reales**
+  (son marcas registradas, y para la Play Store no se pueden usar): cada uno aparece con
+  una **sigla de tres letras** (RIV, BOC, RAC, IND...) y su **ciudad**. En el editor cada
+  jugador les puede poner el nombre que quiera. La lista con siglas y ciudades está en
+  `src/league/teams.js`.
 - **Dos zonas de 15**, sorteadas en cada liga nueva. Los clásicos van siempre separados,
   uno en cada zona: River-Boca, Racing-Independiente, San Lorenzo-Huracán,
   Estudiantes-Gimnasia, Central-Newell's, Talleres-Belgrano, Vélez-Argentinos,
