@@ -5,15 +5,18 @@ import {
   titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton, sportsCard, levelBadge, levelOf, starsOf, menuBackground,
 } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
-import { TEAMS, pickKits } from '../league/teams.js';
-import { newLeague, saveLeague } from '../league/league.js';
+import { TEAMS, CUSTOM_CLUBS, pickKits } from '../league/teams.js';
+import { B_TEAMS } from '../league/teamsB.js';
+import { newLeague, saveLeague, LEAGUE_KEYS } from '../league/league.js';
+import { newCareer } from '../career/career.js';
 import SetupPanel from '../setupPanel.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
 
 const CX = GAME_W / 2;
 const CARD = { x: 50, y: 170, w: GAME_W - 100, h: 520 };
-const STRIP = { top: 750, perRow: 10, step: 68, rowGap: 66, thumbScale: 0.36 };
+// The strip of kits: rows of perRow (12 for the B's 36 clubs), and the tabs above it.
+const STRIP = { top: 762, perRow: 10, step: 68, rowGap: 64, thumbScale: 0.36, tabsY: 712 };
 const CHOOSE_Y = 990;
 
 // One line under the stars, by how strong the club is.
@@ -25,23 +28,40 @@ function tagline(strength) {
 }
 
 // FIFA-style club picker (same look as the cup's NationSelectScene): a big card with the
-// selected club (home and away kits, level, stars) and a strip with the 20 kits below.
-// Left/right browse the clubs, up/down jump between the two rows of the strip.
-// For a league you pick one club. For a friendly (1 vs 1 or vs bot) you pick two: first
-// player 1's, then player 2's (or the bot's).
+// selected club (home and away kits, level, stars) and a strip with the kits below.
+// Left/right browse the clubs, up/down jump between the rows of the strip. When there's
+// more than one group of clubs (Primera, B Nacional, the user's own), tabs above the strip
+// switch between them (Q / E, L1 / R1, or a click).
+// For a league or a career you pick one club. For a friendly (1 vs 1 or vs bot) you pick
+// two: first player 1's, then player 2's (or the bot's).
 export default class TeamSelectScene extends Phaser.Scene {
   constructor() {
     super('TeamSelect');
   }
 
-  // data.purpose: 'league' (default) | 'friendly'; friendlies also get data.mode
-  // ('pvp' | 'bot') and data.level (bot difficulty).
+  // data.purpose: 'league' (Primera, the default) | 'leagueB' | 'career' | 'friendly';
+  // friendlies also get data.mode ('pvp' | 'bot') and data.level (bot difficulty).
   init(data) {
     this.purpose = data.purpose ?? 'league';
     this.friendly = { mode: data.mode, level: data.level };
     this.picks = [];
     this.setup = null;
     this.index = 0;
+    this.groupIndex = 0;
+  }
+
+  // The groups of clubs this picker offers.
+  get groups() {
+    const primera = { label: 'team.group.primera', teams: TEAMS };
+    const b = { label: 'team.group.b', teams: B_TEAMS };
+    const mine = CUSTOM_CLUBS.length ? [{ label: 'team.group.custom', teams: CUSTOM_CLUBS }] : [];
+    if (this.purpose === 'league') return [primera];
+    if (this.purpose === 'leagueB') return [b];
+    return [primera, b, ...mine];
+  }
+
+  get teams() {
+    return this.groups[this.groupIndex].teams;
   }
 
   create() {
@@ -69,9 +89,12 @@ export default class TeamSelectScene extends Phaser.Scene {
         this.setup.key(event.code);
         return;
       }
-      const n = TEAMS.length;
-      const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -STRIP.perRow, ArrowDown: STRIP.perRow, KeyA: -1, KeyD: 1, KeyW: -STRIP.perRow, KeyS: STRIP.perRow };
+      const n = this.teams.length;
+      const row = this.perRow;
+      const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -row, ArrowDown: row, KeyA: -1, KeyD: 1, KeyW: -row, KeyS: row };
       if (moves[event.code]) this.select((this.index + moves[event.code] + n) % n);
+      else if (event.code === 'KeyQ') this.switchGroup(-1);
+      else if (event.code === 'KeyE') this.switchGroup(1);
       else if (event.code === 'Enter' || event.code === 'Space') this.confirm();
       else if (event.code === 'Escape') this.back();
     };
@@ -80,7 +103,12 @@ export default class TeamSelectScene extends Phaser.Scene {
   }
 
   get team() {
-    return TEAMS[this.index];
+    return this.teams[this.index];
+  }
+
+  // The B's 36 clubs go in rows of 12, smaller.
+  get perRow() {
+    return this.teams.length > 30 ? 12 : STRIP.perRow;
   }
 
   // ---------- building ----------
@@ -88,9 +116,9 @@ export default class TeamSelectScene extends Phaser.Scene {
   makeCard() {
     sportsCard(this, CARD);
 
-    this.homeKit = this.add.image(CX - 60, 345, kitTexture(this, TEAMS[0].home, '10')).setScale(1.7);
+    this.homeKit = this.add.image(CX - 60, 345, kitTexture(this, this.team.home, '10')).setScale(1.7);
     this.tweens.add({ targets: this.homeKit, y: 333, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    this.awayKit = this.add.image(CX + 215, 372, kitTexture(this, TEAMS[0].away, '10')).setScale(0.95);
+    this.awayKit = this.add.image(CX + 215, 372, kitTexture(this, this.team.away, '10')).setScale(0.95);
     uiText(this, CX + 215, 446, t('team.away'), 15, '#bfb3ff');
     this.badge = levelBadge(this, CARD.x + 78, CARD.y + 84);
 
@@ -104,33 +132,68 @@ export default class TeamSelectScene extends Phaser.Scene {
       const arrow = titleText(this, ax, CARD.y + CARD.h / 2, dir < 0 ? '◀' : '▶', 44, PALETTE.yellow);
       this.tweens.add({ targets: arrow, x: ax + dir * 6, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       const zone = this.add.zone(ax, CARD.y + CARD.h / 2, 70, 120).setInteractive({ useHandCursor: true });
-      zone.on('pointerdown', () => this.select((this.index + dir + TEAMS.length) % TEAMS.length));
+      zone.on('pointerdown', () => this.select((this.index + dir + this.teams.length) % this.teams.length));
     }
     const cardZone = this.add.zone(CX, CARD.y + CARD.h / 2, CARD.w - 140, CARD.h).setInteractive({ useHandCursor: true });
     cardZone.on('pointerdown', () => this.confirm());
   }
 
-  // The home kits in rows of 10; click one to see it, click it again to pick it.
+  // The home kits of the current group in rows; click one to see it, click it again to
+  // pick it. Rebuilt when the group changes.
   makeStrip() {
-    const left = CX - ((STRIP.perRow - 1) * STRIP.step) / 2;
-    this.thumbs = TEAMS.map((team, i) => {
-      const x = left + (i % STRIP.perRow) * STRIP.step;
-      const y = STRIP.top + Math.floor(i / STRIP.perRow) * STRIP.rowGap;
+    this.stripParts?.forEach((part) => part.destroy());
+    this.stripParts = [];
+    const perRow = this.perRow;
+    const step = perRow > 10 ? 58 : STRIP.step;
+    const scale = perRow > 10 ? 0.31 : STRIP.thumbScale;
+    const left = CX - ((perRow - 1) * step) / 2;
+    this.thumbs = this.teams.map((team, i) => {
+      const x = left + (i % perRow) * step;
+      const y = STRIP.top + Math.floor(i / perRow) * STRIP.rowGap;
       const frame = this.add.graphics();
-      const img = this.add.image(0, 0, kitTexture(this, team.home, '')).setScale(STRIP.thumbScale);
+      const img = this.add.image(0, 0, kitTexture(this, team.home, '')).setScale(scale);
       const thumb = this.add.container(x, y, [frame, img]);
-      const zone = this.add.zone(x, y, STRIP.step, STRIP.rowGap - 6).setInteractive({ useHandCursor: true });
+      const zone = this.add.zone(x, y, step, STRIP.rowGap - 6).setInteractive({ useHandCursor: true });
       zone.on('pointerdown', () => (i === this.index ? this.confirm() : this.select(i)));
-      return { thumb, frame };
+      this.stripParts.push(thumb, zone);
+      return { thumb, frame, radius: step / 2 - 3 };
     });
-    const rows = Math.ceil(TEAMS.length / STRIP.perRow);
-    this.counter = uiText(this, CX, STRIP.top + (rows - 1) * STRIP.rowGap + 48, '', 16, '#bfb3ff');
+    const rows = Math.ceil(this.teams.length / perRow);
+    this.counter = uiText(this, CX, STRIP.top + (rows - 1) * STRIP.rowGap + 44, '', 16, '#bfb3ff');
+    this.stripParts.push(this.counter);
+    this.makeTabs();
+  }
+
+  // Tabs over the strip when there's more than one group: "◀ PRIMERA ▶".
+  makeTabs() {
+    this.tabsText?.destroy();
+    this.tabsZones?.forEach((z) => z.destroy());
+    this.tabsText = null;
+    this.tabsZones = [];
+    if (this.groups.length < 2) return;
+    this.tabsText = titleText(this, CX, STRIP.tabsY, `◀  ${t(this.groups[this.groupIndex].label)}  ▶`, 26, PALETTE.yellow);
+    for (const dir of [-1, 1]) {
+      const zone = this.add.zone(CX + dir * 150, STRIP.tabsY, 300, 50).setInteractive({ useHandCursor: true });
+      zone.on('pointerdown', () => this.switchGroup(dir));
+      this.tabsZones.push(zone);
+    }
+  }
+
+  switchGroup(dir) {
+    if (this.groups.length < 2) return;
+    sfx.select();
+    this.groupIndex = (this.groupIndex + dir + this.groups.length) % this.groups.length;
+    this.index = 0;
+    this.tag?.destroy();
+    this.tag = null;
+    this.makeStrip();
+    this.show();
   }
 
   updateTitles() {
-    if (this.purpose === 'league') {
+    if (this.purpose !== 'friendly') {
       this.titleTxt.setText(t('team.title.league'));
-      this.subTxt.setText(t('team.sub.league'));
+      this.subTxt.setText(t({ league: 'team.sub.league', leagueB: 'team.sub.leagueB', career: 'team.sub.career' }[this.purpose]));
       return;
     }
     const vsBot = this.friendly.mode === 'bot';
@@ -139,7 +202,7 @@ export default class TeamSelectScene extends Phaser.Scene {
       this.subTxt.setText(t(vsBot ? 'team.sub.p1.bot' : 'team.sub.p1.pvp'));
     } else {
       this.titleTxt.setText(t(vsBot ? 'team.title.rival' : 'team.title.p2'));
-      this.subTxt.setText(t('team.sub.p2', { team: TEAMS[this.picks[0]].short }));
+      this.subTxt.setText(t('team.sub.p2', { team: this.picks[0].short }));
     }
   }
 
@@ -154,20 +217,20 @@ export default class TeamSelectScene extends Phaser.Scene {
 
   show() {
     const team = this.team;
-    this.thumbs.forEach(({ thumb, frame }, i) => {
+    this.thumbs.forEach(({ thumb, frame, radius }, i) => {
       const on = i === this.index;
       frame.clear();
       if (on) {
         frame.fillStyle(COLORS.ink, 1);
-        frame.fillCircle(2, 4, 31);
+        frame.fillCircle(2, 4, radius);
         frame.fillStyle(COLORS.yellow, 1);
-        frame.fillCircle(0, 0, 31);
+        frame.fillCircle(0, 0, radius);
       }
       this.tweens.killTweensOf(thumb);
       this.tweens.add({ targets: thumb, scale: on ? 1.2 : 0.95, duration: 150, ease: 'Back.Out' });
       thumb.setDepth(on ? 2 : 1).setAlpha(on ? 1 : 0.8);
     });
-    this.counter.setText(`${this.index + 1} / ${TEAMS.length}`);
+    this.counter.setText(`${this.index + 1} / ${this.teams.length}`);
 
     this.homeKit.setTexture(kitTexture(this, team.home, '10'));
     this.awayKit.setTexture(kitTexture(this, team.away, '10'));
@@ -224,29 +287,34 @@ export default class TeamSelectScene extends Phaser.Scene {
     sfx.confirm();
     const index = this.index;
 
-    if (this.purpose === 'league') {
-      const team = TEAMS[index];
+    if (this.purpose !== 'friendly') {
+      const team = this.teams[index];
       this.openSetup({
         icons: [{ texture: kitTexture(this, team.home, '10'), scale: 0.55 }],
-        subtitle: t('team.leagueSetup', { team: team.short }),
+        subtitle: t(this.purpose === 'career' ? 'team.careerSetup' : 'team.leagueSetup', { team: team.short }),
         difficulty: 'medium',
         onStart: ({ difficulty, hazards }) => {
-          saveLeague(newLeague(team.id, difficulty, hazards));
-          goTo(this, 'League', { view: 'table' });
+          if (this.purpose === 'career') {
+            newCareer(team.id, difficulty, hazards);
+            goTo(this, 'Career');
+            return;
+          }
+          const format = this.purpose === 'leagueB' ? 'b' : 'primera';
+          saveLeague(newLeague(team.id, difficulty, hazards, { format }));
+          goTo(this, 'League', { view: 'table', storage: format === 'b' ? LEAGUE_KEYS.b : LEAGUE_KEYS.primera });
         },
       });
       return;
     }
 
-    this.picks.push(index);
+    this.picks.push(this.teams[index]);
     if (this.picks.length === 1) {
       this.addTag(index);
       this.updateTitles();
       return;
     }
     // Both may pick the same team: the second one then wears the alternative kit.
-    const t1 = TEAMS[this.picks[0]];
-    const t2 = TEAMS[this.picks[1]];
+    const [t1, t2] = this.picks;
     const kits = pickKits(t1, t2);
     const vsBot = this.friendly.mode === 'bot';
     // 1 vs 1: they pick which end player 1 defends (player 2 gets the other); it stays

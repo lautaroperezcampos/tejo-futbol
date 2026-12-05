@@ -3,6 +3,7 @@ import { GAME_W, BOT_LEVELS } from './config.js';
 import { TEAM_BY_ID } from './league/teams.js';
 import { trailerLeague } from './league/league.js';
 import { setupMobilePage, SCREEN_H } from './mobile.js';
+import { backupSaves } from './saves.js';
 import { loadTranslations } from './i18n.js';
 import MenuScene from './scenes/MenuScene.js';
 import GameScene from './scenes/GameScene.js';
@@ -38,6 +39,8 @@ function applyTrailerLink() {
   window.history.replaceState(null, '', window.location.pathname);
 }
 
+// A copy of every save before anything else runs (see src/saves.js).
+backupSaves();
 applyTrailerLink();
 setupMobilePage();
 Promise.all([loadFonts(), loadTranslations()]).then(startGame);

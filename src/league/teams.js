@@ -15,6 +15,9 @@
 // strength (0..1) mixes titles, international cups, history and recent form. It sets how
 // well the team's bot plays and how it fares in the simulated matches.
 
+import { B_TEAMS } from './teamsB.js';
+import { INTL_CLUBS } from '../career/intlClubs.js';
+
 export const TEAMS = [
   { id: 'river', short: 'RIV', name: 'RIV', city: 'Buenos Aires', strength: 0.95,
     home: { pattern: 'sash', colors: ['#ffffff', '#e30613'] },
@@ -117,7 +120,15 @@ export const CLASSICS = [
   ['indrivadavia', 'gimnasiamza'], ['tucuman', 'centralcordoba'],
 ];
 
-export const TEAM_BY_ID = Object.fromEntries(TEAMS.map((t) => [t.id, t]));
+// Clubs created in the editor (src/league/clubEdits.js adds them when the game starts).
+export const CUSTOM_CLUBS = [];
+
+// Every club the game knows, by id: Primera, B Nacional, the foreign clubs of the career's
+// cups and the custom ones. Clubs without a long name go by their code.
+export const TEAM_BY_ID = Object.fromEntries([...TEAMS, ...B_TEAMS, ...INTL_CLUBS].map((t) => {
+  t.name ??= t.short;
+  return [t.id, t];
+}));
 
 // How much of each colour shows for each pattern, to estimate the kit's overall colour.
 const MAIN_SHARE = { solid: 1, trim: 0.8, stripes: 0.5, band: 0.65, sash: 0.75, halves: 0.5, v: 0.8, checks: 0.5 };

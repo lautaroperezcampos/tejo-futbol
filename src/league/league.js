@@ -1,22 +1,49 @@
-// League mode: two zones of 15 and then knockout playoffs. Everyone plays their zone once
-// (14 matches) plus two interzonal matches: the classic, all on the same matchday, and a
-// random one against the team that rests in the other zone that round. That makes 16
-// matchdays with every team playing. The top 8 of each zone go to the round of 16.
+// League mode, in two formats (league.format):
+//   'primera' (the default): two zones of 15 and then knockout playoffs. Everyone plays
+//     their zone once (14 matches) plus two interzonal matches: the classic, all on the same
+//     matchday, and a random one against the team that rests in the other zone that round.
+//     That makes 16 matchdays with every team playing. The top 8 of each zone go to the
+//     round of 16.
+//   'b' (B Nacional): two zones of 18, home and away (34 matchdays) plus the interzonal
+//     matchday of classics, 35 in all. The zone winners play a final for the first
+//     promotion; 2nd to 8th of each zone play the "reducido" (single matches), which the
+//     final's loser joins in the quarter-finals, for the second one. The last 2 of each
+//     zone go down.
+// A league is saved under league.storage (the standalone Primera, the standalone B and the
+// career each keep their own).
 import { TEAMS, TEAM_BY_ID, CLASSICS } from './teams.js';
-import { BOT_LEVELS, BALL, LEAGUE } from '../config.js';
+import { B_TEAMS, B_CLASSICS } from './teamsB.js';
+import { BOT_LEVELS, BALL, LEAGUE, LEAGUE_B } from '../config.js';
 
-const STORAGE_KEY = 'tejo-futbol-liga-v2';
+export const LEAGUE_KEYS = {
+  primera: 'tejo-futbol-liga-v2',
+  b: 'tejo-futbol-liga-b-v1',
+  career: 'tejo-futbol-carrera-liga-v1',
+};
+const STORAGE_KEY = LEAGUE_KEYS.primera;
 export const MATCH_SECONDS = 90;
 
 // ---------- creation and saving ----------
 
 // difficulty: 'veryEasy' | 'easy' | 'medium' | 'hard' (see botConfigFor). hazards: ice & soap on/off.
-export function newLeague(userId, difficulty = 'medium', hazards = false) {
-  const { zones, pairs } = drawZones();
+// format: 'primera' | 'b'. teams: the clubs taking part (ids), by default all of that
+// division (the career passes its own, after promotions and relegations). storage: where
+// it's saved.
+export function newLeague(userId, difficulty = 'medium', hazards = false, { format = 'primera', teams = null, storage = null } = {}) {
+  const b = format === 'b';
+  const ids = teams ?? (b ? B_TEAMS : TEAMS).map((t) => t.id);
+  const { zones, pairs } = drawZones(ids, b ? B_CLASSICS : CLASSICS);
   return {
-    userId, difficulty, hazards, zones, round: 0, schedule: buildSchedule(pairs), results: [], prevPositions: null,
+    format, storage: storage ?? (b ? LEAGUE_KEYS.b : STORAGE_KEY),
+    userId, difficulty, hazards, zones, round: 0, schedule: b ? buildScheduleB(pairs) : buildSchedule(pairs),
+    results: [], prevPositions: null,
     stage: 'zones', rounds: [], bracketSeen: false, eliminated: false, champion: null,
+    promoted: [], relegated: [], userDone: false,
   };
+}
+
+export function isB(league) {
+  return league.format === 'b';
 }
 
 // The user's results in trailerLeague, repeated: a good campaign, not a perfect one.
@@ -36,11 +63,15 @@ export function trailerLeague(userId, difficulty = 'medium') {
   return league;
 }
 
-export function loadLeague() {
+export function loadLeague(key = STORAGE_KEY) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     const league = raw ? JSON.parse(raw) : null;
-    return league && league.zones && TEAM_BY_ID[league.userId] ? league : null;
+    if (!league || !league.zones || !TEAM_BY_ID[league.userId]) return null;
+    // Leagues saved by earlier versions lack the newer fields: they get the defaults.
+    return {
+      format: 'primera', storage: key, promoted: [], relegated: [], userDone: false, bracketSeen: true, ...league,
+    };
   } catch {
     return null;
   }
@@ -48,15 +79,15 @@ export function loadLeague() {
 
 export function saveLeague(league) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(league));
+    localStorage.setItem(league.storage ?? STORAGE_KEY, JSON.stringify(league));
   } catch {
     // Private mode or storage full: the league still works until the tab is closed.
   }
 }
 
-export function clearLeague() {
+export function clearLeague(key = STORAGE_KEY) {
   try {
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(key);
   } catch {
     // Nothing to clear.
   }
@@ -64,12 +95,15 @@ export function clearLeague() {
 
 // Classics are split between the zones, each side picked at random; the teams without a
 // classic are shared out at random and paired up among themselves for that matchday.
-function drawZones() {
-  const inClassic = new Set(CLASSICS.flat());
-  const free = shuffle(TEAMS.map((t) => t.id).filter((id) => !inClassic.has(id)));
+// (Only the classics with both clubs in this league count.)
+function drawZones(ids, classics) {
+  const present = new Set(ids);
+  const pairsOfClassics = classics.filter(([a, b]) => present.has(a) && present.has(b));
+  const inClassic = new Set(pairsOfClassics.flat());
+  const free = shuffle(ids.filter((id) => !inClassic.has(id)));
   const freePairs = [];
   for (let i = 0; i < free.length; i += 2) freePairs.push([free[i], free[i + 1]]);
-  const pairs = shuffle([...CLASSICS, ...freePairs]).map(([a, b]) => (Math.random() < 0.5 ? [a, b] : [b, a]));
+  const pairs = shuffle([...pairsOfClassics.map((p) => [...p]), ...freePairs]).map(([a, b]) => (Math.random() < 0.5 ? [a, b] : [b, a]));
   return { zones: { A: pairs.map((p) => p[0]), B: pairs.map((p) => p[1]) }, pairs };
 }
 
@@ -88,6 +122,35 @@ function buildSchedule(pairs) {
   const classics = pairs.map(([x, y]) => (Math.random() < 0.5 ? [x, y] : [y, x]));
   rounds.splice(LEAGUE.classicRound - 1, 0, classics);
   return rounds;
+}
+
+// B Nacional: each zone plays home and away (the second half mirrors the first with the
+// homes swapped), and both zones play on the same matchdays. The classics (one pair per
+// club, across the zones) go on matchday LEAGUE_B.classicRound.
+function buildScheduleB(pairs) {
+  const a = doubleRoundRobin(pairs.map((p) => p[0]));
+  const b = doubleRoundRobin(pairs.map((p) => p[1]));
+  const rounds = a.map((matches, r) => [...matches, ...b[r]]);
+  const classics = pairs.map(([x, y]) => (Math.random() < 0.5 ? [x, y] : [y, x]));
+  rounds.splice(LEAGUE_B.classicRound - 1, 0, classics);
+  return rounds;
+}
+
+// Circle method for an even number of teams, twice: the return leg swaps the homes.
+function doubleRoundRobin(ids) {
+  const list = shuffle([...ids]);
+  const n = list.length;
+  const first = [];
+  for (let r = 0; r < n - 1; r++) {
+    const matches = [];
+    for (let i = 0; i < n / 2; i++) {
+      const pair = [list[i], list[n - 1 - i]];
+      matches.push(r % 2 ? pair.reverse() : pair);
+    }
+    first.push(matches);
+    list.splice(1, 0, list.pop());
+  }
+  return [...first, ...first.map((matches) => matches.map(([h, a]) => [a, h]))];
 }
 
 // Gives every team of zone A a rival from zone B that isn't its classic rival.
@@ -150,16 +213,17 @@ export function currentPlayoffRound(league) {
 
 // Whether the matchday about to be played is the classics one.
 export function isClassicRound(league) {
-  return league.stage === 'zones' && league.round === LEAGUE.classicRound - 1;
+  return league.stage === 'zones' && league.round === (isB(league) ? LEAGUE_B : LEAGUE).classicRound - 1;
 }
 
 export function userZone(league) {
   return league.zones.A.includes(league.userId) ? 'A' : 'B';
 }
 
-// The user's next match: { home, away, userIsHome, knockout }, or null if they're out.
+// The user's next match: { home, away, userIsHome, knockout }, or null if they're out
+// (or, in the B, already promoted as champions).
 export function nextUserMatch(league) {
-  if (league.stage === 'done' || league.eliminated) return null;
+  if (league.stage === 'done' || league.eliminated || league.userDone) return null;
   if (league.stage === 'zones') {
     const [home, away] = league.schedule[league.round].find(([h, a]) => h === league.userId || a === league.userId);
     return { home, away, userIsHome: home === league.userId, knockout: false };
@@ -172,7 +236,7 @@ export function nextUserMatch(league) {
 export function recordUserMatch(league, userGoals, rivalGoals) {
   if (league.stage === 'playoffs') {
     const m = nextUserMatch(league);
-    if (m) playPlayoffRound(league, { a: m.home, ag: m.userIsHome ? userGoals : rivalGoals, bg: m.userIsHome ? rivalGoals : userGoals });
+    if (m) playRound(league, { a: m.home, ag: m.userIsHome ? userGoals : rivalGoals, bg: m.userIsHome ? rivalGoals : userGoals });
     saveLeague(league);
     return;
   }
@@ -185,14 +249,127 @@ export function recordUserMatch(league, userGoals, rivalGoals) {
   league.results.push(round);
   league.prevPositions = prev;
   league.round++;
-  if (league.round === league.schedule.length) startPlayoffs(league);
+  if (league.round === league.schedule.length) (isB(league) ? startPlayoffsB : startPlayoffs)(league);
   saveLeague(league);
 }
 
-// The user is out: plays every remaining match to crown a champion.
+// A whole season played by the computer, nobody's team in it (the career uses it for the
+// division the user isn't in). Nothing is saved.
+export function simulateSeason(format, teams) {
+  const league = newLeague(null, 'medium', false, { format, teams });
+  for (const round of league.schedule) {
+    league.results.push(round.map(([home, away]) => ({ home, away, ...simulateMatch(TEAM_BY_ID[home], TEAM_BY_ID[away]) })));
+  }
+  league.round = league.schedule.length;
+  (isB(league) ? startPlayoffsB : startPlayoffs)(league);
+  while (league.stage === 'playoffs') playRound(league, null);
+  return league;
+}
+
+// "Simular": the user's match is played by the computer too. In a knockout a draw is
+// settled like a golden goal, leaning toward the stronger team.
+export function simulateUserMatch(league) {
+  const m = nextUserMatch(league);
+  if (!m) return;
+  let { hg, ag } = simulateMatch(TEAM_BY_ID[m.home], TEAM_BY_ID[m.away]);
+  if (m.knockout && hg === ag) {
+    const ph = 0.5 + (TEAM_BY_ID[m.home].strength - TEAM_BY_ID[m.away].strength) * 0.6;
+    if (Math.random() < ph) hg++;
+    else ag++;
+  }
+  recordUserMatch(league, m.userIsHome ? hg : ag, m.userIsHome ? ag : hg);
+}
+
+// Name of a playoff round (index in league.rounds) for the screens: "OCTAVOS DE FINAL",
+// or in the B "REDUCIDO · CUARTOS"...; the B's first round also has the final.
+export function playoffRoundKey(league, index) {
+  if (!isB(league)) return null;
+  return ['leagueB.round1', 'leagueB.qf', 'leagueB.sf', 'leagueB.reducidoFinal'][index];
+}
+
+// The user is out (or already promoted): plays every remaining match.
 export function simulateToEnd(league) {
-  while (league.stage === 'playoffs') playPlayoffRound(league, null);
+  while (league.stage === 'playoffs') playRound(league, null);
   saveLeague(league);
+}
+
+function playRound(league, userResult) {
+  (isB(league) ? playPlayoffRoundB : playPlayoffRound)(league, userResult);
+}
+
+const tie = (a, b, kind = null) => ({ a, b, ag: null, bg: null, winner: null, pens: false, kind });
+
+// B Nacional: the final between the zone winners (first promotion) and the first round of
+// the reducido, 2nd to 8th of a zone against 8th to 2nd of the other, on the same matchday.
+// Every team keeps its zone position as a seed for the reducido's later rounds.
+function startPlayoffsB(league) {
+  const a = standings(league, 'A').map((r) => r.id);
+  const b = standings(league, 'B').map((r) => r.id);
+  const last = LEAGUE_B.reducidoTo - 1;
+  league.seeds = {};
+  [a, b].forEach((zone) => zone.forEach((id, i) => { league.seeds[id] = i; }));
+  const first = [tie(a[0], b[0], 'final')];
+  for (let i = 1; i <= Math.ceil(last / 2); i++) {
+    first.push(tie(a[i], b[last + 1 - i], 'reducido'));
+    if (i !== last + 1 - i) first.push(tie(b[i], a[last + 1 - i], 'reducido'));
+  }
+  league.rounds = [first];
+  league.relegated = [...a.slice(-LEAGUE_B.relegated), ...b.slice(-LEAGUE_B.relegated)];
+  league.stage = 'playoffs';
+  if (!first.some((m) => m.a === league.userId || m.b === league.userId)) league.eliminated = true;
+}
+
+function playPlayoffRoundB(league, userResult) {
+  const round = currentPlayoffRound(league);
+  for (const m of round) playTie(league, m, userResult);
+  const final = round.find((m) => m.kind === 'final');
+  const userIn = round.some((m) => m.a === league.userId || m.b === league.userId);
+  const userWon = round.some((m) => m.winner === league.userId);
+
+  if (final) {
+    // First promotion; the final's loser gets a second chance in the reducido.
+    league.champion = final.winner;
+    league.promoted = [final.winner];
+    if (final.winner === league.userId) league.userDone = true;
+    const loser = final.winner === final.a ? final.b : final.a;
+    league.seeds[loser] = -1;
+    const teams = [loser, ...round.filter((m) => m.kind === 'reducido').map((m) => m.winner)]
+      .sort((x, y) => league.seeds[x] - league.seeds[y]);
+    // Best against worst, with 1st and 2nd seeds on opposite halves.
+    const s = teams;
+    league.rounds.push([tie(s[0], s[7]), tie(s[3], s[4]), tie(s[1], s[6]), tie(s[2], s[5])].map((m) => ({ ...m, kind: 'reducido' })));
+    if (userIn && !userWon && final.a !== league.userId && final.b !== league.userId) league.eliminated = true;
+    return;
+  }
+  if (userIn && !userWon) league.eliminated = true;
+  if (round.length === 1) {
+    league.promoted.push(round[0].winner);
+    league.stage = 'done';
+    return;
+  }
+  const next = [];
+  for (let i = 0; i < round.length; i += 2) next.push({ ...tie(round[i].winner, round[i + 1].winner), kind: 'reducido' });
+  league.rounds.push(next);
+}
+
+// Plays one tie: the user's result (golden goal decides a draw, so only an abandoned
+// match ends level, which counts as a loss) or a simulated one, with penalties if level.
+function playTie(league, m, userResult) {
+  if (userResult && m.a === userResult.a) {
+    Object.assign(m, { ag: userResult.ag, bg: userResult.bg, user: true });
+    m.winner = m.ag > m.bg ? m.a : m.bg > m.ag ? m.b : (m.a === league.userId ? m.b : m.a);
+    return;
+  }
+  const { hg, ag } = simulateMatch(TEAM_BY_ID[m.a], TEAM_BY_ID[m.b]);
+  m.ag = hg;
+  m.bg = ag;
+  if (hg !== ag) m.winner = hg > ag ? m.a : m.b;
+  else {
+    // Penalties: a coin flip leaning toward the stronger team.
+    const pa = 0.5 + (TEAM_BY_ID[m.a].strength - TEAM_BY_ID[m.b].strength) * 0.6;
+    m.winner = Math.random() < pa ? m.a : m.b;
+    m.pens = true;
+  }
 }
 
 // Round of 16: first of a zone against the eighth of the other and so on, with the two
@@ -213,25 +390,7 @@ function startPlayoffs(league) {
 
 function playPlayoffRound(league, userResult) {
   const round = currentPlayoffRound(league);
-  for (const m of round) {
-    if (userResult && m.a === userResult.a) {
-      Object.assign(m, { ag: userResult.ag, bg: userResult.bg, user: true });
-      // Golden goal means the user's match always has a winner; a draw only happens if
-      // they abandon, which counts as a loss.
-      m.winner = m.ag > m.bg ? m.a : m.bg > m.ag ? m.b : (m.a === league.userId ? m.b : m.a);
-    } else {
-      const { hg, ag } = simulateMatch(TEAM_BY_ID[m.a], TEAM_BY_ID[m.b]);
-      m.ag = hg;
-      m.bg = ag;
-      if (hg !== ag) m.winner = hg > ag ? m.a : m.b;
-      else {
-        // Penalties: a coin flip leaning toward the stronger team.
-        const pa = 0.5 + (TEAM_BY_ID[m.a].strength - TEAM_BY_ID[m.b].strength) * 0.6;
-        m.winner = Math.random() < pa ? m.a : m.b;
-        m.pens = true;
-      }
-    }
-  }
+  for (const m of round) playTie(league, m, userResult);
   const userIn = round.some((m) => m.a === league.userId || m.b === league.userId);
   if (userIn && !round.some((m) => m.winner === league.userId)) league.eliminated = true;
 
@@ -271,8 +430,29 @@ function poisson(lambda) {
 
 // The table of a zone ('A' or 'B'). Interzonal matches count too.
 export function standings(league, zone) {
-  const rows = Object.fromEntries(TEAMS.map((t) => [t.id, {
-    id: t.id, pj: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0, dg: 0, pts: 0,
+  const rows = tableRows(league);
+  const list = league.zones[zone].map((id) => rows[id]);
+  sortRows(list);
+  return list;
+}
+
+// Both zones in one table (the career uses it for the cup places and the relegations).
+export function combinedStandings(league) {
+  const list = Object.values(tableRows(league));
+  sortRows(list);
+  return list;
+}
+
+// Points, then goal difference, then goals scored, then code.
+function sortRows(list) {
+  list.sort((x, y) => y.pts - x.pts || y.dg - x.dg || y.gf - x.gf
+    || TEAM_BY_ID[x.id].short.localeCompare(TEAM_BY_ID[y.id].short));
+  list.forEach((r, i) => { r.pos = i + 1; });
+}
+
+function tableRows(league) {
+  const rows = Object.fromEntries([...league.zones.A, ...league.zones.B].map((id) => [id, {
+    id, pj: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0, dg: 0, pts: 0,
   }]));
 
   for (const round of league.results) {
@@ -288,13 +468,8 @@ export function standings(league, zone) {
     }
   }
 
-  const list = league.zones[zone].map((id) => rows[id]);
-  for (const r of list) r.dg = r.gf - r.gc;
-  // Points, then goal difference, then goals scored, then name.
-  list.sort((x, y) => y.pts - x.pts || y.dg - x.dg || y.gf - x.gf
-    || TEAM_BY_ID[x.id].name.localeCompare(TEAM_BY_ID[y.id].name));
-  list.forEach((r, i) => { r.pos = i + 1; });
-  return list;
+  for (const r of Object.values(rows)) r.dg = r.gf - r.gc;
+  return rows;
 }
 
 function positionsById(league) {

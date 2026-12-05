@@ -1,39 +1,39 @@
 import * as Phaser from 'phaser';
-import { GAME_W, GAME_H, COLORS, PALETTE, FONTS, LEAGUE } from '../config.js';
+import { GAME_W, GAME_H, COLORS, PALETTE, FONTS, LEAGUE, LEAGUE_B } from '../config.js';
 import { makeTextures, kitTexture } from '../art.js';
 import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { TEAM_BY_ID, pickKits } from '../league/teams.js';
 import {
   loadLeague, saveLeague, clearLeague, standings, nextUserMatch, isFinished, totalRounds, recordUserMatch, simulateToEnd,
-  currentPlayoffRound, isClassicRound, userZone,
+  currentPlayoffRound, isClassicRound, userZone, isB, LEAGUE_KEYS, simulateUserMatch, playoffRoundKey,
 } from '../league/league.js';
 import { roundName } from '../cup/cup.js';
+import { drawBracket, drawTie, drawMatchList } from '../bracketView.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
 
 const CX = GAME_W / 2;
-const ROW_H = 40;
+const ROW_MAX = 40; // table row height (less for the B's 18 teams)
 const TABLE_TOP = 190;
 const BODY_BOTTOM = 880;
 // Column centres for the numeric stats (played, won, drawn, lost, goals for, against,
 // difference, points); their headers are league.cols in src/lang/.
 const COLS = [420, 465, 510, 555, 605, 655, 705, 765];
-// The playoff bracket: round of 16 on the outside, final in the middle. w: tie width in
-// each column, from the outside in; only the first one has room for full names.
-const BRACKET = { headY: 164, top: 182, bottom: 870, w: [156, 82, 82], finalW: 104, gap: 9, rowH: 42 };
 const VIEW_LABEL = {
   zoneA: 'league.zoneA', zoneB: 'league.zoneB', bracket: 'league.bracket', results: 'common.results', final: 'common.championBtn',
 };
 
 // League hub: the two zone tables, last round's results, the playoffs, next match and
-// the final screen.
+// the final screen. The same screen runs the Primera and the B Nacional (league.format),
+// standalone or as part of the career (data.storage says which saved league it is).
 export default class LeagueScene extends Phaser.Scene {
   constructor() {
     super('League');
   }
 
   init(data) {
+    this.storage = data.storage ?? LEAGUE_KEYS.primera;
     this.view = data.view ?? null; // null: the most useful one right now
     this.revealBracket = !!data.reveal; // the ties pop in one by one
   }
@@ -41,12 +41,14 @@ export default class LeagueScene extends Phaser.Scene {
   create() {
     makeTextures(this);
     wipeIn(this);
-    this.league = loadLeague();
+    this.league = loadLeague(this.storage);
     playMenuMusic(this, { champion: !!this.league && userWonLeague(this.league) });
     if (!this.league) {
-      this.scene.start('TeamSelect');
+      this.scene.start('TeamSelect', { purpose: this.storage === LEAGUE_KEYS.b ? 'leagueB' : 'league' });
       return;
     }
+    this.b = isB(this.league);
+    this.career = this.storage === LEAGUE_KEYS.career;
     this.user = TEAM_BY_ID[this.league.userId];
     this.modal = null;
 
@@ -108,16 +110,31 @@ export default class LeagueScene extends Phaser.Scene {
 
   drawHeader() {
     const round = Math.min(this.league.round + 1, totalRounds(this.league));
-    ribbon(this, CX, 58, t('league.title'), 380, 54).setAngle(-2);
+    ribbon(this, CX, 58, t(this.b ? 'leagueB.title' : 'league.title'), 380, 54).setAngle(-2);
     const level = levelLabel(this.league.difficulty ?? 'medium')
       + (this.league.hazards ? `  ·  ${t('common.powerups')}` : '');
     let subtitle;
     if (isFinished(this.league)) subtitle = t('league.over', { level });
     else if (this.awaitingBracket()) subtitle = t('league.zonesOver', { team: this.user.short, level });
     else if (this.league.stage === 'playoffs') {
-      subtitle = t('league.stage', { stage: roundName(currentPlayoffRound(this.league).length * 2), team: this.user.short, level });
+      subtitle = t('league.stage', { stage: this.playoffName(this.league.rounds.length - 1), team: this.user.short, level });
     } else subtitle = t('league.round', { round, total: totalRounds(this.league), team: this.user.short, level });
     uiText(this, CX, 120, subtitle, 20, PALETTE.yellow);
+  }
+
+  // Name of a playoff round: the bracket rounds in Primera, the B's own ones.
+  playoffName(index) {
+    const key = playoffRoundKey(this.league, index);
+    return key ? t(key) : roundName(this.league.rounds[index].length * 2);
+  }
+
+  // Where the user ended the zones: Primera playoffs, or the B's final or reducido.
+  awaitingText(pos) {
+    const l = this.league;
+    if (l.eliminated) return t('league.notQualified', { pos });
+    if (!this.b) return t('league.qualified', { pos });
+    const final = l.rounds[0][0];
+    return t(final.a === l.userId || final.b === l.userId ? 'leagueB.toFinal' : 'leagueB.toReducido', { pos });
   }
 
   drawFooter() {
@@ -128,14 +145,15 @@ export default class LeagueScene extends Phaser.Scene {
 
     if (awaiting) {
       const { pos } = standings(l, userZone(l)).find((r) => r.id === l.userId);
-      titleText(this, CX, 925, t(l.eliminated ? 'league.notQualified' : 'league.qualified', { pos }), 26, PALETTE.yellow);
+      const text = titleText(this, CX, 925, this.awaitingText(pos), 26, PALETTE.yellow);
+      if (text.width > GAME_W - 40) text.setScale((GAME_W - 40) / text.width);
     } else if (m) {
       const home = TEAM_BY_ID[m.home];
       const away = TEAM_BY_ID[m.away];
       const kits = pickKits(home, away);
       const rowY = 940;
       let label = t('common.nextMatch');
-      if (m.knockout) label = t('league.nextKnockout', { round: roundName(currentPlayoffRound(l).length * 2) });
+      if (m.knockout) label = t('league.nextKnockout', { round: this.playoffName(l.rounds.length - 1) });
       else if (isClassicRound(l)) label = t('league.nextClassic');
       uiText(this, CX, 898, label, 18, PALETTE.yellow);
       this.add.image(CX - 250, rowY, kitTexture(this, kits.home, '10')).setScale(0.38);
@@ -144,7 +162,7 @@ export default class LeagueScene extends Phaser.Scene {
       uiText(this, CX + 220, rowY, away.short, 22).setOrigin(1, 0.5);
       this.add.image(CX + 250, rowY, kitTexture(this, kits.away, '9')).setScale(0.38);
     } else if (!isFinished(l)) {
-      uiText(this, CX, 920, t('league.goesOn'), 17, PALETTE.yellow);
+      uiText(this, CX, 920, t(l.userDone ? 'leagueB.promotedGoesOn' : 'league.goesOn'), 17, PALETTE.yellow);
     }
 
     // Footer buttons, left to right. Arrows / joystick move the yellow highlight and
@@ -153,7 +171,22 @@ export default class LeagueScene extends Phaser.Scene {
     if (isFinished(l)) {
       this.viewBtn = button(this, CX - 220, btnY, 230, 66, '', () => this.toggleView(), 20);
       footer.push([this.viewBtn, () => this.toggleView()]);
-      this.mainBtn = button(this, CX + 110, btnY, 360, 66, t('league.new'), () => this.mainAction(), 26);
+      this.mainBtn = button(this, CX + 110, btnY, 360, 66, t(this.career ? 'career.continue' : 'league.new'), () => this.mainAction(), 26);
+      footer.push([this.mainBtn, () => this.mainAction()]);
+    } else if (this.b || this.career) {
+      // Long seasons: the user can also let the computer play their match.
+      this.viewBtn = button(this, 105, btnY, 175, 66, '', () => this.toggleView(), 17);
+      footer.push([this.viewBtn, () => this.toggleView()]);
+      const quit = button(this, 290, btnY, 175, 66, t(this.career ? 'common.menu' : 'common.quit'), () => this.quitAction(), 17);
+      footer.push([quit, () => this.quitAction()]);
+      if (m) {
+        const sim = button(this, 470, btnY, 165, 66, t('league.simMatch'), () => this.simulateMine(), 17);
+        footer.push([sim, () => this.simulateMine()]);
+      }
+      let label = t('cup.simulate');
+      if (awaiting) label = t('league.seeBracket');
+      else if (m) label = m.knockout ? t('cup.play') : t('league.play', { n: l.round + 1 });
+      this.mainBtn = button(this, m ? 680 : 600, btnY, m ? 230 : 330, 66, label, () => this.mainAction(), m ? 20 : 24);
       footer.push([this.mainBtn, () => this.mainAction()]);
     } else {
       this.viewBtn = button(this, 130, btnY, 200, 66, '', () => this.toggleView(), 19);
@@ -205,9 +238,23 @@ export default class LeagueScene extends Phaser.Scene {
     this.render();
   }
 
+  // "Abandonar" in a standalone league; in the career it goes back to the career's menu.
+  quitAction() {
+    if (this.career) goTo(this, 'Career');
+    else this.openResetModal();
+  }
+
+  simulateMine() {
+    if (this.leaving) return;
+    simulateUserMatch(this.league);
+    sfx.confirm();
+    goTo(this, 'League', { view: 'results', storage: this.storage });
+  }
+
   mainAction() {
     if (isFinished(this.league)) {
-      this.openResetModal();
+      if (this.career) goTo(this, 'Career');
+      else this.openResetModal();
       return;
     }
     if (this.leaving) return;
@@ -215,15 +262,15 @@ export default class LeagueScene extends Phaser.Scene {
       this.league.bracketSeen = true;
       saveLeague(this.league);
       sfx.confirm();
-      goTo(this, 'League', { view: 'bracket', reveal: true });
+      goTo(this, 'League', { view: 'bracket', reveal: true, storage: this.storage });
       return;
     }
     const m = nextUserMatch(this.league);
     if (!m) {
-      // Out of the tournament: play out the rest of it.
+      // Out of the tournament (or promoted already): play out the rest of it.
       simulateToEnd(this.league);
       sfx.confirm();
-      goTo(this, 'League', { view: 'final' });
+      goTo(this, 'League', { view: 'final', storage: this.storage });
       return;
     }
     const home = TEAM_BY_ID[m.home];
@@ -242,7 +289,7 @@ export default class LeagueScene extends Phaser.Scene {
         hazards: this.league.hazards,
         knockout: m.knockout,
         record: (userGoals, rivalGoals) => recordUserMatch(this.league, userGoals, rivalGoals),
-        back: { scene: 'League', data: { view: 'results' } },
+        back: { scene: 'League', data: { view: 'results', storage: this.storage } },
       },
     });
   }
@@ -308,14 +355,15 @@ export default class LeagueScene extends Phaser.Scene {
   }
 
   confirmReset() {
-    clearLeague();
+    clearLeague(this.storage);
     sfx.confirm();
-    goTo(this, 'TeamSelect');
+    goTo(this, 'TeamSelect', { purpose: this.b ? 'leagueB' : 'league' });
   }
 
   // ---------- views ----------
 
-  // One zone's table. A green mark and a line show who's in the playoffs.
+  // One zone's table. Marks on the left: in Primera green for the playoffs; in the B gold
+  // for the final, green for the reducido and red for the relegation places.
   renderTable(zone) {
     const add = (obj) => this.content.add(obj);
     add(uiText(this, CX, 156, t(`league.zone${zone}`), 24));
@@ -325,6 +373,7 @@ export default class LeagueScene extends Phaser.Scene {
     const w = GAME_W - 60;
     const rows = standings(this.league, zone);
     const prev = this.league.prevPositions;
+    const ROW_H = Math.min(ROW_MAX, Math.floor((BODY_BOTTOM - 40 - TABLE_TOP) / (rows.length + 1)));
 
     g.fillStyle(COLORS.ink, 0.92);
     g.fillRoundedRect(x0 - 6, TABLE_TOP - 6, w + 12, ROW_H * (rows.length + 1) + 16, 18);
@@ -345,11 +394,12 @@ export default class LeagueScene extends Phaser.Scene {
       if (isUser) g.fillStyle(COLORS.yellow, 1);
       else g.fillStyle(i % 2 ? 0x2a1a5c : 0x24164f, 1);
       g.fillRect(x0, y, w, ROW_H);
-      if (i < LEAGUE.qualifiers) {
-        g.fillStyle(0x3dd68c, 1);
+      const mark = this.rowMark(i, rows.length);
+      if (mark) {
+        g.fillStyle(mark, 1);
         g.fillRect(x0, y, 6, ROW_H);
       }
-      if (i === LEAGUE.qualifiers) {
+      if (i === (this.b ? LEAGUE_B.reducidoTo : LEAGUE.qualifiers)) {
         g.fillStyle(0xffffff, 0.6);
         g.fillRect(x0, y - 1, w, 2);
       }
@@ -370,97 +420,43 @@ export default class LeagueScene extends Phaser.Scene {
         add(this.add.text(cx, cy, String(stats[k]), style).setOrigin(0.5));
       });
     });
-    add(uiText(this, CX, TABLE_TOP + ROW_H * (rows.length + 1) + 26, t('league.legend'), 15, '#bfb3ff'));
+    add(uiText(this, CX, TABLE_TOP + ROW_H * (rows.length + 1) + 26, t(this.b ? 'leagueB.legend' : 'league.legend'), 15, '#bfb3ff'));
+  }
+
+  rowMark(i, count) {
+    if (!this.b) return i < LEAGUE.qualifiers ? 0x3dd68c : null;
+    if (i === 0) return COLORS.yellow;
+    if (i < LEAGUE_B.reducidoTo) return 0x3dd68c;
+    if (i >= count - LEAGUE_B.relegated) return 0xff4757;
+    return null;
+  }
+
+  // B Nacional: the final for the first promotion on top, the reducido's current (or last)
+  // round below.
+  renderPlayoffsB() {
+    const l = this.league;
+    const add = (obj) => this.content.add(obj);
+    add(uiText(this, CX, TABLE_TOP - 22, t('leagueB.finalTitle'), 22, PALETTE.yellow));
+    const finalW = 360;
+    this.drawTie(CX - finalW / 2, TABLE_TOP + 62, finalW, l.rounds[0][0], false, 0);
+    const index = l.rounds.length - 1;
+    const reducido = l.rounds[index].filter((m) => m.kind === 'reducido');
+    add(uiText(this, CX, TABLE_TOP + 150, `${t('leagueB.reducidoTitle')}  ·  ${this.playoffName(index)}`, 22, PALETTE.yellow));
+    this.matchList(reducido, TABLE_TOP + 180);
   }
 
   // The whole bracket: four ties on each side, closing in on the final in the middle.
   renderBracket() {
-    const { rounds } = this.league;
-    const { headY, top, bottom, w, gap, finalW } = BRACKET;
-    const lines = this.add.graphics();
-    this.content.add(lines);
-    lines.lineStyle(3, 0xffffff, 0.45);
-    const slot = (bottom - top) / 4;
-    const midY = top + slot * 2;
-    this.content.add(this.add.image(CX, midY - 150, 'trophy').setScale(0.3));
-    this.content.add(uiText(this, CX, headY, t('league.col.2'), 14, PALETTE.yellow));
-
-    [0, 1].forEach((side) => {
-      let x = 10;
-      w.forEach((width, r) => {
-        const count = 4 >> r;
-        const left = side === 0 ? x : GAME_W - x - width;
-        const label = t(`league.col.${16 >> r}`);
-        this.content.add(uiText(this, left + width / 2, headY, label, 14, PALETTE.yellow));
-        for (let k = 0; k < count; k++) {
-          const y = top + slot * (2 ** r) * (k + 0.5);
-          this.drawTie(left, y, width, rounds[r]?.[k + side * count], r > 0, (r * 4 + k) * 70);
-          // Elbow to the tie this one feeds (a straight line into the final).
-          const fromX = side === 0 ? left + width : left;
-          const toX = side === 0 ? fromX + gap : fromX - gap;
-          const parentY = r === w.length - 1 ? y : top + slot * (2 ** (r + 1)) * (Math.floor(k / 2) + 0.5);
-          const elbowX = (fromX + toX) / 2;
-          lines.lineBetween(fromX, y, elbowX, y);
-          lines.lineBetween(elbowX, y, elbowX, parentY);
-          lines.lineBetween(elbowX, parentY, toX, parentY);
-        }
-        x += width + gap;
-      });
-    });
-    this.drawTie(CX - finalW / 2, midY, finalW, rounds[3]?.[0], true, 16 * 70);
-    if (rounds.flat().some((m) => m.pens)) this.content.add(uiText(this, CX, bottom + 8, t('cup.pens'), 14, '#bfb3ff'));
-
-    if (this.revealBracket) {
-      this.revealBracket = false;
-      lines.setAlpha(0);
-      this.tweens.add({ targets: lines, alpha: 1, delay: 500, duration: 500 });
+    if (this.b) {
+      this.renderPlayoffsB();
+      return;
     }
+    drawBracket(this, (obj) => this.content.add(obj), this.league.rounds, this.league.userId, this.revealBracket);
+    this.revealBracket = false;
   }
 
-  // One tie of the bracket, vertically centred on y; an empty box while it's undecided.
-  // compact: a three-letter code instead of the name.
   drawTie(x, y, w, m, compact, delay) {
-    const { rowH } = BRACKET;
-    const g = this.add.graphics();
-    const tie = this.add.container(x, y - rowH, [g]);
-    this.content.add(tie);
-    g.fillStyle(COLORS.ink, 1);
-    g.fillRoundedRect(-3, -3, w + 6, rowH * 2 + 6, 10);
-
-    [['a', 'ag'], ['b', 'bg']].forEach(([side, goals], row) => {
-      const rowY = row * rowH;
-      const cy = rowY + rowH / 2;
-      const id = m?.[side];
-      const isUser = id === this.league.userId;
-      g.fillStyle(isUser ? COLORS.yellow : (row ? 0x24164f : 0x2a1a5c), 1);
-      g.fillRoundedRect(0, rowY, w, rowH, row ? { tl: 0, tr: 0, bl: 8, br: 8 } : { tl: 8, tr: 8, bl: 0, br: 0 });
-      if (!id) return;
-      const team = TEAM_BY_ID[id];
-      const lost = m.winner && m.winner !== id;
-      const color = isUser ? PALETTE.ink : PALETTE.white;
-      const style = { fontFamily: FONTS.ui, fontStyle: '900', fontSize: '14px', color };
-      const kit = this.add.image(18, cy, kitTexture(this, team.home, '')).setScale(0.2);
-      const code = team.short.replace(/[^A-ZÁÉÍÓÚÑ]/g, '').slice(0, 3);
-      const name = this.add.text(34, cy, compact ? code : team.short, style).setOrigin(0, 0.5);
-      tie.add([kit, name]);
-      let room = w - 40;
-      if (m[goals] !== null) {
-        const pens = m.pens && m.winner === id ? '*' : '';
-        const score = this.add.text(w - 6, cy, `${m[goals]}${pens}`, { ...style, fontFamily: FONTS.title, fontSize: '16px' }).setOrigin(1, 0.5);
-        tie.add(score);
-        room -= score.width + 4;
-      }
-      if (name.width > room) name.setScale(room / name.width);
-      if (lost) {
-        kit.setAlpha(0.45);
-        name.setAlpha(0.45);
-      }
-    });
-
-    if (this.revealBracket) {
-      tie.setAlpha(0).setScale(0.8);
-      this.tweens.add({ targets: tie, alpha: 1, scale: 1, delay, duration: 220, ease: 'Back.Out' });
-    }
+    drawTie(this, (obj) => this.content.add(obj), x, y, w, m, this.league.userId, { compact, delay: this.revealBracket ? delay : null });
   }
 
   renderResults() {
@@ -470,7 +466,7 @@ export default class LeagueScene extends Phaser.Scene {
     let list;
     if (played.length) {
       list = played[played.length - 1];
-      title = t('cup.resultsRound', { round: roundName(list.length * 2) });
+      title = t('cup.resultsRound', { round: this.playoffName(played.length - 1) });
     } else {
       list = l.results[l.results.length - 1].map((r) => ({ a: r.home, b: r.away, ag: r.hg, bg: r.ag }));
       title = t('league.roundResults', { n: l.results.length });
@@ -479,40 +475,16 @@ export default class LeagueScene extends Phaser.Scene {
     this.matchList(list, TABLE_TOP + 30);
   }
 
-  // One row per match: { a, b, ag, bg, pens, winner }, with kits and the score (or VS).
   matchList(list, top) {
-    const add = (obj) => this.content.add(obj);
-    const rowH = Math.min(62, (BODY_BOTTOM - top) / list.length);
-    const g = this.add.graphics();
-    add(g);
-    list.forEach((m, i) => {
-      const y = top + i * rowH;
-      const cy = y + rowH / 2;
-      const home = TEAM_BY_ID[m.a];
-      const away = TEAM_BY_ID[m.b];
-      const isUser = m.a === this.league.userId || m.b === this.league.userId;
-      g.fillStyle(isUser ? COLORS.yellow : COLORS.ink, isUser ? 1 : 0.88);
-      g.fillRoundedRect(40, y + 2, GAME_W - 80, rowH - 4, 12);
-      const color = isUser ? PALETTE.ink : PALETTE.white;
-      const style = (won) => ({
-        fontFamily: FONTS.ui, fontStyle: '900', fontSize: '19px',
-        color: m.winner && !won ? (isUser ? '#6b5a00' : '#8f86b8') : color,
-      });
-      add(this.add.image(70, cy, kitTexture(this, home.home, '')).setScale(0.24));
-      add(this.add.text(CX - 70, cy, home.short, style(m.winner === m.a)).setOrigin(1, 0.5));
-      const score = m.ag === null ? t('common.vs') : `${m.ag} - ${m.bg}${m.pens ? '*' : ''}`;
-      add(this.add.text(CX, cy, score, { fontFamily: FONTS.title, fontSize: '22px', color }).setOrigin(0.5));
-      add(this.add.text(CX + 70, cy, away.short, style(m.winner === m.b)).setOrigin(0, 0.5));
-      add(this.add.image(GAME_W - 70, cy, kitTexture(this, away.home, '')).setScale(0.24));
-    });
-    if (list.some((m) => m.pens)) add(uiText(this, CX, BODY_BOTTOM + 6, t('cup.pens'), 15, '#bfb3ff'));
+    drawMatchList(this, (obj) => this.content.add(obj), list, this.league.userId, top, BODY_BOTTOM);
   }
 
   renderFinal() {
     const add = (obj) => this.content.add(obj);
     const l = this.league;
     const champion = TEAM_BY_ID[l.champion];
-    const won = l.champion === l.userId;
+    // In the B, both promotions count as winning.
+    const won = this.b ? l.promoted.includes(l.userId) : l.champion === l.userId;
 
     const burst = this.add.image(CX, 400, 'burst').setScale(3.2).setAlpha(won ? 1 : 0.35);
     add(burst);
@@ -522,7 +494,8 @@ export default class LeagueScene extends Phaser.Scene {
 
     if (won) {
       const mine = standings(l, userZone(l)).find((r) => r.id === l.userId);
-      add(titleText(this, CX, 640, t('common.champion'), 100).setAngle(-5));
+      const title = !this.b ? t('common.champion') : t(l.champion === l.userId ? 'leagueB.champion' : 'leagueB.promoted');
+      add(titleText(this, CX, 640, title, this.b ? 72 : 100).setAngle(-5));
       add(ribbon(this, CX, 735, this.user.short, 380, 56).setAngle(-5));
       add(uiText(this, CX, 820, t('league.wonStats', { pts: mine.pts, wins: mine.pg, gd: `${mine.dg > 0 ? '+' : ''}${mine.dg}` }), 24, PALETTE.yellow));
       sfx.win();
@@ -537,14 +510,15 @@ export default class LeagueScene extends Phaser.Scene {
   // How far the user got: "SUBCAMPEÓN", "CAÍSTE EN OCTAVOS", "NO CLASIFICASTE"...
   userFinish() {
     const l = this.league;
+    if (this.b && l.relegated.includes(l.userId)) return t('leagueB.relegated');
     let last = null;
     for (const r of l.rounds) if (r.some((m) => m.a === l.userId || m.b === l.userId)) last = r;
     if (!last) {
       const pos = standings(l, userZone(l)).find((r) => r.id === l.userId).pos;
       return t('league.notQualified', { pos });
     }
-    if (last.length === 1) return t('league.runnerUp');
-    return t('league.outIn', { round: roundName(last.length * 2) });
+    if (last.length === 1 && !this.b) return t('league.runnerUp');
+    return t('league.outIn', { round: this.playoffName(l.rounds.indexOf(last)) });
   }
 
   confetti() {
@@ -564,7 +538,7 @@ export default class LeagueScene extends Phaser.Scene {
   }
 }
 
-// The tournament is over and the user's team won the final.
+// The tournament is over and the user's team won it (in the B, got promoted).
 function userWonLeague(league) {
-  return league.champion === league.userId;
+  return isB(league) ? league.promoted.includes(league.userId) : league.champion === league.userId;
 }

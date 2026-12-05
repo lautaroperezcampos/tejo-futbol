@@ -214,6 +214,23 @@ export const LEAGUE = {
   classicRound: 8, // the matchday of the classics (1-based)
 };
 
+// B Nacional: two zones of 18, home and away, plus one interzonal matchday of classics
+// (src/league/league.js). The zone winners play the final for the first promotion; 2nd to
+// 8th of each zone (and the final's loser) play the "reducido" for the second one.
+export const LEAGUE_B = {
+  reducidoTo: 8, // last zone position in the reducido
+  relegated: 2, // per zone
+  classicRound: 18, // the matchday of the classics (1-based)
+};
+
+// Career mode (src/career/career.js): places in next season's cups for the Primera's clubs
+// (the last of the libPlaces starts in the preliminary round) and relegations to the B.
+export const CAREER = {
+  libPlaces: 7,
+  sudPlaces: 6,
+  relegatedFromA: 2,
+};
+
 export const BOT_LEVELS = {
   // dash: 'none' never; 'defense' only to save a shot it can't reach walking;
   // 'smart' also to hit a power shot when it's lined up with the opponent's goal.
