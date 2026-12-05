@@ -16,7 +16,6 @@
 // well the team's bot plays and how it fares in the simulated matches.
 
 import { B_TEAMS } from './teamsB.js';
-import { INTL_CLUBS } from '../career/intlClubs.js';
 
 export const TEAMS = [
   { id: 'river', short: 'RIV', name: 'RIV', city: 'Buenos Aires', strength: 0.95,
@@ -123,9 +122,9 @@ export const CLASSICS = [
 // Clubs created in the editor (src/league/clubEdits.js adds them when the game starts).
 export const CUSTOM_CLUBS = [];
 
-// Every club the game knows, by id: Primera, B Nacional, the foreign clubs of the career's
-// cups and the custom ones. Clubs without a long name go by their code.
-export const TEAM_BY_ID = Object.fromEntries([...TEAMS, ...B_TEAMS, ...INTL_CLUBS].map((t) => {
+// Every club the game knows, by id: Primera, B Nacional and the custom ones. Clubs without
+// a long name go by their code.
+export const TEAM_BY_ID = Object.fromEntries([...TEAMS, ...B_TEAMS].map((t) => {
   t.name ??= t.short;
   return [t.id, t];
 }));

@@ -5,30 +5,36 @@ import {
   titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, openOptions, menuBackground,
 } from '../ui.js';
 import { unlockAudio, sfx } from '../sound.js';
-import { loadLeague, totalRounds, isFinished as isLeagueFinished, currentPlayoffRound } from '../league/league.js';
+import {
+  loadLeague, totalRounds, isFinished as isLeagueFinished, currentPlayoffRound, LEAGUE_KEYS, playoffRoundKey,
+} from '../league/league.js';
 import { loadCup, stageLabel, roundName, isFinished as isCupFinished } from '../cup/cup.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
 
-// Two big buttons, each opening its own page with two cards:
+// Three big buttons; the first two open their own page with cards:
 //   PARTIDO NORMAL -> vs the AI, vs a friend (difficulty and power-ups are chosen after
 //                     picking the teams, on the "antes de jugar" screen)
-//   TORNEO         -> league (clubs), cup (nations)
+//   TORNEO         -> league (Primera clubs), B Nacional, cup (nations)
+//   EDITOR         -> rename clubs, change their colours, create your own (EditorScene)
 const CX = GAME_W / 2;
-const MAIN = { w: 620, h: 196 };
+const MAIN = { w: 620, h: 160 };
 const SUB = { y: 690, w: 288, h: 250, back: 900 };
+const SUB3 = { w: 242, gap: 258 }; // three cards in a row
 const PAGES = {
-  main: { keys: ['normal', 'tournament'] },
+  main: { keys: ['normal', 'tournament', 'editor'] },
   normal: { title: 'menu.normal', keys: ['bot', 'pvp'] },
-  tournament: { title: 'menu.tournament', keys: ['league', 'cup'] },
+  tournament: { title: 'menu.tournament', keys: ['league', 'leagueB', 'cup'] },
 };
 const CARDS = {
-  normal: { page: 'main', x: CX, y: 590, ...MAIN, color: COLORS.p1 },
-  tournament: { page: 'main', x: CX, y: 830, ...MAIN, color: COLORS.purple },
+  normal: { page: 'main', x: CX, y: 545, ...MAIN, color: COLORS.p1 },
+  tournament: { page: 'main', x: CX, y: 725, ...MAIN, color: COLORS.purple },
+  editor: { page: 'main', x: CX, y: 905, ...MAIN, color: COLORS.pink },
   bot: { page: 'normal', x: CX - 152, y: SUB.y, w: SUB.w, h: SUB.h, color: COLORS.p1 },
   pvp: { page: 'normal', x: CX + 152, y: SUB.y, w: SUB.w, h: SUB.h, color: COLORS.pink },
-  league: { page: 'tournament', x: CX - 152, y: SUB.y, w: SUB.w, h: SUB.h, color: COLORS.purple },
-  cup: { page: 'tournament', x: CX + 152, y: SUB.y, w: SUB.w, h: SUB.h, color: COLORS.cyan },
+  league: { page: 'tournament', x: CX - SUB3.gap, y: SUB.y, w: SUB3.w, h: SUB.h, color: COLORS.purple },
+  leagueB: { page: 'tournament', x: CX, y: SUB.y, w: SUB3.w, h: SUB.h, color: COLORS.p1 },
+  cup: { page: 'tournament', x: CX + SUB3.gap, y: SUB.y, w: SUB3.w, h: SUB.h, color: COLORS.cyan },
 };
 
 export default class MenuScene extends Phaser.Scene {
@@ -60,9 +66,11 @@ export default class MenuScene extends Phaser.Scene {
     this.cards = {
       normal: this.makeNormalCard(),
       tournament: this.makeTournamentCard(),
+      editor: this.makeEditorCard(),
       bot: this.makeBotCard(),
       pvp: this.makePvpCard(),
-      league: this.makeLeagueCard(),
+      league: this.makeLeagueCard('league'),
+      leagueB: this.makeLeagueCard('leagueB'),
       cup: this.makeCupCard(),
     };
     // Sub-page title and "back" button.
@@ -125,17 +133,27 @@ export default class MenuScene extends Phaser.Scene {
     const p1 = this.add.image(left + 150, 30, 'p1').setScale(0.62);
     this.tweens.add({ targets: robot, angle: { from: -5, to: 5 }, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.tweens.add({ targets: p1, y: 22, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    const title = this.cardTitle(left + 210, -50, t('menu.normal'), 36, 0);
-    const lines = this.cardLines(left + 212, 4, [t('menu.normal.line1'), t('menu.normal.line2')]);
+    const title = this.cardTitle(left + 210, -40, t('menu.normal'), 36, 0);
+    const lines = this.cardLines(left + 212, 8, [t('menu.normal.line1'), t('menu.normal.line2')]);
     return this.makeCard('normal', [robot, p1, title, ...lines], title);
+  }
+
+  makeEditorCard() {
+    const left = -MAIN.w / 2;
+    const p1 = this.add.image(left + 70, 8, 'p1').setScale(0.62);
+    const p2 = this.add.image(left + 140, 8, 'p2').setScale(0.62);
+    this.tweens.add({ targets: [p1, p2], angle: { from: -8, to: 8 }, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const title = this.cardTitle(left + 210, -40, t('menu.editor'), 36, 0);
+    const lines = this.cardLines(left + 212, 8, [t('menu.editor.line1'), t('menu.editor.line2')]);
+    return this.makeCard('editor', [p1, p2, title, ...lines], title);
   }
 
   makeTournamentCard() {
     const left = -MAIN.w / 2;
-    const trophy = this.add.image(left + 100, 0, 'trophy').setScale(0.42);
+    const trophy = this.add.image(left + 100, 0, 'trophy').setScale(0.36);
     this.tweens.add({ targets: trophy, angle: { from: -6, to: 6 }, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    const title = this.cardTitle(left + 210, -50, t('menu.tournament'), 36, 0);
-    const lines = this.cardLines(left + 212, 4, [t('menu.tournament.line1'), t('menu.tournament.line2')]);
+    const title = this.cardTitle(left + 210, -40, t('menu.tournament'), 36, 0);
+    const lines = this.cardLines(left + 212, 8, [t('menu.tournament.line1'), t('menu.tournament.line2')]);
     return this.makeCard('tournament', [trophy, title, ...lines], title);
   }
 
@@ -159,16 +177,24 @@ export default class MenuScene extends Phaser.Scene {
     return this.makeCard('pvp', [p1, p2, vs, title, sub], title);
   }
 
-  makeLeagueCard() {
-    const trophy = this.add.image(0, -46, 'trophy').setScale(0.34);
+  // key: 'league' (Primera) or 'leagueB'; each shows where its saved league is.
+  makeLeagueCard(key) {
+    const b = key === 'leagueB';
+    const trophy = this.add.image(0, -46, 'trophy').setScale(0.3);
     this.tweens.add({ targets: trophy, angle: { from: -6, to: 6 }, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    const title = this.cardTitle(0, 40, t('menu.league'), 38);
-    const saved = loadLeague();
-    let subText = t('menu.league.sub');
+    const parts = [trophy];
+    if (b) parts.push(titleText(this, 34, -20, 'B', 34, PALETTE.yellow));
+    const title = this.cardTitle(0, 40, t(b ? 'menu.leagueB' : 'menu.league'), b ? 30 : 36);
+    const saved = loadLeague(b ? LEAGUE_KEYS.b : LEAGUE_KEYS.primera);
+    let subText = t(b ? 'menu.leagueB.sub' : 'menu.league.sub');
     if (saved?.stage === 'zones') subText = t('menu.league.continue', { round: saved.round + 1, total: totalRounds(saved) });
-    else if (saved && !isLeagueFinished(saved)) subText = roundName(currentPlayoffRound(saved).length * 2);
-    const sub = uiText(this, 0, 84, subText, 16);
-    return this.makeCard('league', [trophy, title, sub], title);
+    else if (saved && !isLeagueFinished(saved)) {
+      const roundKey = playoffRoundKey(saved, saved.rounds.length - 1);
+      subText = roundKey ? t(roundKey) : roundName(currentPlayoffRound(saved).length * 2);
+    }
+    const sub = uiText(this, 0, 84, subText, 15);
+    if (sub.width > CARDS[key].w - 20) sub.setScale((CARDS[key].w - 20) / sub.width);
+    return this.makeCard(key, [...parts, title, sub], title);
   }
 
   makeCupCard() {
@@ -179,7 +205,8 @@ export default class MenuScene extends Phaser.Scene {
     const subText = saved && !isCupFinished(saved)
       ? t('menu.cup.continue', { stage: stageLabel(saved).split(' · ')[0] })
       : t('menu.cup.sub');
-    const sub = uiText(this, 0, 84, subText, 16);
+    const sub = uiText(this, 0, 84, subText, 15);
+    if (sub.width > CARDS.cup.w - 20) sub.setScale((CARDS.cup.w - 20) / sub.width);
     return this.makeCard('cup', [ball, title, sub], title);
   }
 
@@ -251,12 +278,14 @@ export default class MenuScene extends Phaser.Scene {
     this.backBtn.setActive(key === 'back');
   }
 
-  // Main page: up/down (or left/right) between the two buttons. Sub-pages: left/right
-  // between the two cards, down to "volver".
+  // Main page: up/down (or left/right) between the buttons. Sub-pages: left/right
+  // between the cards, down to "volver".
   move(dir) {
     const keys = PAGES[this.page].keys;
+    const i = keys.indexOf(this.focus);
     if (this.page === 'main') {
-      this.setFocus(keys[dir === 'up' || dir === 'left' ? 0 : 1]);
+      const step = dir === 'up' || dir === 'left' ? -1 : 1;
+      this.setFocus(keys[Math.max(0, Math.min(keys.length - 1, i + step))]);
       return;
     }
     if (this.focus === 'back') {
@@ -264,8 +293,8 @@ export default class MenuScene extends Phaser.Scene {
       return;
     }
     if (dir === 'down') this.setFocus('back');
-    else if (dir === 'left') this.setFocus(keys[0]);
-    else if (dir === 'right') this.setFocus(keys[1]);
+    else if (dir === 'left') this.setFocus(keys[Math.max(0, i - 1)]);
+    else if (dir === 'right') this.setFocus(keys[Math.min(keys.length - 1, i + 1)]);
   }
 
   start(key) {
@@ -274,9 +303,14 @@ export default class MenuScene extends Phaser.Scene {
     if (key === 'back') return this.showPage('main');
     if (key === 'normal' || key === 'tournament') return this.showPage(key);
     sfx.confirm();
-    // The league and the cup pick up where you left off, or start by choosing a team.
+    // The leagues and the cup pick up where you left off, or start by choosing a team.
     // Friendlies start by choosing both teams; difficulty and power-ups come right after.
-    if (key === 'league') goTo(this, loadLeague() ? 'League' : 'TeamSelect', {});
+    if (key === 'editor') goTo(this, 'Editor', {});
+    else if (key === 'league') goTo(this, loadLeague() ? 'League' : 'TeamSelect', {});
+    else if (key === 'leagueB') {
+      const storage = LEAGUE_KEYS.b;
+      goTo(this, loadLeague(storage) ? 'League' : 'TeamSelect', loadLeague(storage) ? { storage } : { purpose: 'leagueB' });
+    }
     else if (key === 'cup') goTo(this, loadCup() ? 'Cup' : 'NationSelect', {});
     else if (key === 'pvp') goTo(this, 'TeamSelect', { purpose: 'friendly', mode: 'pvp' });
     else goTo(this, 'TeamSelect', { purpose: 'friendly', mode: 'bot', level: this.registry.get('botLevel') ?? 'medium' });

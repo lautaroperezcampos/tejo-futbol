@@ -25,8 +25,8 @@ const VIEW_LABEL = {
 };
 
 // League hub: the two zone tables, last round's results, the playoffs, next match and
-// the final screen. The same screen runs the Primera and the B Nacional (league.format),
-// standalone or as part of the career (data.storage says which saved league it is).
+// the final screen. The same screen runs the Primera and the B Nacional (league.format;
+// data.storage says which saved league it is).
 export default class LeagueScene extends Phaser.Scene {
   constructor() {
     super('League');
@@ -48,7 +48,6 @@ export default class LeagueScene extends Phaser.Scene {
       return;
     }
     this.b = isB(this.league);
-    this.career = this.storage === LEAGUE_KEYS.career;
     this.user = TEAM_BY_ID[this.league.userId];
     this.modal = null;
 
@@ -153,7 +152,11 @@ export default class LeagueScene extends Phaser.Scene {
       const kits = pickKits(home, away);
       const rowY = 940;
       let label = t('common.nextMatch');
-      if (m.knockout) label = t('league.nextKnockout', { round: this.playoffName(l.rounds.length - 1) });
+      if (m.knockout) {
+        // In the B the user may be playing the final for the first promotion.
+        const final = this.b && currentPlayoffRound(l).some((x) => x.kind === 'final' && (x.a === l.userId || x.b === l.userId));
+        label = t('league.nextKnockout', { round: final ? t('leagueB.finalTitle') : this.playoffName(l.rounds.length - 1) });
+      }
       else if (isClassicRound(l)) label = t('league.nextClassic');
       uiText(this, CX, 898, label, 18, PALETTE.yellow);
       this.add.image(CX - 250, rowY, kitTexture(this, kits.home, '10')).setScale(0.38);
@@ -171,14 +174,14 @@ export default class LeagueScene extends Phaser.Scene {
     if (isFinished(l)) {
       this.viewBtn = button(this, CX - 220, btnY, 230, 66, '', () => this.toggleView(), 20);
       footer.push([this.viewBtn, () => this.toggleView()]);
-      this.mainBtn = button(this, CX + 110, btnY, 360, 66, t(this.career ? 'career.continue' : 'league.new'), () => this.mainAction(), 26);
+      this.mainBtn = button(this, CX + 110, btnY, 360, 66, t('league.new'), () => this.mainAction(), 26);
       footer.push([this.mainBtn, () => this.mainAction()]);
-    } else if (this.b || this.career) {
+    } else if (this.b) {
       // Long seasons: the user can also let the computer play their match.
       this.viewBtn = button(this, 105, btnY, 175, 66, '', () => this.toggleView(), 17);
       footer.push([this.viewBtn, () => this.toggleView()]);
-      const quit = button(this, 290, btnY, 175, 66, t(this.career ? 'common.menu' : 'common.quit'), () => this.quitAction(), 17);
-      footer.push([quit, () => this.quitAction()]);
+      const quit = button(this, 290, btnY, 175, 66, t('common.quit'), () => this.openResetModal(), 17);
+      footer.push([quit, () => this.openResetModal()]);
       if (m) {
         const sim = button(this, 470, btnY, 165, 66, t('league.simMatch'), () => this.simulateMine(), 17);
         footer.push([sim, () => this.simulateMine()]);
@@ -238,12 +241,6 @@ export default class LeagueScene extends Phaser.Scene {
     this.render();
   }
 
-  // "Abandonar" in a standalone league; in the career it goes back to the career's menu.
-  quitAction() {
-    if (this.career) goTo(this, 'Career');
-    else this.openResetModal();
-  }
-
   simulateMine() {
     if (this.leaving) return;
     simulateUserMatch(this.league);
@@ -253,8 +250,7 @@ export default class LeagueScene extends Phaser.Scene {
 
   mainAction() {
     if (isFinished(this.league)) {
-      if (this.career) goTo(this, 'Career');
-      else this.openResetModal();
+      this.openResetModal();
       return;
     }
     if (this.leaving) return;
@@ -495,7 +491,9 @@ export default class LeagueScene extends Phaser.Scene {
     if (won) {
       const mine = standings(l, userZone(l)).find((r) => r.id === l.userId);
       const title = !this.b ? t('common.champion') : t(l.champion === l.userId ? 'leagueB.champion' : 'leagueB.promoted');
-      add(titleText(this, CX, 640, title, this.b ? 72 : 100).setAngle(-5));
+      const heading = titleText(this, CX, 640, title, this.b ? 72 : 100).setAngle(-5);
+      if (heading.width > GAME_W - 60) heading.setScale((GAME_W - 60) / heading.width);
+      add(heading);
       add(ribbon(this, CX, 735, this.user.short, 380, 56).setAngle(-5));
       add(uiText(this, CX, 820, t('league.wonStats', { pts: mine.pts, wins: mine.pg, gd: `${mine.dg > 0 ? '+' : ''}${mine.dg}` }), 24, PALETTE.yellow));
       sfx.win();

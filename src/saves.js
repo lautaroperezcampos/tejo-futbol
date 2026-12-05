@@ -1,4 +1,4 @@
-// Safety copies of everything the game keeps in the browser (leagues, cups, the career,
+// Safety copies of everything the game keeps in the browser (leagues, cups,
 // options...): every key starting with SAVE_PREFIX. Each time the game opens, if anything
 // changed since the last copy, the copy before is kept as the older one and a new copy is
 // made, so there are always the last two. restoreBackup() puts one back (from the console

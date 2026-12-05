@@ -9,8 +9,7 @@
 //     promotion; 2nd to 8th of each zone play the "reducido" (single matches), which the
 //     final's loser joins in the quarter-finals, for the second one. The last 2 of each
 //     zone go down.
-// A league is saved under league.storage (the standalone Primera, the standalone B and the
-// career each keep their own).
+// A league is saved under league.storage (the Primera and the B each keep their own).
 import { TEAMS, TEAM_BY_ID, CLASSICS } from './teams.js';
 import { B_TEAMS, B_CLASSICS } from './teamsB.js';
 import { BOT_LEVELS, BALL, LEAGUE, LEAGUE_B } from '../config.js';
@@ -18,7 +17,6 @@ import { BOT_LEVELS, BALL, LEAGUE, LEAGUE_B } from '../config.js';
 export const LEAGUE_KEYS = {
   primera: 'tejo-futbol-liga-v2',
   b: 'tejo-futbol-liga-b-v1',
-  career: 'tejo-futbol-carrera-liga-v1',
 };
 const STORAGE_KEY = LEAGUE_KEYS.primera;
 export const MATCH_SECONDS = 90;
@@ -27,8 +25,7 @@ export const MATCH_SECONDS = 90;
 
 // difficulty: 'veryEasy' | 'easy' | 'medium' | 'hard' (see botConfigFor). hazards: ice & soap on/off.
 // format: 'primera' | 'b'. teams: the clubs taking part (ids), by default all of that
-// division (the career passes its own, after promotions and relegations). storage: where
-// it's saved.
+// division. storage: where it's saved.
 export function newLeague(userId, difficulty = 'medium', hazards = false, { format = 'primera', teams = null, storage = null } = {}) {
   const b = format === 'b';
   const ids = teams ?? (b ? B_TEAMS : TEAMS).map((t) => t.id);
@@ -253,19 +250,6 @@ export function recordUserMatch(league, userGoals, rivalGoals) {
   saveLeague(league);
 }
 
-// A whole season played by the computer, nobody's team in it (the career uses it for the
-// division the user isn't in). Nothing is saved.
-export function simulateSeason(format, teams) {
-  const league = newLeague(null, 'medium', false, { format, teams });
-  for (const round of league.schedule) {
-    league.results.push(round.map(([home, away]) => ({ home, away, ...simulateMatch(TEAM_BY_ID[home], TEAM_BY_ID[away]) })));
-  }
-  league.round = league.schedule.length;
-  (isB(league) ? startPlayoffsB : startPlayoffs)(league);
-  while (league.stage === 'playoffs') playRound(league, null);
-  return league;
-}
-
 // "Simular": the user's match is played by the computer too. In a knockout a draw is
 // settled like a golden goal, leaning toward the stronger team.
 export function simulateUserMatch(league) {
@@ -432,13 +416,6 @@ function poisson(lambda) {
 export function standings(league, zone) {
   const rows = tableRows(league);
   const list = league.zones[zone].map((id) => rows[id]);
-  sortRows(list);
-  return list;
-}
-
-// Both zones in one table (the career uses it for the cup places and the relegations).
-export function combinedStandings(league) {
-  const list = Object.values(tableRows(league));
   sortRows(list);
   return list;
 }

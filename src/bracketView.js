@@ -1,4 +1,4 @@
-// Shared drawing of knockout ties for the league and the career's cups: the 16-team
+// Shared drawing of knockout ties for the league: the 16-team
 // bracket (four ties on each side closing in on the final in the middle), single tie
 // boxes and the list of matches with scores. Everything is added to `add` (usually a
 // container's add) so a screen can clear it all at once. userId: the user's club,

@@ -4,6 +4,7 @@ import { TEAM_BY_ID } from './league/teams.js';
 import { trailerLeague } from './league/league.js';
 import { setupMobilePage, SCREEN_H } from './mobile.js';
 import { backupSaves } from './saves.js';
+import { applyClubEdits } from './league/clubEdits.js';
 import { loadTranslations } from './i18n.js';
 import MenuScene from './scenes/MenuScene.js';
 import GameScene from './scenes/GameScene.js';
@@ -14,6 +15,7 @@ import SoundScene from './scenes/SoundScene.js';
 import CupScene from './scenes/CupScene.js';
 import NationSelectScene from './scenes/NationSelectScene.js';
 import CupDrawScene from './scenes/CupDrawScene.js';
+import EditorScene from './scenes/EditorScene.js';
 
 // Phaser draws text and textures onto canvases, so the web fonts must be ready first.
 // If they can't load (offline), start anyway with the fallback fonts.
@@ -41,6 +43,8 @@ function applyTrailerLink() {
 
 // A copy of every save before anything else runs (see src/saves.js).
 backupSaves();
+// The editor's club names and colours (and the clubs created there).
+applyClubEdits();
 applyTrailerLink();
 setupMobilePage();
 Promise.all([loadFonts(), loadTranslations()]).then(startGame);
@@ -58,7 +62,7 @@ function startGame() {
     },
     // The options and sound panels go last so they're drawn over whichever screen opened
     // them (the sound panel can open from the options one).
-    scene: [MenuScene, GameScene, TeamSelectScene, LeagueScene, CupScene, NationSelectScene, CupDrawScene, OptionsScene, SoundScene],
+    scene: [MenuScene, GameScene, TeamSelectScene, LeagueScene, CupScene, NationSelectScene, CupDrawScene, EditorScene, OptionsScene, SoundScene],
   });
 
   // Handy for poking at the game from the browser console while developing.

@@ -223,12 +223,18 @@ export const LEAGUE_B = {
   classicRound: 18, // the matchday of the classics (1-based)
 };
 
-// Career mode (src/career/career.js): places in next season's cups for the Primera's clubs
-// (the last of the libPlaces starts in the preliminary round) and relegations to the B.
-export const CAREER = {
-  libPlaces: 7,
-  sudPlaces: 6,
-  relegatedFromA: 2,
+// Club editor (src/scenes/EditorScene.js): the colours and kit designs to choose from,
+// how many clubs of their own a player can create and how strong those are (0..1).
+export const EDITOR = {
+  colors: [
+    '#ffffff', '#111111', '#d0021b', '#7a1230', '#0b3d91', '#0b2a63', '#6cc4ee', '#0a7a3b',
+    '#3dd68c', '#f7c600', '#ff7a1a', '#ff4fa3', '#6a2c91', '#5c3a1e', '#8a8a8a', '#f3e6c8',
+  ],
+  patterns: ['solid', 'trim', 'stripes', 'band', 'sash', 'halves', 'v', 'checks'],
+  maxCustom: 8,
+  customStrength: 0.5,
+  codeLength: [2, 4], // the club code, min and max letters
+  nameLength: 20,
 };
 
 export const BOT_LEVELS = {

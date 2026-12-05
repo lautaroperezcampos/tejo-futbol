@@ -8,7 +8,6 @@ import { sfx, unlockAudio } from '../sound.js';
 import { TEAMS, CUSTOM_CLUBS, pickKits } from '../league/teams.js';
 import { B_TEAMS } from '../league/teamsB.js';
 import { newLeague, saveLeague, LEAGUE_KEYS } from '../league/league.js';
-import { newCareer } from '../career/career.js';
 import SetupPanel from '../setupPanel.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
@@ -32,14 +31,14 @@ function tagline(strength) {
 // Left/right browse the clubs, up/down jump between the rows of the strip. When there's
 // more than one group of clubs (Primera, B Nacional, the user's own), tabs above the strip
 // switch between them (Q / E, L1 / R1, or a click).
-// For a league or a career you pick one club. For a friendly (1 vs 1 or vs bot) you pick
+// For a league you pick one club. For a friendly (1 vs 1 or vs bot) you pick
 // two: first player 1's, then player 2's (or the bot's).
 export default class TeamSelectScene extends Phaser.Scene {
   constructor() {
     super('TeamSelect');
   }
 
-  // data.purpose: 'league' (Primera, the default) | 'leagueB' | 'career' | 'friendly';
+  // data.purpose: 'league' (Primera, the default) | 'leagueB' | 'friendly';
   // friendlies also get data.mode ('pvp' | 'bot') and data.level (bot difficulty).
   init(data) {
     this.purpose = data.purpose ?? 'league';
@@ -193,7 +192,7 @@ export default class TeamSelectScene extends Phaser.Scene {
   updateTitles() {
     if (this.purpose !== 'friendly') {
       this.titleTxt.setText(t('team.title.league'));
-      this.subTxt.setText(t({ league: 'team.sub.league', leagueB: 'team.sub.leagueB', career: 'team.sub.career' }[this.purpose]));
+      this.subTxt.setText(t(this.purpose === 'leagueB' ? 'team.sub.leagueB' : 'team.sub.league'));
       return;
     }
     const vsBot = this.friendly.mode === 'bot';
@@ -291,14 +290,9 @@ export default class TeamSelectScene extends Phaser.Scene {
       const team = this.teams[index];
       this.openSetup({
         icons: [{ texture: kitTexture(this, team.home, '10'), scale: 0.55 }],
-        subtitle: t(this.purpose === 'career' ? 'team.careerSetup' : 'team.leagueSetup', { team: team.short }),
+        subtitle: t('team.leagueSetup', { team: team.short }),
         difficulty: 'medium',
         onStart: ({ difficulty, hazards }) => {
-          if (this.purpose === 'career') {
-            newCareer(team.id, difficulty, hazards);
-            goTo(this, 'Career');
-            return;
-          }
           const format = this.purpose === 'leagueB' ? 'b' : 'primera';
           saveLeague(newLeague(team.id, difficulty, hazards, { format }));
           goTo(this, 'League', { view: 'table', storage: format === 'b' ? LEAGUE_KEYS.b : LEAGUE_KEYS.primera });
