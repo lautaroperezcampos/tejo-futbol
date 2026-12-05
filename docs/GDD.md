@@ -12,6 +12,9 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
 
 ## Modos de juego
 - **Liga Argentina:** elegís uno de los 30 equipos y jugás un torneo de dos zonas con playoffs (ver abajo).
+- **B Nacional:** 36 equipos, dos zonas de 18 y dos ascensos (ver "B Nacional").
+- **Editor:** cambiar sigla, nombre y camisetas de cualquier club y crear clubes propios
+  (ver "Editor").
 - **1 vs 1 local:** dos personas en el mismo teclado.
 - **Contra el bot:** dificultad fácil, media o difícil.
 - En 1 vs 1 y contra el bot se eligen los dos equipos antes de jugar: primero el del
@@ -56,6 +59,38 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
 - Esc, o el botón de pausa de la esquina de abajo, pausa el partido: podés seguir o abandonar (cuenta como derrota 0-3). El botón abre solo la pausa; las opciones son un botón adentro de ella.
 - El progreso se guarda solo en el navegador; se puede empezar una liga nueva cuando quieras.
 - Al terminar: pantalla de campeón con copa, o hasta dónde llegaste y quién salió campeón.
+
+## B Nacional
+- 36 clubes (sigla, ciudad y colores, como los de Primera), en **dos zonas de 18** sorteadas
+  en cada torneo nuevo; los clásicos (por ejemplo los de Salta o los de Santiago del Estero)
+  van en zonas opuestas.
+- **Todos contra todos a dos ruedas** dentro de la zona (34 fechas) más una **fecha
+  interzonal de clásicos** (la 18): 35 fechas, y en todas juegan los 36.
+- **Primer ascenso:** los ganadores de cada zona juegan una **final** a partido único. El
+  ganador sale campeón y asciende.
+- **Segundo ascenso (reducido):** del 2º al 8º de cada zona, a partido único en la cancha del
+  mejor ubicado (2º contra 8º de la otra zona, etc.); en cuartos se suma el perdedor de la
+  final. Después semis y final; el ganador asciende.
+- **Descensos:** los dos últimos de cada zona.
+- Como son muchas fechas, además de JUGAR hay un botón **SIMULAR** que juega tu partido
+  por vos. Si ascendés como campeón, el resto del reducido se simula.
+- La tabla marca en dorado la final, en verde el reducido y en rojo el descenso.
+
+## Editor
+- Desde el menú principal. Se elige el club con pestañas (Primera, B Nacional, Mis clubes)
+  y la tira de camisetas, y se cambian: **sigla** (2 a 4 letras), **nombre** (hasta 20) y, de
+  cada camiseta (titular y suplente), el **diseño** (lisa, con vivos, bastones, banda,
+  diagonal, mitades, V, cuadros) y **dos colores** de una paleta de 16.
+- **Nuevo club:** crea un club propio (hasta 8) y abre el teclado para su sigla. Los clubes
+  propios aparecen en los amistosos, en la pestaña "Mis clubes".
+- **Restaurar** devuelve un club a como venía; en un club propio el botón es **Borrar**.
+  Los dos piden apretar dos veces.
+- Todo se guarda al instante en el navegador (o en el celular) y se ve en todo el juego.
+
+## Partidas guardadas
+- Liga, B Nacional, copa, editor y opciones se guardan en el navegador (o en el celular). Al
+  abrir el juego se hace una **copia de seguridad** de todo (se guardan las dos últimas).
+- Las partidas de versiones anteriores siguen andando en las nuevas.
 
 ## Cancha
 - Rectángulo vertical grande (680 × 920) con **esquinas redondeadas**, un arco arriba

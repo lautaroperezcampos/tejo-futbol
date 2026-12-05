@@ -5,3 +5,4 @@ dist
 # Original recordings; the game uses the copies in public/audio.
 musica futbol tejo
 .env*
+.playwright-mcp

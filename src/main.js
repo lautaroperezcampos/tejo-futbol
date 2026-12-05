@@ -1,4 +1,8 @@
 import * as Phaser from 'phaser';
+// The fonts travel with the game (no request to Google Fonts): it works offline in the app.
+import '@fontsource/bungee/400.css';
+import '@fontsource/rubik/700.css';
+import '@fontsource/rubik/900.css';
 import { GAME_W, BOT_LEVELS } from './config.js';
 import { TEAM_BY_ID } from './league/teams.js';
 import { trailerLeague } from './league/league.js';
@@ -6,6 +10,7 @@ import { setupMobilePage, SCREEN_H } from './mobile.js';
 import { backupSaves } from './saves.js';
 import { applyClubEdits } from './league/clubEdits.js';
 import { loadTranslations } from './i18n.js';
+import { setupNativeApp } from './native.js';
 import MenuScene from './scenes/MenuScene.js';
 import GameScene from './scenes/GameScene.js';
 import TeamSelectScene from './scenes/TeamSelectScene.js';
@@ -67,4 +72,5 @@ function startGame() {
 
   // Handy for poking at the game from the browser console while developing.
   if (import.meta.env.DEV) window.game = game;
+  setupNativeApp(game);
 }

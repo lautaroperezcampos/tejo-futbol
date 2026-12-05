@@ -976,7 +976,8 @@ function drawTrophy(ctx, w, h) {
   ctx.stroke();
 }
 
-function drawBall(ctx, size) {
+// (Exported, like drawBurst, to draw the app icon at full size: docs/play-store.md.)
+export function drawBall(ctx, size) {
   const c = size / 2;
   const r = BALL_R * S;
 
@@ -1023,7 +1024,7 @@ function pentagon(ctx, x, y, r, rot) {
   ctx.fill();
 }
 
-function drawBurst(ctx, size) {
+export function drawBurst(ctx, size) {
   const c = size / 2;
   const star = (outer, inner, points) => {
     ctx.beginPath();

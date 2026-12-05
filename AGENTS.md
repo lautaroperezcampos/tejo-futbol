@@ -14,6 +14,9 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
 - `npm run dev` — servidor de desarrollo (http://localhost:5173).
 - `npm run build` — genera la versión final en `dist/` (es lo que publica Vercel).
 - `npm run preview` — sirve `dist/` para probar la build.
+- `npm run android` — build y copia al proyecto de Android (`android/`, Capacitor);
+  `npm run android:open` lo abre en Android Studio. Todo sobre la app y la Play Store en
+  `docs/play-store.md`.
 
 ## Estructura
 - `index.html` — página que carga el juego.
@@ -57,8 +60,8 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
 - `src/scenes/SoundScene.js` — menú de sonido (un deslizador por canal + silenciar todo),
   abierto desde las opciones. `music.js` aplica a cada audio grabado el volumen de su
   canal (`CHANNEL`).
-- `src/scenes/MenuScene.js` — menú con dos botones grandes, cada uno abre su página con
-  dos tarjetas: Partido normal (vs IA, vs amigo) y Torneo (liga, copa). La dificultad y
+- `src/scenes/MenuScene.js` — menú con tres botones grandes: Partido normal (abre su página:
+  vs IA, vs amigo), Torneo (liga, B Nacional, copa) y Editor (`EditorScene`). La dificultad y
   los power-ups se eligen en la pantalla "antes de jugar" (`src/setupPanel.js`, clase
   `SetupPanel`, usada por `TeamSelectScene` y `NationSelectScene`).
 - `src/scenes/GameScene.js` — partido: movimiento, física de la pelota, goles, fin.
@@ -85,13 +88,33 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
 - Partidos de torneo: `GameScene` recibe `data.match` con `record(userGoals, rivalGoals)`
   y `back` (a dónde vuelve), así sirve igual para la liga y la copa; `knockout: true`
   activa el gol de oro.
-- `src/league/teams.js` — los 30 equipos: colores (titular y suplente), fuerza, choque de
-  camisetas y `CLASSICS` (los clásicos, que van en zonas opuestas).
-- `src/league/league.js` — dos zonas de 15 + 2 interzonales (16 fechas) y playoffs desde
-  octavos: sorteo, fixture, simulación, tablas, guardado en localStorage y bots por fuerza.
+- `src/league/teams.js` — los 30 equipos de Primera: sigla, ciudad, colores (titular y
+  suplente), fuerza, choque de camisetas y `CLASSICS` (los clásicos, en zonas opuestas).
+  **No se usan nombres reales de clubes ni de torneos** (marcas registradas; la Play Store no
+  los acepta). `TEAM_BY_ID` tiene todos los clubes: Primera, B y los propios del editor.
+- `src/league/teamsB.js` — los 36 de la B Nacional (`B_TEAMS`) y sus clásicos (`B_CLASSICS`).
+- `src/league/clubEdits.js` — lo que cambia el editor (sigla, nombre, camisetas) y los clubes
+  propios (`CUSTOM_CLUBS`), en localStorage (`tejo-futbol-editor-v1`); se aplica al arrancar.
+- `src/scenes/EditorScene.js` — el editor: pestañas Primera / B / Mis clubes, filas para cada
+  dato (los textos se escriben en un cuadro HTML que en el celu abre el teclado) y botones
+  para crear, restaurar y borrar clubes.
+- `src/league/league.js` — las dos ligas (`league.format`): Primera (dos zonas de 15 + 2
+  interzonales, 16 fechas, playoffs desde octavos) y B Nacional (`'b'`: dos zonas de 18 a dos
+  ruedas + fecha de clásicos, 35 fechas; final por el primer ascenso, reducido por el
+  segundo y descensos). Sorteo, fixture, simulación (también del partido propio,
+  `simulateUserMatch`), tablas, guardado y bots por fuerza. Cada liga se guarda en su clave
+  (`LEAGUE_KEYS`, `league.storage`); `LeagueScene` recibe cuál en `data.storage`.
+  `loadLeague` completa los campos que les faltan a las partidas viejas: **una versión nueva
+  nunca tiene que dejar inservible una partida guardada** (agregar campos con valor por
+  defecto, no cambiar claves ni ids de clubes).
   El link `?trailer=<id del equipo>[&dificultad=<nivel>]` (`src/main.js`, `trailerLeague`)
   reemplaza la liga guardada por una con las 16 fechas jugadas y ese equipo clasificado,
   para grabar los playoffs sin jugar las zonas.
+- `src/saves.js` — al abrir el juego copia todo lo guardado (`tejo-futbol-*`) a
+  `tejo-futbol-respaldo-1` (y la copia anterior a `-2`); `restoreBackup()` lo recupera.
+- `src/native.js` — solo en la app de Android: barra de notificaciones oculta, botón "atrás"
+  como Esc (en el menú principal cierra la app) y pausa al salir de la app.
+- `src/bracketView.js` — dibujo compartido del cuadro de playoffs y de la lista de partidos.
 - `src/game/Bot.js` — inteligencia del bot (muy fácil, fácil, medio, difícil; valores en `BOT_LEVELS`).
 - `src/game/juice.js` — efectos: ojitos, red que se mueve, tribuna que salta, textos
   flotantes y detección de tiros al arco. La tribuna son imágenes de la hoja `fans` (`art.js`) en una
