@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import {
   GAME_W, GAME_H, FIELD, CORNER_R, MID_Y, CENTER_X, MOUTH_L, MOUTH_R, POST_R, GOAL_DEPTH,
   PLAYER_R, PLAYER_SPEED, KICKOFF_OFFSET, BALL_R, BALL, KICK, WIN_GOALS, GOAL_PAUSE,
-  KICKOFF_DELAY, COLORS, PALETTE, FONTS, DASH, HAZARDS, SCORE_BOX, STALL, PITCH, MOBILE_LAYOUT,
+  KICKOFF_DELAY, COLORS, PALETTE, FONTS, DASH, HAZARDS, SCORE_BOX, STALL, PITCH, MOBILE_LAYOUT, CROWD_HEAT,
 } from '../config.js';
 import { t, botLevelName } from '../i18n.js';
 import { makeTextures, kitTexture, SPRITE_SCALE } from '../art.js';
@@ -198,7 +198,8 @@ export default class GameScene extends Phaser.Scene {
     // falls 2 or 4+ goals behind.
     stopLoop('menu');
     stopLoop('champion');
-    this.chant = { side: null, rank: 0 };
+    this.heat = { p1: 0, p2: 0 };
+    this.chant = { side: null, playing: false, nextAt: 0 };
     this.musicOver = false;
     playChant('start', () => {
       if (!this.musicOver && this.state !== 'over' && this.sys.isActive()) startMatchMusic();
@@ -353,7 +354,16 @@ export default class GameScene extends Phaser.Scene {
     this.speedText = this.add.text(tagX, cy + 8, 'x1.0', { fontFamily: FONTS.title, fontSize: '20px', color: PALETTE.ink })
       .setOrigin(0.5).setDepth(9);
 
+    // The crowd thermometer, right of the score box.
+    this.makeThermo(x + boxW + 30, y + 4, 1);
     this.updateHud();
+  }
+
+  makeThermo(x, y, scale) {
+    if (!this.bot) return;
+    this.thermoPos = { x, y };
+    this.thermoScale = scale;
+    this.thermoGfx = this.add.graphics().setDepth(9);
   }
 
   // Phone: the scoreboard is a bar over the pitch. Each team's kit (with its dash ring) and
@@ -393,6 +403,8 @@ export default class GameScene extends Phaser.Scene {
     // On a phone this corner button is the pause: it opens only the pause menu (the options
     // are a button inside it), and tapping it again resumes.
     optionsButton(this, GAME_W - 44, cy, 0.7, () => this.pauseFromButton(), drawPauseIcon).setDepth(25);
+    // The crowd thermometer, at the left end of the bar, a little smaller.
+    this.makeThermo(38, top + 12, 0.78);
     this.updateHud();
   }
 
@@ -849,7 +861,7 @@ export default class GameScene extends Phaser.Scene {
       stopChant();
     } else {
       changeMatchTrack(this.powerUpActive());
-      this.updateChant();
+      this.heatGoal(key);
     }
     this.showBanner(t(golden ? 'game.goldenGoal' : 'game.golazo'), name.toUpperCase(), true);
 
@@ -1051,20 +1063,102 @@ export default class GameScene extends Phaser.Scene {
     });
   }
 
-  // Plays a chant for whoever is losing: 2-3 goals behind, then 4 or more. Each one plays
-  // once when that deficit is reached; catching up and falling behind again replays it.
-  // Against the bot it's only for player 1; in 1 vs 1 for either player.
-  updateChant() {
-    const diff = this.score.p2 - this.score.p1;
-    let side = null;
-    if (diff > 0) side = 'p1';
-    else if (diff < 0 && !this.bot) side = 'p2';
-    const deficit = side ? Math.abs(diff) : 0;
-    const rank = deficit >= 4 ? 2 : deficit >= 2 ? 1 : 0;
+  // ---------- crowd temperature and the "losing" chant ----------
 
-    if (side !== this.chant.side) this.chant = { side, rank: 0 };
-    if (rank > this.chant.rank) playChant(rank === 2 ? 'losing4' : 'losing2');
-    this.chant.rank = rank;
+  // The human players: against the bot only player 1 has fans to worry about.
+  heatKeys() {
+    return this.bot ? ['p1'] : ['p1', 'p2'];
+  }
+
+  goalsBehind(key) {
+    const other = key === 'p1' ? 'p2' : 'p1';
+    return Math.max(0, this.score[other] - this.score[key]);
+  }
+
+  addHeat(key, amount) {
+    if (!this.heatKeys().includes(key)) return;
+    const floor = Math.min(0.9, CROWD_HEAT.perGoalBehind * this.goalsBehind(key));
+    this.heat[key] = Phaser.Math.Clamp(this.heat[key] + amount, floor, 1);
+  }
+
+  // A goal heats up the side that conceded and cools down the scorer's; if the scorer's
+  // fans were singing the losing chant, it stops right away.
+  heatGoal(scorerKey) {
+    const concederKey = scorerKey === 'p1' ? 'p2' : 'p1';
+    this.addHeat(concederKey, CROWD_HEAT.goalAgainst);
+    this.addHeat(scorerKey, -CROWD_HEAT.goalFor);
+    if (this.chant.playing && this.chant.side === scorerKey) this.stopLosingChant();
+    this.updateChant();
+  }
+
+  // A shot heading into a goal: that keeper's fans get nervous.
+  heatShot(attacker) {
+    this.addHeat(this.rivalOf(attacker) === this.p1 ? 'p1' : 'p2', CROWD_HEAT.shotAgainst);
+  }
+
+  // Every frame of play: the ball in your half heats you up, in the rival's half cools you
+  // down, and the crowd calms down a little on its own.
+  updateHeat(dt) {
+    const ballSide = this.ball.y < MID_Y ? 'top' : 'bottom';
+    for (const key of this.heatKeys()) {
+      const mine = this[key].side === ballSide;
+      this.addHeat(key, (mine ? CROWD_HEAT.attackPerSec : -CROWD_HEAT.attackPerSec - CROWD_HEAT.coolPerSec) * dt);
+    }
+    this.updateChant();
+  }
+
+  // The hottest human side gets the losing chant when it's past chantAt; it stops when
+  // they cool below stopAt, and plays again after a while if they're still hot.
+  updateChant() {
+    const now = this.time.now;
+    const hottest = this.heatKeys().reduce((a, b) => (this.heat[b] > this.heat[a] ? b : a));
+    if (this.chant.playing) {
+      if (this.heat[this.chant.side] < CROWD_HEAT.stopAt) this.stopLosingChant();
+      return;
+    }
+    if (this.heat[hottest] < CROWD_HEAT.chantAt || now < this.chant.nextAt || this.musicOver) return;
+    const angry = this.heat[hottest] >= CROWD_HEAT.hardAt || this.goalsBehind(hottest) >= 4;
+    this.chant = { side: hottest, playing: true, nextAt: 0 };
+    playChant(angry ? 'losing4' : 'losing2', () => {
+      if (this.chant.side !== hottest || !this.chant.playing) return;
+      this.chant.playing = false;
+      this.chant.nextAt = this.time.now + CROWD_HEAT.replayAfter;
+    });
+  }
+
+  stopLosingChant() {
+    this.chant.playing = false;
+    this.chant.nextAt = this.time.now + CROWD_HEAT.replayAfter;
+    stopChant();
+  }
+
+  // The thermometer next to the scoreboard (only against the bot: it's player 1's fans).
+  // It goes from cyan to yellow to red, and shakes when they're singing.
+  drawThermo(now) {
+    const g = this.thermoGfx;
+    if (!g) return;
+    const k = this.thermoScale;
+    const w = CROWD_HEAT.thermo.w * k;
+    const h = CROWD_HEAT.thermo.h * k;
+    const bulbR = CROWD_HEAT.thermo.bulbR * k;
+    const heat = this.heat.p1;
+    const { x, y } = this.thermoPos;
+    const shake = this.chant.playing && this.chant.side === 'p1' ? Math.sin(now / 40) * 2 : 0;
+    const color = heat < 0.5
+      ? Phaser.Display.Color.Interpolate.ColorWithColor(Phaser.Display.Color.ValueToColor(COLORS.cyan), Phaser.Display.Color.ValueToColor(COLORS.yellow), 100, heat * 200)
+      : Phaser.Display.Color.Interpolate.ColorWithColor(Phaser.Display.Color.ValueToColor(COLORS.yellow), Phaser.Display.Color.ValueToColor(0xff3b3b), 100, (heat - 0.5) * 200);
+    const fill = Phaser.Display.Color.GetColor(color.r, color.g, color.b);
+    g.clear();
+    g.setPosition(shake, 0);
+    g.fillStyle(COLORS.ink, 1);
+    g.fillRoundedRect(x - w / 2 - 4, y - 4, w + 8, h + 8, (w + 8) / 2);
+    g.fillCircle(x, y + h, bulbR + 4);
+    g.fillStyle(0xffffff, 0.9);
+    g.fillRoundedRect(x - w / 2, y, w, h, w / 2);
+    g.fillStyle(fill, 1);
+    const level = (h - bulbR) * heat;
+    g.fillRect(x - w / 2 + 4, y + h - level, w - 8, level);
+    g.fillCircle(x, y + h, bulbR);
   }
 
   // Final whistle of a tournament match: save the result and show it.
@@ -1498,6 +1592,7 @@ export default class GameScene extends Phaser.Scene {
       const attacker = this.playerOn(this.ball.y < MID_Y ? 'bottom' : 'top');
       this.statFor(attacker).attack += dt * 1000;
       this.updateStall(dt);
+      this.updateHeat(dt);
     }
     this.updateDash(dt);
     for (const p of [this.p1, this.p2]) this.applyStatus(p, dt);
@@ -1672,7 +1767,10 @@ export default class GameScene extends Phaser.Scene {
     }
     p.lastKick = time;
     this.statFor(p).kicks++;
-    if (this.heading(b, b.vx, b.vy, this.rivalOf(p).side)) this.statFor(p).shots++;
+    if (this.heading(b, b.vx, b.vy, this.rivalOf(p).side)) {
+      this.statFor(p).shots++;
+      this.heatShot(p);
+    }
     p.armedUntil = 0;
     p.squash = 1;
     b.lastTouch = p;
@@ -1809,7 +1907,10 @@ export default class GameScene extends Phaser.Scene {
       b.lastTouch = p;
       // A body touch that turns the ball toward the rival's goal also counts as a shot.
       const rivalSide = this.rivalOf(p).side;
-      if (this.heading(b, b.vx, b.vy, rivalSide) && !this.heading(b, preVx, preVy, rivalSide)) this.statFor(p).shots++;
+      if (this.heading(b, b.vx, b.vy, rivalSide) && !this.heading(b, preVx, preVy, rivalSide)) {
+        this.statFor(p).shots++;
+        this.heatShot(p);
+      }
       sfx.body();
       p.squash = Math.max(p.squash, 0.4 + 0.6 * preRatio);
       if (preRatio > 0.5) this.hitstop = Math.max(this.hitstop, 40);
@@ -1933,6 +2034,7 @@ export default class GameScene extends Phaser.Scene {
     // is held (like in Haxball).
     this.rings.clear();
     this.drawDashBars(now);
+    this.drawThermo(now);
     this.touchPad?.draw(now, this.p1.dash);
     // Dash charge ring around each player: a growing arc, a pulsing yellow circle when full.
     for (const p of [this.p1, this.p2]) {

@@ -89,6 +89,23 @@ export const AUDIO = {
 
 // Score box in the top-left corner of the match: position, width without the clock, row
 // height, width of the clock column (tournaments), kit size and dash ring radius.
+// Crowd temperature (0 cold .. 1 boiling) of each human player's fans. It goes up when
+// things go wrong and down when they go right; hot enough, the fans sing the "losing"
+// chant, and it stops when they cool down. Per goal, shot or second of play.
+export const CROWD_HEAT = {
+  goalAgainst: 0.35,
+  goalFor: 0.45,
+  shotAgainst: 0.06,
+  attackPerSec: 0.02, // ball in your half: up; in the rival's half: down
+  coolPerSec: 0.012, // calming down on its own
+  perGoalBehind: 0.2, // it never drops below this × the goals you're behind
+  chantAt: 0.7, // the chant starts
+  stopAt: 0.45, // the chant stops
+  hardAt: 0.95, // the angrier chant (also when 4 or more goals behind)
+  replayAfter: 8000, // ms before singing again if it's still hot
+  thermo: { w: 18, h: 92, bulbR: 15 }, // the thermometer next to the scoreboard
+};
+
 export const SCORE_BOX = { x: 16, y: 12, w: 132, rowH: 56, clockW: 72, kitScale: 0.3, ringR: 24 };
 
 // Traducila, the translation API: the game asks it for English and Portuguese when it

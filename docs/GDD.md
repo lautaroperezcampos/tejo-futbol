@@ -239,12 +239,19 @@ juega por primera vez pueda ganar:
   un arco gigante): ese gol la pone, o la deja sonando si ya estaba. Cada vez que hay un gol o que termina, cambia por otra distinta.
   Baja el volumen cuando suena un canto.
 - Grito de gol grabado en cada gol y "uuuh" grabado en los palos y las que pasan cerca.
-- Cantos de hinchada (grabaciones reales, volumen bajo, suenan una vez cada uno):
-  - al empezar el partido;
-  - cuando vas perdiendo por 2 o 3 goles;
-  - cuando vas perdiendo por 4 o más (reemplaza al anterior).
-  Contra el bot cuentan para el jugador 1; en 1 vs 1, para el que vaya perdiendo. Si
-  descontás y volvés a quedar abajo, suena de nuevo. Se cortan con un fundido al terminar.
+- Cantos de hinchada (grabaciones reales, volumen bajo): uno al empezar el partido y el
+  de "perdiendo", que depende del **termómetro de la hinchada**.
+- **Termómetro de la hinchada** (al lado del marcador; en celular, a la izquierda de la
+  barra de arriba). Mide qué tan caliente está tu hinchada, de celeste a amarillo a rojo:
+  - se calienta cuando te hacen un gol, cuando el rival te patea al arco y mientras la
+    pelota está en tu mitad;
+  - se enfría con tus goles, mientras atacás y solo con el paso del tiempo;
+  - si vas perdiendo, nunca baja del todo (cuantos más goles abajo, más caliente queda).
+  Cuando se pone rojo empieza el canto de "perdiendo" (el más enojado si está al máximo o
+  vas 4 goles abajo) y el termómetro tiembla. **Si hacés un gol, el canto se corta en el
+  momento**, y también se corta si la hinchada se calma. Si sigue caliente, vuelve a cantar
+  después de unos segundos. Contra el bot es la hinchada del jugador 1; en 1 vs 1 cuentan
+  las dos (sin termómetro en pantalla). Los números están en `CROWD_HEAT` de `src/config.js`.
 
 ## Game juice
 - Hit-stop: el juego se congela un instante en las patadas fuertes y los pelotazos.
