@@ -1,5 +1,5 @@
-// The two continental club cups: 'lib' ("Copa Continental", the big one) and 'sud' ("Copa
-// del Sur"). No real tournament names (trademarks). 32 clubs in 8 groups of 4, home and
+// The two continental club cups: 'lib' ("Copa Gloria Eterna", the big one) and 'sud' ("Copa
+// Gran Conquista"). No real tournament names (trademarks). 32 clubs in 8 groups of 4, home and
 // away (6 matchdays); the top two of each group go to the round of 16, then single
 // matches up to the final, with golden goal for the user and penalties for simulated draws.
 //   lib: 22 foreign clubs and 6 Argentine ones go straight into the groups; 4 more come

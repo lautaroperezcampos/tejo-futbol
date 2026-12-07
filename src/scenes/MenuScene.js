@@ -19,7 +19,7 @@ import { MOBILE } from '../mobile.js';
 //   PARTIDO NORMAL -> vs the AI, vs a friend (difficulty and power-ups are chosen after
 //                     picking the teams, on the "antes de jugar" screen)
 //   TORNEO         -> LIGA (its own page: Primera or B Nacional) and COPAS (its own page:
-//                     nations, Copa Continental and Copa del Sur, the club cups)
+//                     nations, Copa Gloria Eterna and Copa Gran Conquista, the club cups)
 //   EDITOR         -> rename clubs, change their colours, create your own (EditorScene)
 // Each sub-page has a back button in the top-left corner that goes to its parent page.
 const CX = GAME_W / 2;
@@ -252,7 +252,7 @@ export default class MenuScene extends Phaser.Scene {
     return this.makeCard('cups', [trophy, title, sub], title);
   }
 
-  // kind: 'lib' (Copa Continental) or 'sud' (Copa del Sur); shows where its saved cup is.
+  // kind: 'lib' (Copa Gloria Eterna) or 'sud' (Copa Gran Conquista); shows where its saved cup is.
   makeClubCupCard(kind) {
     const trophy = this.add.image(0, -58, 'trophy').setScale(kind === 'lib' ? 0.3 : 0.25);
     this.tweens.add({ targets: trophy, angle: { from: -6, to: 6 }, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut' });

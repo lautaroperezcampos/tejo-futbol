@@ -92,7 +92,7 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   Lo que cambia entre copas (lógica, guardado, nombre, bandera o camiseta) está en sus
   métodos de arriba; `ClubCupScene` los cambia para las copas de clubes.
 - `src/scenes/ClubCupScene.js` — las dos copas de clubes (`data.kind`: `'lib'`, Copa
-  Continental, o `'sud'`, Copa del Sur), con la pantalla de `CupScene` y camisetas.
+  Gloria Eterna, o `'sud'`, Copa Gran Conquista), con la pantalla de `CupScene` y camisetas.
 - `src/cup/nations.js` — las 48 selecciones (colores, fuerza, confederación, Mundiales).
 - `src/cup/flags.js` — banderas de las 48 con el estilo del juego (`flagTexture`). La bandera
   en sí es la real: `src/cup/flagImages.js` carga al arrancar los SVG del paquete
@@ -104,10 +104,10 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   colores, fuerza) y quién entra en cada fase; también los argentinos de cada copa.
   `cupClubs(kind)` son todos los de una copa: los únicos que ofrece `TeamSelectScene` para
   esa copa, con una pestaña por país (`COUNTRIES`).
-- `src/cup/clubCup.js` — copas de clubes: fase previa (solo la Continental), 8 grupos de 4
+- `src/cup/clubCup.js` — copas de clubes: fase previa (solo la Gloria Eterna), 8 grupos de 4
   a ida y vuelta, octavos a final; cada una se guarda en su clave (`CLUB_CUP_KEYS`). Se
   juega con uno de los clubes de la copa; si el suyo arranca en la fase previa, la juega. Los
-  clubes extranjeros están en `TEAM_BY_ID`. **Sin nombres reales de torneos**: "Copa Continental" y "Copa del Sur".
+  clubes extranjeros están en `TEAM_BY_ID`. **Sin nombres reales de torneos**: "Copa Gloria Eterna" y "Copa Gran Conquista".
 - Partidos de torneo: `GameScene` recibe `data.match` con `record(userGoals, rivalGoals)`
   y `back` (a dónde vuelve), así sirve igual para la liga y la copa; `knockout: true`
   activa el gol de oro.
