@@ -12,10 +12,15 @@ import { newCup, saveCup, CUP_SIZES } from '../cup/cup.js';
 import SetupPanel from '../setupPanel.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
+import { MOBILE } from '../mobile.js';
 
 const CX = GAME_W / 2;
 const CARD = { x: 50, y: 200, w: GAME_W - 100, h: 500 };
-const TAB = { y: 150, w: 108, h: 44, gap: 6 };
+// On a phone there are no Q / E keys or shoulder buttons to draw beside the tabs, so the
+// tabs take that room and get bigger.
+const TAB = MOBILE
+  ? { y: 150, w: 124, h: 56, gap: 8, font: 16 }
+  : { y: 150, w: 108, h: 44, gap: 6, font: 13 };
 const STRIP = { top: 790, thumbScale: 0.3, gap: 10, rowGap: 82 };
 const CHOOSE_Y = 1000;
 const CUP_FORMATS = ['groups', 'knockout']; // labels: cup.format.<id> in src/lang/
@@ -23,7 +28,8 @@ const CUP_FORMATS = ['groups', 'knockout']; // labels: cup.format.<id> in src/la
 // FIFA-style nation picker for the cup: confederation tabs on top, a big card with the
 // selected nation (flag, kit, level, stars, World Cups) and a strip with the flags of
 // that confederation. Left/right browse all 48 nations, up/down move between the two rows
-// of flags, and Q / E (L1 / R1 on the joystick, drawn beside the tabs) change confederation.
+// of flags, and Q / E (L1 / R1 on the joystick, drawn beside the tabs on a PC) change
+// confederation. On a phone the tabs are tapped; the keys and the keyboard hint aren't shown.
 export default class NationSelectScene extends Phaser.Scene {
   constructor() {
     super('NationSelect');
@@ -51,7 +57,7 @@ export default class NationSelectScene extends Phaser.Scene {
     this.chooseBtn.setPrimary(true);
     // Breathes a little so it's easy to spot.
     this.tweens.add({ targets: this.chooseBtn.container, scale: 1.04, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    uiText(this, CX, GAME_H - 44, t('nation.hint'), 16);
+    if (!MOBILE) uiText(this, CX, GAME_H - 44, t('nation.hint'), 16);
 
     this.show(true);
 
@@ -87,7 +93,7 @@ export default class NationSelectScene extends Phaser.Scene {
       const x = CX - total / 2 + TAB.w / 2 + i * (TAB.w + TAB.gap);
       const bg = this.add.graphics();
       const label = this.add.text(0, 0, conf.label, {
-        fontFamily: FONTS.title, fontSize: '13px', color: PALETTE.white, align: 'center',
+        fontFamily: FONTS.title, fontSize: `${TAB.font}px`, color: PALETTE.white, align: 'center',
       }).setOrigin(0.5);
       if (label.width > TAB.w - 12) label.setScale((TAB.w - 12) / label.width);
       const container = this.add.container(x, TAB.y, [bg, label]);
@@ -97,7 +103,8 @@ export default class NationSelectScene extends Phaser.Scene {
     });
 
     // The keys that change confederation, on both sides of the tabs: Q and L1 on the
-    // left (previous), E and R1 on the right (next). They can be clicked too.
+    // left (previous), E and R1 on the right (next). They can be clicked too. PC only.
+    if (MOBILE) return;
     const side = (CX - total / 2) / 2;
     for (const [dir, key, shoulder] of [[-1, 'Q', 'L1'], [1, 'E', 'R1']]) {
       const x = dir < 0 ? side : GAME_W - side;
