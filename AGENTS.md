@@ -67,7 +67,8 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   abierto desde las opciones. `music.js` aplica a cada audio grabado el volumen de su
   canal (`CHANNEL`).
 - `src/scenes/MenuScene.js` — menú con tres botones grandes: Partido normal (abre su página:
-  vs IA, vs amigo), Torneo (LIGA y COPA; LIGA abre otra página con Primera y B Nacional) y
+  vs IA, vs amigo), Torneo (LIGA y COPAS; LIGA abre otra página con Primera y B Nacional, y COPAS otra con la
+  copa de selecciones y las dos copas de clubes) y
   Editor (`EditorScene`). Cada página sabe a cuál vuelve (`PAGES[...].parent`). La dificultad y
   los power-ups se eligen en la pantalla "antes de jugar" (`src/setupPanel.js`, clase
   `SetupPanel`, usada por `TeamSelectScene` y `NationSelectScene`).
@@ -88,6 +89,10 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   antes de guardar la copa (`drawSlots`, `setSlots`, `randomSlots` de `src/cup/cup.js`).
 - `src/scenes/LeagueScene.js` — tablas de las dos zonas, resultados, playoffs, próximo partido y campeón.
 - `src/scenes/CupScene.js` — copa: grupos, llaves, resultados, próximo partido y campeón.
+  Lo que cambia entre copas (lógica, guardado, nombre, bandera o camiseta) está en sus
+  métodos de arriba; `ClubCupScene` los cambia para las copas de clubes.
+- `src/scenes/ClubCupScene.js` — las dos copas de clubes (`data.kind`: `'lib'`, Copa
+  Continental, o `'sud'`, Copa del Sur), con la pantalla de `CupScene` y camisetas.
 - `src/cup/nations.js` — las 48 selecciones (colores, fuerza, confederación, Mundiales).
 - `src/cup/flags.js` — banderas de las 48 con el estilo del juego (`flagTexture`). La bandera
   en sí es la real: `src/cup/flagImages.js` carga al arrancar los SVG del paquete
@@ -95,6 +100,13 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   por si un archivo no carga.
 - `src/cup/cup.js` — copa: sorteo de grupos, mejores terceros, llaves, simulación
   (penales), guardado en localStorage.
+- `src/cup/clubs.js` — los clubes extranjeros de las copas de clubes (sigla, ciudad, país,
+  colores, fuerza) y quién entra en cada fase; también los argentinos de cada copa.
+- `src/cup/clubCup.js` — copas de clubes: fase previa (solo la Continental), 8 grupos de 4
+  a ida y vuelta, octavos a final; cada una se guarda en su clave (`CLUB_CUP_KEYS`). El
+  jugador elige cualquier club argentino: si no es uno de los clasificados, ocupa el lugar
+  del más débil de los que van directo a los grupos. Los clubes extranjeros están en
+  `TEAM_BY_ID`. **Sin nombres reales de torneos**: "Copa Continental" y "Copa del Sur".
 - Partidos de torneo: `GameScene` recibe `data.match` con `record(userGoals, rivalGoals)`
   y `back` (a dónde vuelve), así sirve igual para la liga y la copa; `knockout: true`
   activa el gol de oro.

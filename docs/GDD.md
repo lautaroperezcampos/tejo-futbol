@@ -13,6 +13,8 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
 ## Modos de juego
 - **Liga Argentina:** elegís uno de los 30 equipos y jugás un torneo de dos zonas con playoffs (ver abajo).
 - **B Nacional:** 36 equipos, dos zonas de 18 y dos ascensos (ver "B Nacional").
+- **Copas de clubes:** Copa Continental y Copa del Sur, con clubes de toda Sudamérica (ver
+  "Copas de clubes").
 - **Editor:** cambiar sigla, nombre y camisetas de cualquier club y crear clubes propios
   (ver "Editor").
 - **1 vs 1 local:** dos personas en el mismo teclado.
@@ -120,6 +122,23 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
   de los dos) y R1 en el joystick.
 - **Super zapatazo:** si pateás en el medio de un dash, la patada sale un 35% más fuerte.
 - El bot guarda el dash para cuando le conviene (ver "Bot").
+
+## Copas de clubes
+- En Torneo → COPAS, al lado de la copa de selecciones. Nombres propios (no los reales):
+  **Copa Continental** (la grande) y **Copa del Sur** (la otra).
+- Se juega con cualquier club argentino (Primera, B o uno propio). Cada copa tiene sus
+  argentinos clasificados; si elegís otro, toma el lugar del más débil de los que van
+  directo a los grupos.
+- **Copa Continental:** 22 extranjeros y 6 argentinos directo a los grupos; 4 lugares más
+  salen de una **fase previa** a partido único entre los 8 mejores del resto (el 7.º
+  argentino entre ellos).
+- **Copa del Sur:** 6 brasileños y 6 argentinos directo a los grupos; los otros países
+  juegan antes una llave entre clubes del mismo país (16 ganadores), y se suman 4 que
+  vienen de la fase previa de la Continental.
+- **8 grupos de 4 a ida y vuelta** (6 fechas), sorteados por bombos y separando clubes del
+  mismo país. Pasan los 2 primeros; después octavos, cuartos, semis y final a partido
+  único, con gol de oro.
+- Los clubes extranjeros van con sigla, ciudad y colores, como los argentinos.
 
 ## Copa de naciones
 - 48 selecciones elegidas por historia y presente, repartidas como un Mundial de 48:

@@ -18,6 +18,7 @@ import LeagueScene from './scenes/LeagueScene.js';
 import OptionsScene from './scenes/OptionsScene.js';
 import SoundScene from './scenes/SoundScene.js';
 import CupScene from './scenes/CupScene.js';
+import ClubCupScene from './scenes/ClubCupScene.js';
 import NationSelectScene from './scenes/NationSelectScene.js';
 import CupDrawScene from './scenes/CupDrawScene.js';
 import EditorScene from './scenes/EditorScene.js';
@@ -68,7 +69,7 @@ function startGame() {
     },
     // The options and sound panels go last so they're drawn over whichever screen opened
     // them (the sound panel can open from the options one).
-    scene: [MenuScene, GameScene, TeamSelectScene, LeagueScene, CupScene, NationSelectScene, CupDrawScene, EditorScene, OptionsScene, SoundScene],
+    scene: [MenuScene, GameScene, TeamSelectScene, LeagueScene, CupScene, ClubCupScene, NationSelectScene, CupDrawScene, EditorScene, OptionsScene, SoundScene],
   });
 
   // Handy for poking at the game from the browser console while developing.

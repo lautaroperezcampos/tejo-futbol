@@ -10,6 +10,7 @@ import {
   loadLeague, totalRounds, isFinished as isLeagueFinished, currentPlayoffRound, LEAGUE_KEYS, playoffRoundKey,
 } from '../league/league.js';
 import { loadCup, stageLabel, roundName, isFinished as isCupFinished } from '../cup/cup.js';
+import { loadClubCup, stageLabel as clubStageLabel, isFinished as isClubCupFinished } from '../cup/clubCup.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
 import { MOBILE } from '../mobile.js';
@@ -17,7 +18,8 @@ import { MOBILE } from '../mobile.js';
 // Three big buttons; the first two open their own page with cards:
 //   PARTIDO NORMAL -> vs the AI, vs a friend (difficulty and power-ups are chosen after
 //                     picking the teams, on the "antes de jugar" screen)
-//   TORNEO         -> LIGA (its own page: Primera or B Nacional) and COPA (nations)
+//   TORNEO         -> LIGA (its own page: Primera or B Nacional) and COPAS (its own page:
+//                     nations, Copa Continental and Copa del Sur, the club cups)
 //   EDITOR         -> rename clubs, change their colours, create your own (EditorScene)
 // Each sub-page has a back button in the top-left corner that goes to its parent page.
 const CX = GAME_W / 2;
@@ -26,11 +28,14 @@ const SUB = { y: 690, w: 288, h: 250 };
 const PAGES = {
   main: { keys: ['normal', 'tournament', 'editor'] },
   normal: { title: 'menu.normal', keys: ['bot', 'pvp'], parent: 'main' },
-  tournament: { title: 'menu.tournament', keys: ['leagues', 'cup'], parent: 'main' },
+  tournament: { title: 'menu.tournament', keys: ['leagues', 'cups'], parent: 'main' },
   leagues: { title: 'menu.league', keys: ['league', 'leagueB'], parent: 'tournament' },
+  cups: { title: 'menu.cups', keys: ['cup', 'lib', 'sud'], parent: 'tournament' },
 };
 const left = { x: CX - 152, y: SUB.y, w: SUB.w, h: SUB.h };
 const right = { x: CX + 152, y: SUB.y, w: SUB.w, h: SUB.h };
+// Three cards in a row (the COPAS page).
+const third = (i) => ({ x: CX + (i - 1) * 258, y: SUB.y, w: 242, h: SUB.h });
 const CARDS = {
   normal: { page: 'main', x: CX, y: 545, ...MAIN, color: COLORS.p1 },
   tournament: { page: 'main', x: CX, y: 725, ...MAIN, color: COLORS.purple },
@@ -38,7 +43,10 @@ const CARDS = {
   bot: { page: 'normal', ...left, color: COLORS.p1 },
   pvp: { page: 'normal', ...right, color: COLORS.pink },
   leagues: { page: 'tournament', ...left, color: COLORS.purple },
-  cup: { page: 'tournament', ...right, color: COLORS.cyan },
+  cups: { page: 'tournament', ...right, color: COLORS.cyan },
+  cup: { page: 'cups', ...third(0), color: COLORS.cyan },
+  lib: { page: 'cups', ...third(1), color: COLORS.p1 },
+  sud: { page: 'cups', ...third(2), color: COLORS.pink },
   league: { page: 'leagues', ...left, color: COLORS.purple },
   leagueB: { page: 'leagues', ...right, color: COLORS.p1 },
 };
@@ -84,7 +92,10 @@ export default class MenuScene extends Phaser.Scene {
       leagues: this.makeLeaguesCard(),
       league: this.makeLeagueCard('league'),
       leagueB: this.makeLeagueCard('leagueB'),
+      cups: this.makeCupsCard(),
       cup: this.makeCupCard(),
+      lib: this.makeClubCupCard('lib'),
+      sud: this.makeClubCupCard('sud'),
     };
     // Sub-page title and the back button (top left, only on sub-pages).
     this.pageRibbon = this.add.container(CX, 500);
@@ -231,6 +242,32 @@ export default class MenuScene extends Phaser.Scene {
     return this.makeCard(key, [...parts, title, sub], title);
   }
 
+  // Torneo's COPAS card: opens the page with the nations cup and the two club cups.
+  makeCupsCard() {
+    const trophy = this.add.image(0, -46, 'trophy').setScale(0.3);
+    this.tweens.add({ targets: trophy, angle: { from: -6, to: 6 }, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const title = this.cardTitle(0, 40, t('menu.cups'), 38);
+    const sub = uiText(this, 0, 84, t('menu.cups.sub'), 15);
+    if (sub.width > CARDS.cups.w - 20) sub.setScale((CARDS.cups.w - 20) / sub.width);
+    return this.makeCard('cups', [trophy, title, sub], title);
+  }
+
+  // kind: 'lib' (Copa Continental) or 'sud' (Copa del Sur); shows where its saved cup is.
+  makeClubCupCard(kind) {
+    const trophy = this.add.image(0, -58, 'trophy').setScale(kind === 'lib' ? 0.3 : 0.25);
+    this.tweens.add({ targets: trophy, angle: { from: -6, to: 6 }, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const small = uiText(this, 0, 14, t('menu.clubCup.copa'), 16, PALETTE.yellow);
+    const title = this.cardTitle(0, 44, t(`menu.${kind}`), 30);
+    if (title.width > CARDS[kind].w - 24) title.setScale((CARDS[kind].w - 24) / title.width);
+    const saved = loadClubCup(kind);
+    const subText = saved && !isClubCupFinished(saved)
+      ? t('menu.cup.continue', { stage: clubStageLabel(saved).split(' · ')[0] })
+      : t(`menu.${kind}.sub`);
+    const sub = uiText(this, 0, 88, subText, 15);
+    if (sub.width > CARDS[kind].w - 20) sub.setScale((CARDS[kind].w - 20) / sub.width);
+    return this.makeCard(kind, [trophy, small, title, sub], title);
+  }
+
   makeCupCard() {
     const ball = this.add.image(0, -48, 'ball').setScale(SPRITE_SCALE * 2.8);
     this.tweens.add({ targets: ball, angle: 360, duration: 3000, repeat: -1 });
@@ -322,7 +359,7 @@ export default class MenuScene extends Phaser.Scene {
 
   // The card that opens a page (to focus it when coming back).
   pageCard(page) {
-    return { normal: 'normal', tournament: 'tournament', leagues: 'leagues' }[page];
+    return { normal: 'normal', tournament: 'tournament', leagues: 'leagues', cups: 'cups' }[page];
   }
 
   // Up/down (or left/right) between the cards of the page.
@@ -336,7 +373,7 @@ export default class MenuScene extends Phaser.Scene {
   start(key) {
     if (this.leaving || !key) return;
     unlockAudio();
-    if (key === 'normal' || key === 'tournament' || key === 'leagues') return this.showPage(key);
+    if (key === 'normal' || key === 'tournament' || key === 'leagues' || key === 'cups') return this.showPage(key);
     sfx.confirm();
     // The leagues and the cup pick up where you left off, or start by choosing a team.
     // Friendlies start by choosing both teams; difficulty and power-ups come right after.
@@ -347,6 +384,7 @@ export default class MenuScene extends Phaser.Scene {
       goTo(this, loadLeague(storage) ? 'League' : 'TeamSelect', loadLeague(storage) ? { storage } : { purpose: 'leagueB' });
     }
     else if (key === 'cup') goTo(this, loadCup() ? 'Cup' : 'NationSelect', {});
+    else if (key === 'lib' || key === 'sud') goTo(this, ...(loadClubCup(key) ? ['ClubCup', { kind: key }] : ['TeamSelect', { purpose: key }]));
     else if (key === 'pvp') goTo(this, 'TeamSelect', { purpose: 'friendly', mode: 'pvp' });
     else goTo(this, 'TeamSelect', { purpose: 'friendly', mode: 'bot', level: this.registry.get('botLevel') ?? 'medium' });
   }

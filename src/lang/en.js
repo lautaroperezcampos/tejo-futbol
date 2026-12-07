@@ -343,6 +343,21 @@ export const STRINGS = {
   'hazard.boing': 'BOING!',
   'hazard.giant': 'GIANT!',
   'hazard.mini': 'MINI!',
+  'menu.cups': 'CUPS',
+  'menu.cups.sub': 'Nations and clubs',
+  'menu.clubCup.copa': 'CUP',
+  'menu.lib': 'CONTINENTAL',
+  'menu.lib.sub': '32 South American clubs',
+  'menu.sud': 'SOUTHERN',
+  'menu.sud.sub': 'The other club cup',
+  'clubCup.lib': 'CONTINENTAL CUP',
+  'clubCup.sud': 'SOUTHERN CUP',
+  'clubCup.stageGroups': 'GROUP STAGE · MATCHDAY {n} OF 6',
+  'clubCup.prelim': 'QUALIFYING ROUND',
+  'clubCup.prelimNote': 'The winners go to the group stage',
+  'clubCup.won': 'You won the {cup}!',
+  'team.sub.clubCup': '{cup} · pick an Argentine club',
+  'team.clubCupSetup': '{cup} with {team}  ·  32 South American clubs',
 };
 
 // National teams: [name, short name].

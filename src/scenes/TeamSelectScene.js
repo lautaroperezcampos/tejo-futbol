@@ -9,6 +9,7 @@ import { sfx, unlockAudio } from '../sound.js';
 import { TEAMS, CUSTOM_CLUBS, pickKits } from '../league/teams.js';
 import { B_TEAMS } from '../league/teamsB.js';
 import { newLeague, saveLeague, LEAGUE_KEYS } from '../league/league.js';
+import { newClubCup, saveClubCup } from '../cup/clubCup.js';
 import SetupPanel from '../setupPanel.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
@@ -40,7 +41,8 @@ export default class TeamSelectScene extends Phaser.Scene {
     super('TeamSelect');
   }
 
-  // data.purpose: 'league' (Primera, the default) | 'leagueB' | 'friendly';
+  // data.purpose: 'league' (Primera, the default) | 'leagueB' | 'lib' | 'sud' (the club cups,
+  // src/cup/clubCup.js) | 'friendly';
   // friendlies also get data.mode ('pvp' | 'bot') and data.level (bot difficulty).
   init(data) {
     this.purpose = data.purpose ?? 'league';
@@ -197,7 +199,8 @@ export default class TeamSelectScene extends Phaser.Scene {
   updateTitles() {
     if (this.purpose !== 'friendly') {
       this.titleTxt.setText(t('team.title.league'));
-      this.subTxt.setText(t(this.purpose === 'leagueB' ? 'team.sub.leagueB' : 'team.sub.league'));
+      const sub = { leagueB: 'team.sub.leagueB', lib: 'team.sub.clubCup', sud: 'team.sub.clubCup' }[this.purpose] ?? 'team.sub.league';
+      this.subTxt.setText(t(sub, { cup: t(`clubCup.${this.purpose}`) }));
       return;
     }
     const vsBot = this.friendly.mode === 'bot';
@@ -291,6 +294,21 @@ export default class TeamSelectScene extends Phaser.Scene {
     unlockAudio();
     sfx.confirm();
     const index = this.index;
+
+    if (this.purpose === 'lib' || this.purpose === 'sud') {
+      const team = this.teams[index];
+      const kind = this.purpose;
+      this.openSetup({
+        icons: [{ texture: kitTexture(this, team.home, '10'), scale: 0.55 }],
+        subtitle: t('team.clubCupSetup', { team: team.short, cup: t(`clubCup.${kind}`) }),
+        difficulty: 'medium',
+        onStart: ({ difficulty, hazards }) => {
+          saveClubCup(newClubCup(kind, team.id, { difficulty, hazards }));
+          goTo(this, 'ClubCup', { kind });
+        },
+      });
+      return;
+    }
 
     if (this.purpose !== 'friendly') {
       const team = this.teams[index];

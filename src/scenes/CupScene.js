@@ -17,13 +17,60 @@ const CX = GAME_W / 2;
 const BODY_TOP = 158;
 const BODY_BOTTOM = 858;
 // Text of the button that switches to each view.
-const VIEW_LABEL = { groups: 'cup.view.groups', bracket: 'cup.view.bracket', results: 'common.results', final: 'common.championBtn' };
+const VIEW_LABEL = { prelim: 'clubCup.prelim', groups: 'cup.view.groups', bracket: 'cup.view.bracket', results: 'common.results', final: 'common.championBtn' };
+
+// The cup logic this screen uses (ClubCupScene swaps it for the club cups').
+const NATIONS_CUP = { nextUserMatch, recordUserMatch, simulateToEnd, groupStandings, currentRound, stageLabel, isFinished };
 
 // Cup hub: group tables, the knockout bracket, last results, next match and the final.
+// The club cups (ClubCupScene) use it too, overriding the methods under "what changes".
 export default class CupScene extends Phaser.Scene {
-  constructor() {
-    super('Cup');
+  constructor(key = 'Cup') {
+    super(key);
   }
+
+  // ---------- what changes between the nations cup and the club cups ----------
+
+  get logic() {
+    return NATIONS_CUP;
+  }
+
+  loadData() {
+    return loadCup();
+  }
+
+  clearData() {
+    clearCup();
+  }
+
+  // Where a new cup starts: [scene, data].
+  picker() {
+    return ['NationSelect', {}];
+  }
+
+  // Data to come back to this screen (the club cups add which cup).
+  sceneData(data) {
+    return data;
+  }
+
+  title() {
+    return t('cup.title');
+  }
+
+  wonText() {
+    return t('cup.won');
+  }
+
+  team(id) {
+    return NATION_BY_ID[id];
+  }
+
+  // A team's flag (or kit, for clubs), `scale` relative to the flag texture.
+  icon(x, y, id, scale) {
+    return this.add.image(x, y, flagTexture(this, id)).setScale(scale);
+  }
+
+  // ---------- screen ----------
 
   init(data) {
     this.view = data.view ?? null;
@@ -32,14 +79,14 @@ export default class CupScene extends Phaser.Scene {
   create() {
     makeTextures(this);
     wipeIn(this);
-    this.cup = loadCup();
+    this.cup = this.loadData();
     // The champion song plays while the cup you won is on screen.
-    playMenuMusic(this, { champion: !!this.cup && isFinished(this.cup) && this.cup.champion === this.cup.userId });
+    playMenuMusic(this, { champion: !!this.cup && this.logic.isFinished(this.cup) && this.cup.champion === this.cup.userId });
     if (!this.cup) {
-      this.scene.start('NationSelect');
+      this.scene.start(...this.picker());
       return;
     }
-    this.user = NATION_BY_ID[this.cup.userId];
+    this.user = this.team(this.cup.userId);
     this.modal = null;
 
     menuBackground(this, 0.62);
@@ -81,11 +128,13 @@ export default class CupScene extends Phaser.Scene {
   availableViews() {
     const c = this.cup;
     const views = [];
-    if (isFinished(c)) views.push('final');
+    if (c.stage === 'prelim') views.push('prelim');
+    if (this.logic.isFinished(c)) views.push('final');
     if (c.stage === 'groups') views.push('groups');
-    if (c.stage !== 'groups') views.push('bracket');
+    if (c.rounds.length) views.push('bracket');
     if (c.groupResults.length || c.rounds.some((r) => r.some((m) => m.winner))) views.push('results');
     if (c.groups.length && c.stage !== 'groups') views.push('groups');
+    if (c.prelim?.length && c.stage !== 'prelim') views.push('prelim');
     return views;
   }
 
@@ -93,29 +142,30 @@ export default class CupScene extends Phaser.Scene {
 
   drawHeader() {
     const c = this.cup;
-    ribbon(this, CX, 56, t('cup.title'), 400, 52).setAngle(-2);
+    ribbon(this, CX, 56, this.title(), 400, 52).setAngle(-2);
     const extras = `${levelLabel(c.difficulty)}${c.hazards ? `  ·  ${t('common.powerups')}` : ''}`;
-    const status = c.eliminated && !isFinished(c) ? t('cup.out') : stageLabel(c);
+    const status = c.eliminated && !this.logic.isFinished(c) ? t('cup.out') : this.logic.stageLabel(c);
     uiText(this, CX, 116, `${status}  ·  ${this.user.short}  ·  ${extras}`, 19, PALETTE.yellow);
   }
 
   drawFooter() {
     const c = this.cup;
     const btnY = 1018;
-    const m = nextUserMatch(c);
+    const m = this.logic.nextUserMatch(c);
 
     if (m) {
-      const home = NATION_BY_ID[m.home];
-      const away = NATION_BY_ID[m.away];
+      const home = this.team(m.home);
+      const away = this.team(m.away);
       const rowY = 940;
-      const label = m.knockout ? t('cup.nextKnockout', { round: roundName(currentRound(c).length * 2) }) : t('common.nextMatch');
+      const round = c.stage === 'prelim' ? t('clubCup.prelim') : m.knockout && roundName(this.logic.currentRound(c).length * 2);
+      const label = m.knockout ? t('cup.nextKnockout', { round }) : t('common.nextMatch');
       uiText(this, CX, 898, label, 17, PALETTE.yellow);
-      this.add.image(CX - 268, rowY, flagTexture(this, home.id)).setScale(0.24);
+      this.icon(CX - 268, rowY, home.id, 0.24);
       uiText(this, CX - 222, rowY, home.short, 22).setOrigin(0, 0.5);
       uiText(this, CX, rowY, t('common.vs'), 22, PALETTE.yellow);
       uiText(this, CX + 222, rowY, away.short, 22).setOrigin(1, 0.5);
-      this.add.image(CX + 268, rowY, flagTexture(this, away.id)).setScale(0.24);
-    } else if (c.eliminated && !isFinished(c)) {
+      this.icon(CX + 268, rowY, away.id, 0.24);
+    } else if (c.eliminated && !this.logic.isFinished(c)) {
       uiText(this, CX, 920, t('cup.goesOn'), 17, PALETTE.yellow);
     }
 
@@ -123,7 +173,7 @@ export default class CupScene extends Phaser.Scene {
     const items = [];
     this.viewBtn = button(this, 130, btnY, 200, 66, '', () => this.cycleView(), 19);
     items.push([this.viewBtn, () => this.cycleView()]);
-    if (isFinished(c)) {
+    if (this.logic.isFinished(c)) {
       const again = button(this, 500, btnY, 420, 66, t('cup.new'), () => this.openResetModal(), 24);
       items.push([again, () => this.openResetModal()]);
     } else {
@@ -165,7 +215,8 @@ export default class CupScene extends Phaser.Scene {
 
   render() {
     this.content.removeAll(true);
-    if (this.view === 'groups') this.renderGroups();
+    if (this.view === 'prelim') this.renderPrelim();
+    else if (this.view === 'groups') this.renderGroups();
     else if (this.view === 'bracket') this.renderBracket();
     else if (this.view === 'results') this.renderResults();
     else this.renderFinal();
@@ -174,16 +225,16 @@ export default class CupScene extends Phaser.Scene {
   mainAction() {
     if (this.leaving) return;
     const c = this.cup;
-    const m = nextUserMatch(c);
+    const m = this.logic.nextUserMatch(c);
     if (!m) {
       // Knocked out: play out the rest of the cup.
-      simulateToEnd(c);
+      this.logic.simulateToEnd(c);
       sfx.confirm();
-      goTo(this, 'Cup', { view: 'final' });
+      goTo(this, this.scene.key, this.sceneData({ view: 'final' }));
       return;
     }
-    const home = NATION_BY_ID[m.home];
-    const away = NATION_BY_ID[m.away];
+    const home = this.team(m.home);
+    const away = this.team(m.away);
     const kits = pickKits(home, away);
     sfx.confirm();
     goTo(this, 'Game', {
@@ -196,8 +247,8 @@ export default class CupScene extends Phaser.Scene {
         difficulty: c.difficulty,
         hazards: c.hazards,
         knockout: m.knockout,
-        record: (userGoals, rivalGoals) => recordUserMatch(c, userGoals, rivalGoals),
-        back: { scene: 'Cup', data: { view: 'results' } },
+        record: (userGoals, rivalGoals) => this.logic.recordUserMatch(c, userGoals, rivalGoals),
+        back: { scene: this.scene.key, data: this.sceneData({ view: 'results' }) },
       },
     });
   }
@@ -241,9 +292,9 @@ export default class CupScene extends Phaser.Scene {
       }).setOrigin(1, 0.5));
 
       const rowH = (h - headH - 6) / 4;
-      groupStandings(c, g).forEach((r, k) => {
+      this.logic.groupStandings(c, g).forEach((r, k) => {
         const ry = y + headH + 2 + rowH * k + rowH / 2;
-        const nation = NATION_BY_ID[r.id];
+        const nation = this.team(r.id);
         const through = k < 2 || (k === 2 && thirdsGo);
         if (through) {
           bg.fillStyle(k < 2 ? 0x3dd68c : COLORS.yellow, 0.9);
@@ -251,7 +302,7 @@ export default class CupScene extends Phaser.Scene {
         }
         const isUser = r.id === c.userId;
         const color = isUser ? PALETTE.yellow : PALETTE.white;
-        this.add2(this.add.image(x + (big ? 36 : 30), ry, flagTexture(this, nation.id)).setScale(big ? 0.16 : 0.12));
+        this.add2(this.icon(x + (big ? 36 : 30), ry, nation.id, big ? 0.16 : 0.12));
         this.add2(this.add.text(x + (big ? 64 : 54), ry, nation.short, {
           fontFamily: FONTS.ui, fontStyle: '900', fontSize: `${fontSize}px`, color,
         }).setOrigin(0, 0.5));
@@ -271,9 +322,17 @@ export default class CupScene extends Phaser.Scene {
   // The current knockout round (or the final, once the cup is over).
   renderBracket() {
     const c = this.cup;
-    const round = currentRound(c);
+    const round = this.logic.currentRound(c);
     this.add2(uiText(this, CX, BODY_TOP + 8, roundName(round.length * 2), 24));
     this.matchList(round.map((m) => ({ a: m.a, b: m.b, ag: m.ag, bg: m.bg, pens: m.pens, winner: m.winner })), BODY_TOP + 44);
+  }
+
+  // The club cups' preliminary round (single ties; the winners go to the groups).
+  renderPrelim() {
+    const c = this.cup;
+    this.add2(uiText(this, CX, BODY_TOP + 8, t('clubCup.prelim'), 24));
+    this.matchList(c.prelim.map((m) => ({ a: m.a, b: m.b, ag: m.ag, bg: m.bg, pens: m.pens, winner: m.winner })), BODY_TOP + 44);
+    this.add2(uiText(this, CX, BODY_BOTTOM - 20, t('clubCup.prelimNote'), 15, '#bfb3ff'));
   }
 
   // Results of the last matchday (groups) or the last round played (knockout).
@@ -319,35 +378,35 @@ export default class CupScene extends Phaser.Scene {
         fontFamily: FONTS.ui, fontStyle: '900', fontSize: `${fontSize}px`,
         color: m.winner && !won ? (isUser ? '#6b5a00' : '#8f86b8') : color,
       });
-      const na = NATION_BY_ID[m.a];
-      const nb = NATION_BY_ID[m.b];
+      const na = this.team(m.a);
+      const nb = this.team(m.b);
       const flagScale = cols === 2 ? 0.11 : 0.16;
       const flagX = cols === 2 ? 24 : 34;
-      this.add2(this.add.image(x + flagX, cy, flagTexture(this, na.id)).setScale(flagScale));
+      this.add2(this.icon(x + flagX, cy, na.id, flagScale));
       this.add2(this.add.text(mid - (cols === 2 ? 34 : 56), cy, na.short, style(m.winner === m.a)).setOrigin(1, 0.5));
       const score = m.ag === null || m.ag === undefined ? t('cup.vs') : `${m.ag} - ${m.bg}${m.pens ? '*' : ''}`;
       this.add2(this.add.text(mid, cy, score, {
         fontFamily: FONTS.title, fontSize: `${fontSize + 2}px`, color,
       }).setOrigin(0.5));
       this.add2(this.add.text(mid + (cols === 2 ? 34 : 56), cy, nb.short, style(m.winner === m.b)).setOrigin(0, 0.5));
-      this.add2(this.add.image(x + colW - flagX, cy, flagTexture(this, nb.id)).setScale(flagScale));
+      this.add2(this.icon(x + colW - flagX, cy, nb.id, flagScale));
     });
     if (list.some((m) => m.pens)) this.add2(uiText(this, CX, BODY_BOTTOM + 8, t('cup.pens'), 15, '#bfb3ff'));
   }
 
   renderFinal() {
     const c = this.cup;
-    const champion = NATION_BY_ID[c.champion];
+    const champion = this.team(c.champion);
     const won = c.champion === c.userId;
     const burst = this.add2(this.add.image(CX, 390, 'burst').setScale(3.2).setAlpha(won ? 1 : 0.35));
     this.tweens.add({ targets: burst, angle: 360, duration: 16000, repeat: -1 });
     this.add2(this.add.image(CX, 390, 'trophy').setScale(0.95));
-    this.add2(this.add.image(CX + 120, 455, flagTexture(this, champion.id)).setScale(0.42).setAngle(8));
+    this.add2(this.icon(CX + 120, 455, champion.id, 0.42).setAngle(8));
 
     if (won) {
       this.add2(titleText(this, CX, 630, t('common.champion'), 100).setAngle(-5));
       this.add2(ribbon(this, CX, 725, this.user.short, 380, 56).setAngle(-5));
-      this.add2(uiText(this, CX, 805, t('cup.won'), 26, PALETTE.yellow));
+      this.add2(uiText(this, CX, 805, this.wonText(), 26, PALETTE.yellow));
       sfx.win();
       this.time.addEvent({ delay: 700, repeat: 4, callback: () => this.confetti() });
     } else {
@@ -362,7 +421,7 @@ export default class CupScene extends Phaser.Scene {
     const c = this.cup;
     let last = null;
     for (const r of c.rounds) if (r.some((m) => m.a === c.userId || m.b === c.userId)) last = r;
-    if (!last) return t('cup.groupStage');
+    if (!last) return t(c.prelimLosers?.includes(c.userId) ? 'clubCup.prelim' : 'cup.groupStage');
     if (last.length === 1) return t('cup.runnerUp');
     return roundName(last.length * 2);
   }
@@ -386,7 +445,7 @@ export default class CupScene extends Phaser.Scene {
   openResetModal() {
     if (this.modal || this.leaving) return;
     sfx.select();
-    const finished = isFinished(this.cup);
+    const finished = this.logic.isFinished(this.cup);
     const title = t(finished ? 'cup.newTitle' : 'cup.quitTitle');
     const detail = finished ? t('cup.newDetail') : t('cup.quitDetail', { team: this.user.short });
     const dim = this.add.rectangle(0, -GAME_H, GAME_W, GAME_H * 3, COLORS.ink, 0.75).setOrigin(0).setInteractive();
@@ -431,8 +490,8 @@ export default class CupScene extends Phaser.Scene {
   }
 
   confirmReset() {
-    clearCup();
+    this.clearData();
     sfx.confirm();
-    goTo(this, 'NationSelect');
+    goTo(this, ...this.picker());
   }
 }

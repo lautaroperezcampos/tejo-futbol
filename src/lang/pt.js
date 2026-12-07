@@ -343,6 +343,21 @@ export const STRINGS = {
   'hazard.boing': 'BOING!',
   'hazard.giant': 'GIGANTE!',
   'hazard.mini': 'MINI!',
+  'menu.cups': 'COPAS',
+  'menu.cups.sub': 'Seleções e clubes',
+  'menu.clubCup.copa': 'COPA',
+  'menu.lib': 'CONTINENTAL',
+  'menu.lib.sub': '32 clubes sul-americanos',
+  'menu.sud': 'DO SUL',
+  'menu.sud.sub': 'A outra copa de clubes',
+  'clubCup.lib': 'COPA CONTINENTAL',
+  'clubCup.sud': 'COPA DO SUL',
+  'clubCup.stageGroups': 'FASE DE GRUPOS · RODADA {n} DE 6',
+  'clubCup.prelim': 'FASE PRÉVIA',
+  'clubCup.prelimNote': 'Os vencedores vão para a fase de grupos',
+  'clubCup.won': 'Você ganhou a {cup}!',
+  'team.sub.clubCup': '{cup} · escolha um clube argentino',
+  'team.clubCupSetup': '{cup} com {team}  ·  32 clubes sul-americanos',
 };
 
 // National teams: [name, short name].
