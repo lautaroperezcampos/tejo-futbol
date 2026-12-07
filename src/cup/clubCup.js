@@ -5,20 +5,21 @@
 //   lib: 22 foreign clubs and 6 Argentine ones go straight into the groups; 4 more come
 //     from a preliminary round of single ties between the 8 strongest of the rest (the 7th
 //     Argentine club among them).
-//   sud: 6 foreign clubs and 6 Argentine ones straight into the groups, 16 winners of ties
-//     between clubs of the same country, and 4 that come from the 'lib' preliminary round.
-// The user plays with any Argentine club (Primera, B or one of their own): if it isn't one
-// of the cup's Argentine clubs, it takes the place of the weakest one that goes straight
-// into the groups. Each cup is saved in its own key (CLUB_CUP_KEYS).
+//   sud: 6 foreign clubs and 6 Argentine ones straight into the groups, 16 winners of a
+//     preliminary round of ties between clubs of the same country, and 4 that come from
+//     the 'lib' preliminary round.
+// The user plays with one of the cup's clubs (cupClubs in src/cup/clubs.js); if its club
+// starts in the preliminary round, it plays it. Each cup is saved in its own key
+// (CLUB_CUP_KEYS).
 import { TEAM_BY_ID } from '../league/teams.js';
 import { simulateMatch } from '../league/league.js';
 import { t } from '../i18n.js';
 import { roundName } from './cup.js';
-import { LIB_GROUPS, LIB_PRELIM, SUD_GROUPS, SUD_FIRST, ARG_LIB, ARG_SUD } from './clubs.js';
+import {
+  LIB_GROUPS, LIB_PRELIM, SUD_GROUPS, SUD_FIRST, SUD_TRANSFERS, ARG_LIB, ARG_SUD, cupClubs,
+} from './clubs.js';
 
 export const CLUB_CUP_KEYS = { lib: 'tejo-futbol-copa-continental-v1', sud: 'tejo-futbol-copa-sur-v1' };
-// The 4 clubs that drop from the 'lib' preliminary round when it wasn't played this season.
-export const DEFAULT_SUD_TRANSFERS = ['juventudlp', 'ohiggins', 'botafogo', 'carabobo'];
 const GROUP_NAMES = 'ABCDEFGH';
 // Home and away in a group of 4: [i, j] are positions in the group.
 const GROUP_SCHEDULE = [
@@ -30,10 +31,11 @@ const strength = (id) => TEAM_BY_ID[id].strength;
 const country = (id) => TEAM_BY_ID[id].country ?? 'ARG';
 const tie = (a, b) => ({ a, b, ag: null, bg: null, winner: null, pens: false });
 
-// The cup's Argentine clubs with the user's in them (see the top of the file).
+// The cup's Argentine clubs. A club from outside the cup (only possible by hand) takes the
+// place of the weakest one that goes straight into the groups.
 function argentineClubs(kind, userId) {
   const list = kind === 'lib' ? ARG_LIB : ARG_SUD;
-  if (list.includes(userId)) return [...list];
+  if (cupClubs(kind).includes(userId)) return [...list];
   const direct = list.slice(0, 6);
   let weakest = 0;
   direct.forEach((id, i) => { if (strength(id) < strength(direct[weakest])) weakest = i; });
@@ -43,7 +45,7 @@ function argentineClubs(kind, userId) {
 
 // kind: 'lib' | 'sud'. transfers ('sud' only): the clubs that dropped from the 'lib'
 // preliminary round.
-export function newClubCup(kind, userId, { difficulty = 'medium', hazards = false, transfers = DEFAULT_SUD_TRANSFERS } = {}) {
+export function newClubCup(kind, userId, { difficulty = 'medium', hazards = false, transfers = SUD_TRANSFERS } = {}) {
   const argIds = argentineClubs(kind, userId);
   const cup = {
     kind, userId, difficulty, hazards, stage: 'groups', prelim: [], prelimLosers: [],
@@ -61,13 +63,11 @@ export function newClubCup(kind, userId, { difficulty = 'medium', hazards = fals
     if (entrants.includes(userId)) cup.stage = 'prelim';
     else playPrelim(cup, null);
   } else {
-    const firstRound = [];
-    for (let i = 0; i < SUD_FIRST.length; i += 2) {
-      const m = tie(SUD_FIRST[i], SUD_FIRST[i + 1]);
-      playTie(cup, m, null);
-      firstRound.push(m.winner);
-    }
-    drawGroups(cup, [...SUD_GROUPS, ...argIds.slice(0, 6), ...firstRound, ...transfers.slice(0, 4)]);
+    // Ties between clubs of the same country (SUD_FIRST goes four by four, country by country).
+    for (let i = 0; i < SUD_FIRST.length; i += 2) cup.prelim.push(tie(SUD_FIRST[i], SUD_FIRST[i + 1]));
+    cup.direct = [...SUD_GROUPS, ...argIds.slice(0, 6), ...transfers.slice(0, 4)];
+    if (SUD_FIRST.includes(userId)) cup.stage = 'prelim';
+    else playPrelim(cup, null);
   }
   if (cup.stage === 'groups' && !cup.groups.some((g) => g.teams.includes(userId))) cup.eliminated = true;
   return cup;
@@ -106,7 +106,7 @@ function shuffle(arr) {
   return arr;
 }
 
-// Preliminary round of the 'lib': the winners join the groups.
+// Preliminary round: the winners join the groups.
 function playPrelim(cup, userResult) {
   for (const m of cup.prelim) playTie(cup, m, userResult);
   cup.prelimLosers = cup.prelim.map((m) => (m.winner === m.a ? m.b : m.a));

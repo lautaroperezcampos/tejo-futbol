@@ -126,15 +126,14 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
 ## Copas de clubes
 - En Torneo → COPAS, al lado de la copa de selecciones. Nombres propios (no los reales):
   **Copa Continental** (la grande) y **Copa del Sur** (la otra).
-- Se juega con cualquier club argentino (Primera, B o uno propio). Cada copa tiene sus
-  argentinos clasificados; si elegís otro, toma el lugar del más débil de los que van
-  directo a los grupos.
+- Se juega solo con los clubes de esa copa, de cualquier país: el selector tiene una
+  pestaña por país (ARG, BRA, BOL...). Si tu club arranca en la fase previa, la jugás.
 - **Copa Continental:** 22 extranjeros y 6 argentinos directo a los grupos; 4 lugares más
   salen de una **fase previa** a partido único entre los 8 mejores del resto (el 7.º
   argentino entre ellos).
 - **Copa del Sur:** 6 brasileños y 6 argentinos directo a los grupos; los otros países
-  juegan antes una llave entre clubes del mismo país (16 ganadores), y se suman 4 que
-  vienen de la fase previa de la Continental.
+  juegan antes una **fase previa** de llaves entre clubes del mismo país (16 ganadores), y
+  se suman 4 que vienen de la fase previa de la Continental.
 - **8 grupos de 4 a ida y vuelta** (6 fechas), sorteados por bombos y separando clubes del
   mismo país. Pasan los 2 primeros; después octavos, cuartos, semis y final a partido
   único, con gol de oro.

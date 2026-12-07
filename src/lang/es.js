@@ -357,6 +357,6 @@ export const STRINGS = {
   'clubCup.prelim': 'FASE PREVIA',
   'clubCup.prelimNote': 'Los ganadores pasan a la fase de grupos',
   'clubCup.won': '¡Ganaste la {cup}!',
-  'team.sub.clubCup': '{cup} · elegí un club argentino',
+  'team.sub.clubCup': '{cup} · elegí uno de sus clubes',
   'team.clubCupSetup': '{cup} con {team}  ·  32 clubes de Sudamérica',
 };

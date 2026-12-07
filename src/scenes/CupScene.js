@@ -332,7 +332,7 @@ export default class CupScene extends Phaser.Scene {
     const c = this.cup;
     this.add2(uiText(this, CX, BODY_TOP + 8, t('clubCup.prelim'), 24));
     this.matchList(c.prelim.map((m) => ({ a: m.a, b: m.b, ag: m.ag, bg: m.bg, pens: m.pens, winner: m.winner })), BODY_TOP + 44);
-    this.add2(uiText(this, CX, BODY_BOTTOM - 20, t('clubCup.prelimNote'), 15, '#bfb3ff'));
+    if (!c.prelim.some((m) => m.pens)) this.add2(uiText(this, CX, BODY_BOTTOM + 8, t('clubCup.prelimNote'), 15, '#bfb3ff'));
   }
 
   // Results of the last matchday (groups) or the last round played (knockout).

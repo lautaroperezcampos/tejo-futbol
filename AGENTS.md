@@ -102,11 +102,12 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   (penales), guardado en localStorage.
 - `src/cup/clubs.js` — los clubes extranjeros de las copas de clubes (sigla, ciudad, país,
   colores, fuerza) y quién entra en cada fase; también los argentinos de cada copa.
+  `cupClubs(kind)` son todos los de una copa: los únicos que ofrece `TeamSelectScene` para
+  esa copa, con una pestaña por país (`COUNTRIES`).
 - `src/cup/clubCup.js` — copas de clubes: fase previa (solo la Continental), 8 grupos de 4
-  a ida y vuelta, octavos a final; cada una se guarda en su clave (`CLUB_CUP_KEYS`). El
-  jugador elige cualquier club argentino: si no es uno de los clasificados, ocupa el lugar
-  del más débil de los que van directo a los grupos. Los clubes extranjeros están en
-  `TEAM_BY_ID`. **Sin nombres reales de torneos**: "Copa Continental" y "Copa del Sur".
+  a ida y vuelta, octavos a final; cada una se guarda en su clave (`CLUB_CUP_KEYS`). Se
+  juega con uno de los clubes de la copa; si el suyo arranca en la fase previa, la juega. Los
+  clubes extranjeros están en `TEAM_BY_ID`. **Sin nombres reales de torneos**: "Copa Continental" y "Copa del Sur".
 - Partidos de torneo: `GameScene` recibe `data.match` con `record(userGoals, rivalGoals)`
   y `back` (a dónde vuelve), así sirve igual para la liga y la copa; `knockout: true`
   activa el gol de oro.

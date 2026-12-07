@@ -7,7 +7,9 @@
 // straight into the groups of the second cup ("Copa del Sur"); SUD_FIRST: the ones that
 // first play a tie against a club of their own country (four per country, two ties each).
 // ARG_LIB / ARG_SUD: the Argentine clubs of each cup (the last ARG_LIB one starts in the
-// preliminary round).
+// preliminary round). SUD_TRANSFERS: the 4 clubs of the big cup's preliminary round that go
+// to the groups of the second one. cupClubs(kind): every club of a cup (the ones you can
+// play with), and COUNTRIES the order of the picker's tabs.
 
 const kit = (pattern, a, b) => ({ pattern, colors: [a, b] });
 const club = (id, short, city, country, strength, home, away) => ({ id, short, city, country, strength, home, away });
@@ -118,6 +120,16 @@ export const LIB_PRELIM = [
 ];
 
 export const SUD_GROUPS = ['saopaulo', 'gremio', 'bragantino', 'atleticomg', 'santos', 'vasco'];
+
+export const SUD_TRANSFERS = ['juventudlp', 'ohiggins', 'botafogo', 'carabobo'];
+
+export const COUNTRIES = ['ARG', 'BRA', 'BOL', 'CHI', 'COL', 'ECU', 'PAR', 'PER', 'URU', 'VEN'];
+
+export function cupClubs(kind) {
+  return kind === 'lib'
+    ? [...ARG_LIB, ...LIB_GROUPS, ...LIB_PRELIM]
+    : [...ARG_SUD, ...SUD_GROUPS, ...SUD_TRANSFERS, ...SUD_FIRST];
+}
 
 export const SUD_FIRST = [
   'bulobulo', 'blooming', 'petrolero', 'guabira', 'udechile', 'audax', 'palestino', 'cobresal',

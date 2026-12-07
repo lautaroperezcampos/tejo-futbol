@@ -356,7 +356,7 @@ export const STRINGS = {
   'clubCup.prelim': 'QUALIFYING ROUND',
   'clubCup.prelimNote': 'The winners go to the group stage',
   'clubCup.won': 'You won the {cup}!',
-  'team.sub.clubCup': '{cup} · pick an Argentine club',
+  'team.sub.clubCup': '{cup} · pick one of its clubs',
   'team.clubCupSetup': '{cup} with {team}  ·  32 South American clubs',
 };
 

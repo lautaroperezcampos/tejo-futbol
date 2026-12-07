@@ -6,10 +6,11 @@ import {
   backButton, tabBar, SHOW_KEY_HINTS,
 } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
-import { TEAMS, CUSTOM_CLUBS, pickKits } from '../league/teams.js';
+import { TEAMS, CUSTOM_CLUBS, TEAM_BY_ID, pickKits } from '../league/teams.js';
 import { B_TEAMS } from '../league/teamsB.js';
 import { newLeague, saveLeague, LEAGUE_KEYS } from '../league/league.js';
 import { newClubCup, saveClubCup } from '../cup/clubCup.js';
+import { cupClubs, COUNTRIES } from '../cup/clubs.js';
 import SetupPanel from '../setupPanel.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
@@ -53,8 +54,15 @@ export default class TeamSelectScene extends Phaser.Scene {
     this.groupIndex = 0;
   }
 
-  // The groups of clubs this picker offers.
+  // The groups of clubs this picker offers. The club cups: only their clubs, one tab per
+  // country (labelled with its code, `text`).
   get groups() {
+    if (this.purpose === 'lib' || this.purpose === 'sud') {
+      const clubs = cupClubs(this.purpose).map((id) => TEAM_BY_ID[id]);
+      return COUNTRIES
+        .map((code) => ({ text: code, teams: clubs.filter((club) => (club.country ?? 'ARG') === code) }))
+        .filter((group) => group.teams.length);
+    }
     const primera = { label: 'team.group.primera', teams: TEAMS };
     const b = { label: 'team.group.b', teams: B_TEAMS };
     const mine = CUSTOM_CLUBS.length ? [{ label: 'team.group.custom', teams: CUSTOM_CLUBS }] : [];
@@ -177,7 +185,10 @@ export default class TeamSelectScene extends Phaser.Scene {
     this.tabParts?.forEach((part) => part.destroy());
     this.tabParts = [];
     if (this.groups.length < 2) return;
-    const tabs = tabBar(this, CX, STRIP.tabsY, this.groups.map((g) => t(g.label)), this.groupIndex, (i) => this.setGroup(i));
+    // Many tabs (the club cups' countries) get small ones, so they fit in a row.
+    const small = this.groups.length > 4 ? { w: 72, h: 52, gap: 6, fontSize: 20 } : {};
+    const labels = this.groups.map((g) => g.text ?? t(g.label));
+    const tabs = tabBar(this, CX, STRIP.tabsY, labels, this.groupIndex, (i) => this.setGroup(i), small);
     this.tabParts = tabs.parts;
   }
 
