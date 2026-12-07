@@ -233,7 +233,7 @@ export const EDITOR = {
   patterns: ['solid', 'trim', 'stripes', 'band', 'sash', 'halves', 'v', 'checks'],
   maxCustom: 8,
   customStrength: 0.5,
-  codeLength: [2, 4], // the club code, min and max letters
+  codeLength: [2, 14], // the club's name in the game (a code like RIV, or up to 14 letters)
   nameLength: 20,
 };
 

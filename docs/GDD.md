@@ -78,12 +78,12 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
 
 ## Editor
 - Desde el menú principal. Se elige el club con pestañas (Primera, B Nacional, Mis clubes)
-  y la tira de camisetas, y se cambian: **sigla** (2 a 4 letras), **nombre** (hasta 20) y, de
+  y la tira de camisetas, y se cambian: **nombre** (una sigla como RIV o hasta 14 letras, por ejemplo LOS PIBES FC), **ciudad** (hasta 20) y, de
   cada camiseta (titular y suplente), el **diseño** (lisa, con vivos, bastones, banda,
   diagonal, mitades, V, cuadros) y **dos colores**. Cada camiseta es una fila con su diseño
   (◀ ▶) y dos cuadraditos con sus colores: tocar uno abre la paleta con los 16 colores en
   cuadraditos y se elige tocando.
-- **Nuevo club:** crea un club propio (hasta 8) y abre el teclado para su sigla. Los clubes
+- **Nuevo club:** crea un club propio (hasta 8) y abre el teclado para su nombre. Los clubes
   propios aparecen en los amistosos, en la pestaña "Mis clubes".
 - **Restaurar** devuelve un club a como venía; en un club propio el botón es **Borrar**.
   Los dos piden apretar dos veces.

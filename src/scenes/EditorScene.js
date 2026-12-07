@@ -247,7 +247,7 @@ export default class EditorScene extends Phaser.Scene {
     });
     this.homeKit.setTexture(kitTexture(this, club.home, '10'));
     this.awayKit.setTexture(kitTexture(this, club.away, '10'));
-    this.codeText.setText(club.short);
+    this.codeText.setText(club.short).setFontSize(club.short.length > 9 ? 34 : 42);
     this.nameText.setText((club.city ?? '').toUpperCase());
 
     this.controls.forEach((control, i) => {
@@ -442,7 +442,7 @@ export default class EditorScene extends Phaser.Scene {
       box.remove();
       if (!accept) return;
       let value = input.value.trim().replace(/\s+/g, ' ');
-      if (code) value = value.toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÑÜ]/g, '');
+      if (code) value = value.toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÑÜ. ]/g, '').trim();
       if (value.length < minLen) return;
       this.club[field.key] = value.slice(0, maxLen);
       sfx.confirm();
