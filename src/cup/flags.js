@@ -1,7 +1,9 @@
-// Cartoon flags for the 48 nations, drawn with Canvas 2D (no image files): simplified
-// but recognisable, with rounded corners, an ink outline and a shine like the rest of
-// the game. flagTexture(scene, id) builds the texture the first time and returns its key.
+// Flags of the 48 nations with the game's look: rounded corners, an ink outline and a
+// shine. The flag itself is the real one (src/cup/flagImages.js); the drawings below are
+// only used if a flag file couldn't load. flagTexture(scene, id) builds the texture the
+// first time and returns its key.
 import { PALETTE as C } from '../config.js';
+import { flagImage, FLAG_SOURCE } from './flagImages.js';
 
 const S = 2; // drawn at 2x, like the sprites
 export const FLAG_W = 150;
@@ -26,7 +28,9 @@ function drawFlag(ctx, id, w, h) {
   roundRect(ctx, pad, pad, w - pad * 2, h - pad * 2, r);
   ctx.clip();
   ctx.translate(pad, pad);
-  (FLAGS[id] ?? FLAGS.fallback)(ctx, w - pad * 2, h - pad * 2);
+  const img = flagImage(id);
+  if (img) drawRealFlag(ctx, img, w - pad * 2, h - pad * 2);
+  else (FLAGS[id] ?? FLAGS.fallback)(ctx, w - pad * 2, h - pad * 2);
   // Shine across the top-left.
   const shine = ctx.createLinearGradient(0, 0, w * 0.6, h);
   shine.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
@@ -39,6 +43,18 @@ function drawFlag(ctx, id, w, h) {
   ctx.lineWidth = 3.5 * S;
   ctx.strokeStyle = C.ink;
   ctx.stroke();
+}
+
+// The real flag (4:3) cut to the game's 3:2: it fills the width and loses a little from
+// the top and bottom, like a flag seen up close. It's drawn whole on a canvas first so the
+// SVG renders sharp at its own size.
+function drawRealFlag(ctx, img, w, h) {
+  const src = document.createElement('canvas');
+  src.width = FLAG_SOURCE.w;
+  src.height = FLAG_SOURCE.h;
+  src.getContext('2d').drawImage(img, 0, 0, FLAG_SOURCE.w, FLAG_SOURCE.h);
+  const cropH = (FLAG_SOURCE.w * h) / w;
+  ctx.drawImage(src, 0, (FLAG_SOURCE.h - cropH) / 2, FLAG_SOURCE.w, cropH, 0, 0, w, h);
 }
 
 // ---------- drawing helpers ----------

@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { GAME_W, GAME_H, COLORS, STUDIO_LOGO } from '../config.js';
 import {
   titleText, uiText, button, iconButton, controlsPanel, creditsPanel, openSoundPanel, drawGamepadIcon,
-  drawSpeakerIcon, drawGlobeIcon, drawStarIcon, centerOnTallScreen,
+  drawSpeakerIcon, drawGlobeIcon, drawStarIcon, centerOnTallScreen, backButton,
 } from '../ui.js';
 import { MOBILE, touchInverted, setTouchInverted } from '../mobile.js';
 import {
@@ -60,6 +60,8 @@ export default class OptionsScene extends Phaser.Scene {
     // Clicks on the card land here instead of on the dim layer, which closes it.
     this.add.zone(CX, y + h / 2, w, h).setInteractive();
     titleText(this, CX, y + 66, t('options.title'), 58).setAngle(-3);
+    // Back (top left): closes the controls or credits panel if one is open, or the options.
+    backButton(this, () => (this.controls ? this.controls.close() : this.close())).setDepth(950);
 
     const controls = iconButton(this, CX, y + 175, w - 90, 92, {
       title: t('options.controls'), sub: this.controlsSummary(), drawIcon: drawGamepadIcon,

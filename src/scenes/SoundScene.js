@@ -1,6 +1,8 @@
 import * as Phaser from 'phaser';
 import { GAME_W, GAME_H, COLORS, PALETTE, FONTS } from '../config.js';
-import { titleText, uiText, button, centerOnTallScreen } from '../ui.js';
+import {
+  titleText, uiText, button, centerOnTallScreen, backButton,
+} from '../ui.js';
 import {
   sfx, unlockAudio, getChannel, setChannel, isMuted, toggleMute, onVolumeChange,
 } from '../sound.js';
@@ -51,6 +53,7 @@ export default class SoundScene extends Phaser.Scene {
     // Clicks on the card land here instead of on the dim layer, which closes it.
     this.add.zone(CX, y + h / 2, w, h).setInteractive();
     titleText(this, CX, y + 70, t('options.sound'), 60).setAngle(-3);
+    backButton(this, () => this.close());
 
     this.rows = SLIDERS.map((ch, i) => this.makeSlider(ch, ROW.first + i * ROW.gap, i));
     this.muteBtn = button(this, CX, ROW.first + MUTE_ROW * ROW.gap + 4, w - 100, 66, '', () => this.pressMute(), 22);

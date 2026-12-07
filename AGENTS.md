@@ -51,7 +51,12 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   la tecla O, y la M silencia todo). `openOptions(scene)` abre las opciones,
   `openSoundPanel(scene)` el sonido y `controlsPanel` el panel de controles. También
   `iconButton` (botón ancho con ícono) y los íconos `draw*Icon` que usa la pausa
-  (`GameScene.makePauseMenu`).
+  (`GameScene.makePauseMenu`). `backButton` es el botón redondo de volver, arriba a la
+  izquierda en cada pantalla (`BACK_POS`; Esc / B siguen funcionando), y `tabBar` la fila de
+  pestañas (Primera · B Nacional · Mis clubes). Al tocar un botón se achica un instante y
+  vibra (`pressFeedback`). En el celular (`SHOW_FOCUS` falso) no se pinta el foco de
+  teclado: los botones se ponen amarillos solo mientras se tocan, salvo el principal de
+  cada pantalla, que se marca con `setPrimary(true)`.
 - `src/scenes/OptionsScene.js` — "OPCIONES": botones CONTROLES (abre `controlsPanel`),
   SONIDO (abre `SoundScene`), IDIOMA (← → cambia el idioma y redibuja la pantalla de atrás,
   salvo un partido en curso) y CRÉDITOS (abre `creditsPanel`, nombres en `CREATORS` de
@@ -61,7 +66,8 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   abierto desde las opciones. `music.js` aplica a cada audio grabado el volumen de su
   canal (`CHANNEL`).
 - `src/scenes/MenuScene.js` — menú con tres botones grandes: Partido normal (abre su página:
-  vs IA, vs amigo), Torneo (liga, B Nacional, copa) y Editor (`EditorScene`). La dificultad y
+  vs IA, vs amigo), Torneo (LIGA y COPA; LIGA abre otra página con Primera y B Nacional) y
+  Editor (`EditorScene`). Cada página sabe a cuál vuelve (`PAGES[...].parent`). La dificultad y
   los power-ups se eligen en la pantalla "antes de jugar" (`src/setupPanel.js`, clase
   `SetupPanel`, usada por `TeamSelectScene` y `NationSelectScene`).
 - `src/scenes/GameScene.js` — partido: movimiento, física de la pelota, goles, fin.
@@ -82,7 +88,10 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
 - `src/scenes/LeagueScene.js` — tablas de las dos zonas, resultados, playoffs, próximo partido y campeón.
 - `src/scenes/CupScene.js` — copa: grupos, llaves, resultados, próximo partido y campeón.
 - `src/cup/nations.js` — las 48 selecciones (colores, fuerza, confederación, Mundiales).
-- `src/cup/flags.js` — banderas de las 48 dibujadas con Canvas 2D (`flagTexture`).
+- `src/cup/flags.js` — banderas de las 48 con el estilo del juego (`flagTexture`). La bandera
+  en sí es la real: `src/cup/flagImages.js` carga al arrancar los SVG del paquete
+  `flag-icons` (licencia MIT) y `flags.js` los recorta a 3:2; sus dibujos a mano quedan solo
+  por si un archivo no carga.
 - `src/cup/cup.js` — copa: sorteo de grupos, mejores terceros, llaves, simulación
   (penales), guardado en localStorage.
 - Partidos de torneo: `GameScene` recibe `data.match` con `record(userGoals, rivalGoals)`
@@ -95,9 +104,10 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
 - `src/league/teamsB.js` — los 36 de la B Nacional (`B_TEAMS`) y sus clásicos (`B_CLASSICS`).
 - `src/league/clubEdits.js` — lo que cambia el editor (sigla, nombre, camisetas) y los clubes
   propios (`CUSTOM_CLUBS`), en localStorage (`tejo-futbol-editor-v1`); se aplica al arrancar.
-- `src/scenes/EditorScene.js` — el editor: pestañas Primera / B / Mis clubes, filas para cada
-  dato (los textos se escriben en un cuadro HTML que en el celu abre el teclado) y botones
-  para crear, restaurar y borrar clubes.
+- `src/scenes/EditorScene.js` — el editor: pestañas Primera / B / Mis clubes, cuatro filas
+  (sigla, nombre, y una por camiseta con su diseño y sus dos colores; los textos se escriben
+  en un cuadro HTML que en el celu abre el teclado, los colores se eligen en una paleta de
+  cuadraditos) y botones para crear, restaurar y borrar clubes.
 - `src/league/league.js` — las dos ligas (`league.format`): Primera (dos zonas de 15 + 2
   interzonales, 16 fechas, playoffs desde octavos) y B Nacional (`'b'`: dos zonas de 18 a dos
   ruedas + fecha de clásicos, 35 fechas; final por el primer ascenso, reducido por el

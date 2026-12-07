@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { GAME_W, GAME_H, COLORS, PALETTE, FONTS } from '../config.js';
 import { makeTextures } from '../art.js';
-import { titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton, menuBackground } from '../ui.js';
+import { titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton, menuBackground, backButton } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { NATION_BY_ID } from '../cup/nations.js';
 import { flagTexture } from '../cup/flags.js';
@@ -41,6 +41,7 @@ export default class CupDrawScene extends Phaser.Scene {
     titleText(this, CX, 66, t(groups ? 'draw.titleGroups' : 'draw.titleBracket'), 46).setAngle(-3);
     this.status = uiText(this, CX, 132, '', 17, PALETTE.yellow);
     optionsButton(this, GAME_W - 48, 48);
+    backButton(this, () => this.back());
 
     // Boxes laid out in a grid: groups of 4 in 2 or 3 columns, matches of 2 in up to 4.
     const n = this.slots.length;

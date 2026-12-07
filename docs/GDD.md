@@ -80,7 +80,9 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
 - Desde el menú principal. Se elige el club con pestañas (Primera, B Nacional, Mis clubes)
   y la tira de camisetas, y se cambian: **sigla** (2 a 4 letras), **nombre** (hasta 20) y, de
   cada camiseta (titular y suplente), el **diseño** (lisa, con vivos, bastones, banda,
-  diagonal, mitades, V, cuadros) y **dos colores** de una paleta de 16.
+  diagonal, mitades, V, cuadros) y **dos colores**. Cada camiseta es una fila con su diseño
+  (◀ ▶) y dos cuadraditos con sus colores: tocar uno abre la paleta con los 16 colores en
+  cuadraditos y se elige tocando.
 - **Nuevo club:** crea un club propio (hasta 8) y abre el teclado para su sigla. Los clubes
   propios aparecen en los amistosos, en la pestaña "Mis clubes".
 - **Restaurar** devuelve un club a como venía; en un club propio el botón es **Borrar**.
@@ -123,7 +125,7 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
 - 48 selecciones elegidas por historia y presente, repartidas como un Mundial de 48:
   16 de Europa, 8 de Sudamérica, 6 de Norte y Centroamérica, 9 de África, 8 de Asia y
   1 de Oceanía. Colores reales (Croacia con cuadros); cada una tiene su fuerza y su
-  bandera (dibujada en el juego).
+  bandera real.
 - Selector estilo FIFA: pestañas por confederación, una tarjeta grande con la bandera,
   la camiseta, el nivel, las estrellas y las Copas del Mundo ganadas, y abajo la tira de
   banderas de esa confederación. ← → recorre las 48 y ↑ ↓ pasa de una fila de banderas a

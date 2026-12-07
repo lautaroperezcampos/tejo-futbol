@@ -3,6 +3,7 @@ import { GAME_W, GAME_H, COLORS, PALETTE, WIN_GOALS, FRIENDLY_LENGTHS, PITCHES }
 import { makeTextures, kitTexture } from '../art.js';
 import {
   titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton, sportsCard, levelBadge, levelOf, starsOf, menuBackground,
+  backButton, tabBar,
 } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { TEAMS, CUSTOM_CLUBS, pickKits } from '../league/teams.js';
@@ -15,8 +16,9 @@ import { t } from '../i18n.js';
 const CX = GAME_W / 2;
 const CARD = { x: 50, y: 170, w: GAME_W - 100, h: 520 };
 // The strip of kits: rows of perRow (12 for the B's 36 clubs), and the tabs above it.
-const STRIP = { top: 762, perRow: 10, step: 68, rowGap: 64, thumbScale: 0.36, tabsY: 712 };
-const CHOOSE_Y = 990;
+const STRIP = { top: 794, perRow: 10, step: 68, rowGap: 64, thumbScale: 0.36, tabsY: 724 };
+// The button that picks the club: big, and it breathes a little so it's easy to spot.
+const CHOOSE = { y: 1030, w: 540, h: 86, font: 32, pulse: 1.04 };
 
 // One line under the stars, by how strong the club is.
 function tagline(strength) {
@@ -72,12 +74,16 @@ export default class TeamSelectScene extends Phaser.Scene {
     this.titleTxt = titleText(this, CX, 72, '', 50).setAngle(-3);
     this.subTxt = uiText(this, CX, 132, '', 19, PALETTE.yellow);
     optionsButton(this, GAME_W - 48, 48);
+    backButton(this, () => { if (!this.setup) this.back(); });
 
     this.makeCard();
     this.makeStrip();
-    this.chooseBtn = button(this, CX, CHOOSE_Y, 460, 70, '', () => this.confirm(), 26);
-    this.chooseBtn.setActive(true);
-    uiText(this, CX, GAME_H - 44, t('team.hint'), 16);
+    this.chooseBtn = button(this, CX, CHOOSE.y, CHOOSE.w, CHOOSE.h, '', () => this.confirm(), CHOOSE.font);
+    this.chooseBtn.setPrimary(true);
+    this.tweens.add({
+      targets: this.chooseBtn.container, scale: CHOOSE.pulse, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.InOut',
+    });
+    uiText(this, CX, GAME_H - 20, t('team.hint'), 16);
 
     this.updateTitles();
     this.show();
@@ -163,25 +169,24 @@ export default class TeamSelectScene extends Phaser.Scene {
     this.makeTabs();
   }
 
-  // Tabs over the strip when there's more than one group: "◀ PRIMERA ▶".
+  // Tabs over the strip when there's more than one group (Primera · B Nacional · Mis
+  // clubes): tap one, or Q / E (L1 / R1).
   makeTabs() {
-    this.tabsText?.destroy();
-    this.tabsZones?.forEach((z) => z.destroy());
-    this.tabsText = null;
-    this.tabsZones = [];
+    this.tabParts?.forEach((part) => part.destroy());
+    this.tabParts = [];
     if (this.groups.length < 2) return;
-    this.tabsText = titleText(this, CX, STRIP.tabsY, `◀  ${t(this.groups[this.groupIndex].label)}  ▶`, 26, PALETTE.yellow);
-    for (const dir of [-1, 1]) {
-      const zone = this.add.zone(CX + dir * 150, STRIP.tabsY, 300, 50).setInteractive({ useHandCursor: true });
-      zone.on('pointerdown', () => this.switchGroup(dir));
-      this.tabsZones.push(zone);
-    }
+    const tabs = tabBar(this, CX, STRIP.tabsY, this.groups.map((g) => t(g.label)), this.groupIndex, (i) => this.setGroup(i));
+    this.tabParts = tabs.parts;
   }
 
   switchGroup(dir) {
+    this.setGroup(this.groupIndex + dir);
+  }
+
+  setGroup(index) {
     if (this.groups.length < 2) return;
     sfx.select();
-    this.groupIndex = (this.groupIndex + dir + this.groups.length) % this.groups.length;
+    this.groupIndex = (index + this.groups.length) % this.groups.length;
     this.index = 0;
     this.tag?.destroy();
     this.tag = null;

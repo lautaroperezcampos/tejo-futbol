@@ -2,7 +2,8 @@ import * as Phaser from 'phaser';
 import { GAME_W, COLORS, PALETTE, FONTS } from '../config.js';
 import { makeTextures, SPRITE_SCALE } from '../art.js';
 import {
-  titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, openOptions, menuBackground,
+  titleText, uiText, ribbon, goTo, wipeIn, playMenuMusic, optionsButton, openOptions, menuBackground,
+  backButton, pressFeedback, SHOW_FOCUS,
 } from '../ui.js';
 import { unlockAudio, sfx } from '../sound.js';
 import {
@@ -16,26 +17,30 @@ import { MOBILE } from '../mobile.js';
 // Three big buttons; the first two open their own page with cards:
 //   PARTIDO NORMAL -> vs the AI, vs a friend (difficulty and power-ups are chosen after
 //                     picking the teams, on the "antes de jugar" screen)
-//   TORNEO         -> league (Primera clubs), B Nacional, cup (nations)
+//   TORNEO         -> LIGA (its own page: Primera or B Nacional) and COPA (nations)
 //   EDITOR         -> rename clubs, change their colours, create your own (EditorScene)
+// Each sub-page has a back button in the top-left corner that goes to its parent page.
 const CX = GAME_W / 2;
 const MAIN = { w: 620, h: 160 };
-const SUB = { y: 690, w: 288, h: 250, back: 900 };
-const SUB3 = { w: 242, gap: 258 }; // three cards in a row
+const SUB = { y: 690, w: 288, h: 250 };
 const PAGES = {
   main: { keys: ['normal', 'tournament', 'editor'] },
-  normal: { title: 'menu.normal', keys: ['bot', 'pvp'] },
-  tournament: { title: 'menu.tournament', keys: ['league', 'leagueB', 'cup'] },
+  normal: { title: 'menu.normal', keys: ['bot', 'pvp'], parent: 'main' },
+  tournament: { title: 'menu.tournament', keys: ['leagues', 'cup'], parent: 'main' },
+  leagues: { title: 'menu.league', keys: ['league', 'leagueB'], parent: 'tournament' },
 };
+const left = { x: CX - 152, y: SUB.y, w: SUB.w, h: SUB.h };
+const right = { x: CX + 152, y: SUB.y, w: SUB.w, h: SUB.h };
 const CARDS = {
   normal: { page: 'main', x: CX, y: 545, ...MAIN, color: COLORS.p1 },
   tournament: { page: 'main', x: CX, y: 725, ...MAIN, color: COLORS.purple },
   editor: { page: 'main', x: CX, y: 905, ...MAIN, color: COLORS.pink },
-  bot: { page: 'normal', x: CX - 152, y: SUB.y, w: SUB.w, h: SUB.h, color: COLORS.p1 },
-  pvp: { page: 'normal', x: CX + 152, y: SUB.y, w: SUB.w, h: SUB.h, color: COLORS.pink },
-  league: { page: 'tournament', x: CX - SUB3.gap, y: SUB.y, w: SUB3.w, h: SUB.h, color: COLORS.purple },
-  leagueB: { page: 'tournament', x: CX, y: SUB.y, w: SUB3.w, h: SUB.h, color: COLORS.p1 },
-  cup: { page: 'tournament', x: CX + SUB3.gap, y: SUB.y, w: SUB3.w, h: SUB.h, color: COLORS.cyan },
+  bot: { page: 'normal', ...left, color: COLORS.p1 },
+  pvp: { page: 'normal', ...right, color: COLORS.pink },
+  leagues: { page: 'tournament', ...left, color: COLORS.purple },
+  cup: { page: 'tournament', ...right, color: COLORS.cyan },
+  league: { page: 'leagues', ...left, color: COLORS.purple },
+  leagueB: { page: 'leagues', ...right, color: COLORS.p1 },
 };
 // On a phone two people can't play on the same screen: no "vs a friend" there.
 if (MOBILE) {
@@ -76,14 +81,14 @@ export default class MenuScene extends Phaser.Scene {
       editor: this.makeEditorCard(),
       bot: this.makeBotCard(),
       ...(MOBILE ? {} : { pvp: this.makePvpCard() }),
+      leagues: this.makeLeaguesCard(),
       league: this.makeLeagueCard('league'),
       leagueB: this.makeLeagueCard('leagueB'),
       cup: this.makeCupCard(),
     };
-    // Sub-page title and "back" button.
+    // Sub-page title and the back button (top left, only on sub-pages).
     this.pageRibbon = this.add.container(CX, 500);
-    this.backBtn = button(this, CX, SUB.back, 280, 62, t('common.back'), () => this.showPage('main'), 24);
-    this.backBtn.zone.on('pointerover', () => this.setFocus('back'));
+    this.backBtn = backButton(this, () => this.goBack(), 52, 52);
 
     optionsButton(this, GAME_W - 52, 52);
 
@@ -101,7 +106,7 @@ export default class MenuScene extends Phaser.Scene {
       const dir = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' }[event.code];
       if (dir) this.move(dir);
       else if (event.code === 'Enter' || event.code === 'Space') this.start(this.focus);
-      else if (event.code === 'Escape' && this.page !== 'main') this.showPage('main');
+      else if (event.code === 'Escape') this.goBack();
     };
     this.input.keyboard.on('keydown', onKey);
     padMenu(this, onKey);
@@ -120,9 +125,21 @@ export default class MenuScene extends Phaser.Scene {
     const bg = this.add.graphics();
     const container = this.add.container(x, y, [bg, ...children]);
     const zone = this.add.zone(x, y, w, h).setInteractive({ useHandCursor: true });
-    zone.on('pointerover', () => this.setFocus(key));
-    zone.on('pointerdown', () => this.start(key));
+    if (SHOW_FOCUS) zone.on('pointerover', () => this.setFocus(key));
+    zone.on('pointerdown', () => this.press(key));
     return { key, container, bg, title, zone };
+  }
+
+  // A tapped card lights up and squishes for a moment, then opens.
+  press(key) {
+    if (this.leaving || this.pressing) return;
+    const card = this.cards[key];
+    this.pressing = true;
+    this.drawCard(card, true, true);
+    pressFeedback(card.container, 1, () => {
+      this.pressing = false;
+      this.start(key);
+    });
   }
 
   cardTitle(x, y, text, size, originX = 0.5) {
@@ -184,6 +201,16 @@ export default class MenuScene extends Phaser.Scene {
     return this.makeCard('pvp', [p1, p2, vs, title, sub], title);
   }
 
+  // Torneo's LIGA card: opens the page where you pick Primera or B Nacional.
+  makeLeaguesCard() {
+    const trophy = this.add.image(0, -46, 'trophy').setScale(0.3);
+    this.tweens.add({ targets: trophy, angle: { from: -6, to: 6 }, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const title = this.cardTitle(0, 40, t('menu.league'), 38);
+    const sub = uiText(this, 0, 84, t('menu.leagues.sub'), 15);
+    if (sub.width > CARDS.leagues.w - 20) sub.setScale((CARDS.leagues.w - 20) / sub.width);
+    return this.makeCard('leagues', [trophy, title, sub], title);
+  }
+
   // key: 'league' (Primera) or 'leagueB'; each shows where its saved league is.
   makeLeagueCard(key) {
     const b = key === 'leagueB';
@@ -191,7 +218,7 @@ export default class MenuScene extends Phaser.Scene {
     this.tweens.add({ targets: trophy, angle: { from: -6, to: 6 }, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     const parts = [trophy];
     if (b) parts.push(titleText(this, 34, -20, 'B', 34, PALETTE.yellow));
-    const title = this.cardTitle(0, 40, t(b ? 'menu.leagueB' : 'menu.league'), b ? 30 : 36);
+    const title = this.cardTitle(0, 40, t(b ? 'menu.leagueB' : 'team.group.primera'), b ? 30 : 36);
     const saved = loadLeague(b ? LEAGUE_KEYS.b : LEAGUE_KEYS.primera);
     let subText = t(b ? 'menu.leagueB.sub' : 'menu.league.sub');
     if (saved?.stage === 'zones') subText = t('menu.league.continue', { round: saved.round + 1, total: totalRounds(saved) });
@@ -217,7 +244,9 @@ export default class MenuScene extends Phaser.Scene {
     return this.makeCard('cup', [ball, title, sub], title);
   }
 
-  drawCard(card, active) {
+  // active: focused (keyboard / joystick on a PC) or pressed (pressed is shown on phones too).
+  drawCard(card, active, pressed = false) {
+    active = pressed || (active && SHOW_FOCUS);
     const { w, h, color } = CARDS[card.key];
     const { bg, title, container } = card;
     const r = 24;
@@ -247,7 +276,7 @@ export default class MenuScene extends Phaser.Scene {
     if (page === this.page) return;
     const from = this.page;
     this.page = page;
-    if (!silent) (page === 'main' ? sfx.back : sfx.confirm)();
+    if (!silent) (PAGES[from]?.parent === page ? sfx.back : sfx.confirm)();
 
     for (const card of Object.values(this.cards)) {
       const on = CARDS[card.key].page === page;
@@ -262,8 +291,7 @@ export default class MenuScene extends Phaser.Scene {
       const title = t(PAGES[page].title);
       this.pageRibbon.add(ribbon(this, 0, 0, title, title.length * 24 + 80, 50));
     }
-    this.backBtn.container.setVisible(sub);
-    this.backBtn.zone.input.enabled = sub;
+    this.backBtn.setVisible(sub);
 
     this.focus = null;
     // Going back focuses the card you came from.
@@ -275,40 +303,40 @@ export default class MenuScene extends Phaser.Scene {
 
   setFocus(key, silent = false) {
     if (key === this.focus) return;
-    if (key !== 'back' && CARDS[key]?.page !== this.page) return;
+    if (CARDS[key]?.page !== this.page) return;
     if (!silent) sfx.select();
     this.focus = key;
-    if (key !== 'back') this.registry.set('menuFocus', key);
+    this.registry.set('menuFocus', key);
     for (const card of Object.values(this.cards)) {
       if (CARDS[card.key].page === this.page) this.drawCard(card, card.key === key);
     }
-    this.backBtn.setActive(key === 'back');
   }
 
-  // Main page: up/down (or left/right) between the buttons. Sub-pages: left/right
-  // between the cards, down to "volver".
+  // Back button or Esc: up one page (nothing on the main page).
+  goBack() {
+    const parent = PAGES[this.page]?.parent;
+    if (!parent || this.leaving) return;
+    unlockAudio();
+    this.showPage(parent, false, this.pageCard(this.page));
+  }
+
+  // The card that opens a page (to focus it when coming back).
+  pageCard(page) {
+    return { normal: 'normal', tournament: 'tournament', leagues: 'leagues' }[page];
+  }
+
+  // Up/down (or left/right) between the cards of the page.
   move(dir) {
     const keys = PAGES[this.page].keys;
     const i = keys.indexOf(this.focus);
-    if (this.page === 'main') {
-      const step = dir === 'up' || dir === 'left' ? -1 : 1;
-      this.setFocus(keys[Math.max(0, Math.min(keys.length - 1, i + step))]);
-      return;
-    }
-    if (this.focus === 'back') {
-      if (dir === 'up') this.setFocus(this.registry.get('menuFocus') ?? keys[0]);
-      return;
-    }
-    if (dir === 'down') this.setFocus('back');
-    else if (dir === 'left') this.setFocus(keys[Math.max(0, i - 1)]);
-    else if (dir === 'right') this.setFocus(keys[Math.min(keys.length - 1, i + 1)]);
+    const step = dir === 'up' || dir === 'left' ? -1 : 1;
+    this.setFocus(keys[Math.max(0, Math.min(keys.length - 1, i + step))]);
   }
 
   start(key) {
     if (this.leaving || !key) return;
     unlockAudio();
-    if (key === 'back') return this.showPage('main');
-    if (key === 'normal' || key === 'tournament') return this.showPage(key);
+    if (key === 'normal' || key === 'tournament' || key === 'leagues') return this.showPage(key);
     sfx.confirm();
     // The leagues and the cup pick up where you left off, or start by choosing a team.
     // Friendlies start by choosing both teams; difficulty and power-ups come right after.

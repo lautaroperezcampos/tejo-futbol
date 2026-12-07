@@ -1,8 +1,11 @@
 import * as Phaser from 'phaser';
-import { GAME_W, COLORS, PALETTE, EDITOR } from '../config.js';
+import {
+  GAME_W, GAME_H, COLORS, PALETTE, FONTS, EDITOR,
+} from '../config.js';
 import { makeTextures, kitTexture } from '../art.js';
 import {
-  titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton, menuBackground,
+  titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton, menuBackground, backButton,
+  tabBar, pressFeedback, SHOW_FOCUS,
 } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { TEAMS, CUSTOM_CLUBS } from '../league/teams.js';
@@ -15,14 +18,23 @@ import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
 
 const CX = GAME_W / 2;
-const STRIP = { top: 196, rowGap: 54, step: 58, perRow: 12, thumbScale: 0.28, tabsY: 140 };
-const PREVIEW_Y = 410;
-const ROWS = { top: 598, h: 50, w: 600 };
-const BUTTONS_Y = 1072;
-// The rows, top to bottom: which club, its code and name, then each kit's design and two
-// colours. 'text' rows open the keyboard; the others change with ◀ ▶.
+const TABS_Y = 150;
+const STRIP = { top: 228, rowGap: 54, step: 58, perRow: 12, thumbScale: 0.28 };
+const PREVIEW_Y = 448;
+// Four rows, well apart: the code and the name (they open the keyboard), then one row per
+// kit with its design (◀ ▶) and its two colours (a square each: tap it to pick a colour).
+const ROWS = {
+  code: 664, name: 746, home: 850, away: 950, w: 600, h: 66,
+};
+const KIT_ROW = {
+  labelX: CX - 300, patternX: CX - 30, patternW: 270, colorX: [CX + 170, CX + 262], chip: 76,
+};
+const BUTTONS_Y = 1052;
+// The palette that opens over the screen: every colour in a square.
+const PALETTE_GRID = { cols: 4, cell: 110, gap: 22 };
+
+// The controls, in keyboard order: code, name, then each kit's design and two colours.
 const FIELDS = [
-  { key: 'club', label: 'editor.club' },
   { key: 'short', label: 'editor.code', text: true },
   { key: 'city', label: 'editor.name', text: true },
   { kit: 'home', part: 'pattern', label: 'editor.homePattern' },
@@ -33,9 +45,10 @@ const FIELDS = [
   { kit: 'away', part: 1, label: 'editor.awayColor2' },
 ];
 
-// Club editor: pick a club (Primera, B Nacional or one of your own) and change its code,
-// name and the design and colours of both kits; or create a club of your own. Every change
-// is saved at once (src/league/clubEdits.js) and shows everywhere in the game.
+// Club editor: pick a club (Primera, B Nacional or one of your own) in the tabs and the
+// strip, and change its code, name and the design and colours of both kits; or create a
+// club of your own. Every change is saved at once (src/league/clubEdits.js) and shows
+// everywhere in the game. Back (top left, or Esc) returns to the menu.
 export default class EditorScene extends Phaser.Scene {
   constructor() {
     super('Editor');
@@ -46,6 +59,7 @@ export default class EditorScene extends Phaser.Scene {
     this.index = 0;
     this.focus = 0;
     this.typing = false;
+    this.palette = null; // the colour picker, while it's open
     this.armed = null; // a button waiting for its second press ("¿seguro?")
   }
 
@@ -71,31 +85,22 @@ export default class EditorScene extends Phaser.Scene {
     wipeIn(this);
     playMenuMusic(this);
     menuBackground(this, 0.65);
-    titleText(this, CX, 64, t('editor.title'), 50).setAngle(-3);
+    titleText(this, CX, 70, t('editor.title'), 50).setAngle(-3);
+    backButton(this, () => this.leave());
     optionsButton(this, GAME_W - 48, 48);
 
     this.homeKit = this.add.image(CX - 120, PREVIEW_Y, '__DEFAULT').setScale(1.25);
     this.awayKit = this.add.image(CX + 130, PREVIEW_Y + 10, '__DEFAULT').setScale(0.9);
     uiText(this, CX - 120, PREVIEW_Y + 62, t('editor.home'), 15, '#bfb3ff');
     uiText(this, CX + 130, PREVIEW_Y + 62, t('team.away'), 15, '#bfb3ff');
-    this.codeText = titleText(this, CX, PREVIEW_Y + 112, '', 42);
-    this.nameText = uiText(this, CX, PREVIEW_Y + 152, '', 19, PALETTE.yellow);
+    this.codeText = titleText(this, CX, PREVIEW_Y + 108, '', 42);
+    this.nameText = uiText(this, CX, PREVIEW_Y + 148, '', 19, PALETTE.yellow);
 
-    this.rows = FIELDS.map((field, i) => {
-      const btn = button(this, CX, ROWS.top + i * ROWS.h, ROWS.w, ROWS.h - 8, '', () => {
-        this.setFocus(i);
-        if (field.text) this.editText(field);
-        else this.change(field, 1);
-      }, 17);
-      btn.zone.on('pointerover', () => this.setFocus(i, true));
-      const swatch = this.add.graphics().setDepth(2);
-      return { field, btn, swatch };
-    });
-    this.newBtn = button(this, CX - 255, BUTTONS_Y, 250, 58, t('editor.new'), () => this.newClub(), 18);
-    this.resetBtn = button(this, CX, BUTTONS_Y, 240, 58, '', () => this.resetOrDelete(), 18);
-    this.backBtn = button(this, CX + 255, BUTTONS_Y, 250, 58, t('common.back'), () => this.leave(), 18);
-    this.buttons = [this.newBtn, this.resetBtn, this.backBtn];
-    this.buttons.forEach((b, i) => b.zone.on('pointerover', () => this.setFocus(FIELDS.length + i, true)));
+    this.controls = FIELDS.map((field, i) => this.makeControl(field, i));
+    this.newBtn = button(this, CX - 160, BUTTONS_Y, 290, 62, t('editor.new'), () => this.newClub(), 20);
+    this.resetBtn = button(this, CX + 160, BUTTONS_Y, 290, 62, '', () => this.resetOrDelete(), 20);
+    this.buttons = [this.newBtn, this.resetBtn];
+    if (SHOW_FOCUS) this.buttons.forEach((b, i) => b.zone.on('pointerover', () => this.setFocus(FIELDS.length + i, true)));
 
     this.makeStrip();
     this.show();
@@ -104,20 +109,85 @@ export default class EditorScene extends Phaser.Scene {
     const onKey = (event) => {
       unlockAudio();
       if (this.typing) return;
+      if (this.palette) {
+        this.paletteKey(event.code);
+        return;
+      }
       const c = event.code;
       const n = FIELDS.length + this.buttons.length;
       if (c === 'ArrowUp' || c === 'KeyW') this.setFocus((this.focus + n - 1) % n);
       else if (c === 'ArrowDown' || c === 'KeyS') this.setFocus((this.focus + 1) % n);
       else if (c === 'ArrowLeft' || c === 'KeyA') this.horizontal(-1);
       else if (c === 'ArrowRight' || c === 'KeyD') this.horizontal(1);
-      else if (c === 'KeyQ') this.switchGroup(-1);
-      else if (c === 'KeyE') this.switchGroup(1);
+      else if (c === 'KeyQ') this.switchGroup(this.groupIndex - 1);
+      else if (c === 'KeyE') this.switchGroup(this.groupIndex + 1);
       else if (c === 'Enter' || c === 'Space') this.press();
       else if (c === 'Escape') this.leave();
     };
     this.input.keyboard.on('keydown', onKey);
     padMenu(this, onKey);
     this.events.once('shutdown', () => this.closeInput?.());
+  }
+
+  // ---------- controls ----------
+
+  // A text row (code, name), a kit's design button, or one of a kit's colour squares.
+  makeControl(field, i) {
+    if (field.text) {
+      const y = field.key === 'short' ? ROWS.code : ROWS.name;
+      const btn = button(this, CX, y, ROWS.w, ROWS.h, '', () => {
+        this.setFocus(i, true);
+        this.editText(field);
+      }, 22);
+      if (SHOW_FOCUS) btn.zone.on('pointerover', () => this.setFocus(i, true));
+      return { field, btn };
+    }
+    const y = ROWS[field.kit];
+    if (field.part === 'pattern') {
+      uiText(this, KIT_ROW.labelX, y, t(field.kit === 'home' ? 'editor.home' : 'team.away'), 20, PALETTE.yellow).setOrigin(0, 0.5);
+      // The left half of the button goes back, the right half forward.
+      const btn = button(this, KIT_ROW.patternX, y, KIT_ROW.patternW, ROWS.h, '', (pointer, localX) => {
+        this.setFocus(i, true);
+        this.change(field, localX < KIT_ROW.patternW / 2 ? -1 : 1);
+      }, 19);
+      if (SHOW_FOCUS) btn.zone.on('pointerover', () => this.setFocus(i, true));
+      return { field, btn };
+    }
+    // Colour square.
+    const x = KIT_ROW.colorX[field.part];
+    const g = this.add.graphics();
+    const chip = this.add.container(x, y, [g]);
+    const zone = this.add.zone(x, y, KIT_ROW.chip + 12, KIT_ROW.chip + 12).setInteractive({ useHandCursor: true });
+    zone.on('pointerdown', () => {
+      pressFeedback(chip);
+      this.setFocus(i, true);
+      this.openPalette(field);
+    });
+    if (SHOW_FOCUS) zone.on('pointerover', () => this.setFocus(i, true));
+    return { field, chip, g };
+  }
+
+  drawChip(control, focused) {
+    const { g, field } = control;
+    const s = KIT_ROW.chip;
+    const color = parseInt(this.club[field.kit].colors[field.part].slice(1), 16);
+    g.clear();
+    g.fillStyle(COLORS.ink, 1);
+    g.fillRoundedRect(-s / 2, -s / 2 + 5, s, s, 14);
+    if (focused) {
+      g.fillStyle(COLORS.yellow, 1);
+      g.fillRoundedRect(-s / 2 - 6, -s / 2 - 6, s + 12, s + 12, 18);
+    }
+    g.fillStyle(color, 1);
+    g.fillRoundedRect(-s / 2, -s / 2, s, s, 14);
+    g.lineStyle(5, COLORS.ink, 1);
+    g.strokeRoundedRect(-s / 2, -s / 2, s, s, 14);
+    // A little number: which of the kit's two colours it is.
+    g.fillStyle(COLORS.ink, 0.85);
+    g.fillCircle(s / 2 - 12, s / 2 - 12, 12);
+    control.num ??= this.add.text(0, 0, '', { fontFamily: FONTS.title, fontSize: '14px', color: PALETTE.white }).setOrigin(0.5);
+    control.num.setText(String(field.part + 1)).setPosition(s / 2 - 12, s / 2 - 12);
+    if (!control.chip.exists(control.num)) control.chip.add(control.num);
   }
 
   // ---------- strip and tabs ----------
@@ -138,19 +208,16 @@ export default class EditorScene extends Phaser.Scene {
       this.stripParts.push(thumb, zone);
       return { thumb, frame, img };
     });
-    const tabs = titleText(this, CX, STRIP.tabsY, `◀  ${t(this.groups[this.groupIndex].label)}  ▶`, 26, PALETTE.yellow);
-    this.stripParts.push(tabs);
-    for (const dir of [-1, 1]) {
-      const zone = this.add.zone(CX + dir * 150, STRIP.tabsY, 300, 50).setInteractive({ useHandCursor: true });
-      zone.on('pointerdown', () => this.switchGroup(dir));
-      this.stripParts.push(zone);
-    }
+    const tabs = tabBar(this, CX, TABS_Y, this.groups.map((g) => t(g.label)), this.groupIndex, (i) => this.switchGroup(i));
+    this.stripParts.push(...tabs.parts);
   }
 
-  switchGroup(dir) {
+  switchGroup(index) {
+    const n = this.groups.length;
     sfx.select();
-    this.groupIndex = (this.groupIndex + dir + this.groups.length) % this.groups.length;
+    this.groupIndex = (index + n) % n;
     this.index = 0;
+    this.armed = null;
     this.makeStrip();
     this.show();
   }
@@ -183,23 +250,11 @@ export default class EditorScene extends Phaser.Scene {
     this.codeText.setText(club.short);
     this.nameText.setText((club.city ?? '').toUpperCase());
 
-    this.rows.forEach(({ field, btn, swatch }, i) => {
-      const y = ROWS.top + i * ROWS.h;
-      swatch.clear();
-      let value;
-      if (field.key === 'club') value = `◀  ${club.short}  ▶`;
-      else if (field.text) value = club[field.key] || '—';
-      else if (field.part === 'pattern') value = `◀  ${t(`editor.pattern.${club[field.kit].pattern}`)}  ▶`;
-      else value = '◀                         ▶';
-      const label = btn.container.list[1].setText(`${t(field.label)}:   ${value}`);
-      if (!field.text && typeof field.part === 'number') {
-        // The colour, between the arrows at the end of the text.
-        const right = CX + label.width / 2 - 24;
-        swatch.fillStyle(COLORS.ink, 1);
-        swatch.fillRoundedRect(right - 64, y - 14, 64, 28, 8);
-        swatch.fillStyle(parseInt(club[field.kit].colors[field.part].slice(1), 16), 1);
-        swatch.fillRoundedRect(right - 61, y - 11, 58, 22, 6);
-      }
+    this.controls.forEach((control, i) => {
+      const { field, btn } = control;
+      if (field.text) btn.container.list[1].setText(`${t(field.label)}:   ${club[field.key] || '—'}   ✎`);
+      else if (field.part === 'pattern') btn.container.list[1].setText(`◀  ${t(`editor.pattern.${club[field.kit].pattern}`)}  ▶`);
+      else this.drawChip(control, SHOW_FOCUS && i === this.focus);
     });
     this.resetBtn.container.list[1].setText(t(club.custom ? 'editor.delete' : 'editor.reset'));
     this.resetBtn.container.setAlpha(club.custom || isEdited(club) ? 1 : 0.45);
@@ -208,40 +263,38 @@ export default class EditorScene extends Phaser.Scene {
   setFocus(index, silent = false) {
     if (index !== this.focus && !silent) sfx.select();
     this.focus = index;
-    [...this.rows.map((r) => r.btn), ...this.buttons].forEach((b, i) => {
-      b.setActive(i === index);
-      b.container.setScale(i === index ? 1.03 : 1);
+    this.controls.forEach((control, i) => {
+      if (control.btn) control.btn.setActive(i === index);
+      else this.drawChip(control, SHOW_FOCUS && i === index);
     });
+    this.buttons.forEach((b, i) => b.setActive(FIELDS.length + i === index));
   }
 
   // ---------- editing ----------
 
   horizontal(dir) {
-    const row = this.rows[this.focus];
-    if (!row) {
-      this.setFocus(FIELDS.length + ((this.focus - FIELDS.length + dir + 3) % 3));
+    const control = this.controls[this.focus];
+    if (!control) {
+      this.setFocus(FIELDS.length + ((this.focus - FIELDS.length + dir + 2) % 2));
       return;
     }
-    if (!row.field.text) this.change(row.field, dir);
+    if (!control.field.text) this.change(control.field, dir);
   }
 
   press() {
-    const row = this.rows[this.focus];
-    if (row) {
-      if (row.field.text) this.editText(row.field);
-      else this.change(row.field, 1);
+    const control = this.controls[this.focus];
+    if (!control) {
+      [() => this.newClub(), () => this.resetOrDelete()][this.focus - FIELDS.length]();
       return;
     }
-    [() => this.newClub(), () => this.resetOrDelete(), () => this.leave()][this.focus - FIELDS.length]();
+    const { field } = control;
+    if (field.text) this.editText(field);
+    else if (field.part === 'pattern') this.change(field, 1);
+    else this.openPalette(field);
   }
 
   change(field, dir) {
-    const club = this.club;
-    if (field.key === 'club') {
-      this.selectClub((this.index + dir + this.teams.length) % this.teams.length);
-      return;
-    }
-    const kit = club[field.kit];
+    const kit = this.club[field.kit];
     if (field.part === 'pattern') {
       const list = EDITOR.patterns;
       kit.pattern = list[(Math.max(0, list.indexOf(kit.pattern)) + dir + list.length) % list.length];
@@ -259,6 +312,106 @@ export default class EditorScene extends Phaser.Scene {
     this.armed = null;
     this.show();
   }
+
+  // ---------- colour palette ----------
+
+  // Every colour in a square over the screen; tap one to use it, tap outside to close.
+  openPalette(field) {
+    if (this.palette) return;
+    sfx.confirm();
+    const { cols, cell, gap } = PALETTE_GRID;
+    const colors = EDITOR.colors;
+    const rows = Math.ceil(colors.length / cols);
+    const gridW = cols * cell + (cols - 1) * gap;
+    const gridH = rows * cell + (rows - 1) * gap;
+    const w = gridW + 80;
+    const h = gridH + 170;
+    const top = GAME_H / 2 - h / 2;
+    const parts = [];
+    const dim = this.add.rectangle(0, -GAME_H, GAME_W, GAME_H * 3, COLORS.ink, 0.78).setOrigin(0).setInteractive();
+    dim.on('pointerdown', () => this.closePalette());
+    const card = this.add.graphics();
+    card.fillStyle(COLORS.ink, 1);
+    card.fillRoundedRect(CX - w / 2 - 6, top + 8, w + 12, h, 28);
+    card.fillStyle(COLORS.purpleDark, 1);
+    card.fillRoundedRect(CX - w / 2, top, w, h, 26);
+    card.lineStyle(5, COLORS.ink, 1);
+    card.strokeRoundedRect(CX - w / 2, top, w, h, 26);
+    const body = this.add.zone(CX, top + h / 2, w, h).setInteractive();
+    parts.push(dim, card, body, titleText(this, CX, top + 60, t(field.label), 30));
+
+    const current = this.club[field.kit].colors[field.part].toLowerCase();
+    const cells = colors.map((hex, i) => {
+      const x = CX - gridW / 2 + cell / 2 + (i % cols) * (cell + gap);
+      const y = top + 120 + cell / 2 + Math.floor(i / cols) * (cell + gap);
+      const g = this.add.graphics();
+      const square = this.add.container(x, y, [g]);
+      const zone = this.add.zone(x, y, cell + gap, cell + gap).setInteractive({ useHandCursor: true });
+      zone.on('pointerdown', () => {
+        pressFeedback(square);
+        this.pickColor(i);
+      });
+      if (SHOW_FOCUS) zone.on('pointerover', () => this.paletteFocus(i));
+      parts.push(square, zone);
+      return { g, hex };
+    });
+    parts.push(backButton(this, () => this.closePalette()));
+    parts.forEach((part) => part.setDepth(200));
+    const index = Math.max(0, colors.indexOf(current));
+    this.palette = { field, parts, cells, index, current: index };
+    this.paletteFocus(index);
+  }
+
+  paletteFocus(index) {
+    const p = this.palette;
+    p.index = index;
+    const s = PALETTE_GRID.cell;
+    p.cells.forEach(({ g, hex }, i) => {
+      g.clear();
+      g.fillStyle(COLORS.ink, 1);
+      g.fillRoundedRect(-s / 2, -s / 2 + 6, s, s, 18);
+      // The colour the kit has now gets a yellow frame; the keyboard focus a white one.
+      if (i === p.current || (SHOW_FOCUS && i === index)) {
+        g.fillStyle(i === p.current ? COLORS.yellow : 0xffffff, 1);
+        g.fillRoundedRect(-s / 2 - 8, -s / 2 - 8, s + 16, s + 16, 22);
+      }
+      g.fillStyle(parseInt(hex.slice(1), 16), 1);
+      g.fillRoundedRect(-s / 2, -s / 2, s, s, 18);
+      g.lineStyle(5, COLORS.ink, 1);
+      g.strokeRoundedRect(-s / 2, -s / 2, s, s, 18);
+    });
+  }
+
+  paletteKey(code) {
+    const p = this.palette;
+    const n = p.cells.length;
+    const { cols } = PALETTE_GRID;
+    const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols, KeyA: -1, KeyD: 1, KeyW: -cols, KeyS: cols };
+    if (moves[code]) {
+      sfx.select();
+      this.paletteFocus((p.index + moves[code] + n) % n);
+    } else if (code === 'Enter' || code === 'Space') this.pickColor(p.index);
+    else if (code === 'Escape') this.closePalette();
+  }
+
+  pickColor(index) {
+    const { field } = this.palette;
+    this.club[field.kit].colors[field.part] = EDITOR.colors[index];
+    this.closePalette(true);
+    sfx.confirm();
+    this.commit();
+  }
+
+  closePalette(picked = false) {
+    if (!this.palette) return;
+    const { parts } = this.palette;
+    this.palette = null;
+    // Destroyed on the next frame: the tap that closed it mustn't land on what's behind.
+    this.time.delayedCall(0, () => parts.forEach((part) => part.destroy()));
+    if (!picked) sfx.back();
+  }
+
+  // ---------- text ----------
 
   // An HTML text box over the game: on a phone it brings up the keyboard.
   editText(field) {
@@ -305,6 +458,8 @@ export default class EditorScene extends Phaser.Scene {
     box.addEventListener('pointerdown', (event) => { if (event.target === box) close(false); });
   }
 
+  // ---------- clubs ----------
+
   newClub() {
     const club = createCustomClub({
       short: t('editor.newCode'), city: t('editor.newName'),
@@ -321,8 +476,8 @@ export default class EditorScene extends Phaser.Scene {
     this.index = CUSTOM_CLUBS.indexOf(club);
     this.makeStrip();
     this.show();
-    this.setFocus(1, true);
-    this.editText(FIELDS[1]);
+    this.setFocus(0, true);
+    this.editText(FIELDS[0]);
   }
 
   // Undoing the changes or deleting a club asks for a second press.
@@ -350,7 +505,10 @@ export default class EditorScene extends Phaser.Scene {
 
   leave() {
     if (this.typing) return;
+    if (this.palette) {
+      this.closePalette();
+      return;
+    }
     goTo(this, 'Menu');
   }
 }
-

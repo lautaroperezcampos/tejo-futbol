@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { GAME_W, GAME_H, COLORS, PALETTE, FONTS } from '../config.js';
 import { makeTextures } from '../art.js';
 import { flagTexture } from '../cup/flags.js';
-import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground } from '../ui.js';
+import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground, backButton } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { pickKits } from '../league/teams.js';
 import { NATION_BY_ID } from '../cup/nations.js';
@@ -49,6 +49,8 @@ export default class CupScene extends Phaser.Scene {
 
     this.drawHeader();
     optionsButton(this, GAME_W - 48, 48);
+    // Back: closes the "new tournament?" question if it's open, otherwise goes to the menu.
+    backButton(this, () => (this.modal ? this.closeModal() : goTo(this, 'Menu')));
     this.drawFooter();
     this.render();
 

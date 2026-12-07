@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { GAME_W, GAME_H, COLORS, PALETTE, FONTS, LEAGUE, LEAGUE_B } from '../config.js';
 import { makeTextures, kitTexture } from '../art.js';
-import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground } from '../ui.js';
+import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground, backButton } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { TEAM_BY_ID, pickKits } from '../league/teams.js';
 import {
@@ -62,6 +62,8 @@ export default class LeagueScene extends Phaser.Scene {
 
     this.drawHeader();
     optionsButton(this, GAME_W - 48, 48);
+    // Back: closes the "new tournament?" question if it's open, otherwise goes to the menu.
+    backButton(this, () => (this.modal ? this.closeModal() : goTo(this, 'Menu')));
     this.drawFooter();
     this.render();
 

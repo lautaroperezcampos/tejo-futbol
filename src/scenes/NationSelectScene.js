@@ -3,7 +3,7 @@ import { GAME_W, GAME_H, COLORS, PALETTE, FONTS } from '../config.js';
 import { makeTextures, kitTexture } from '../art.js';
 import {
   titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton, sportsCard, levelBadge, levelOf, starsOf,
-  keycap, padButton, menuBackground,
+  keycap, padButton, menuBackground, backButton,
 } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { NATION_BY_ID, CONFEDERATIONS } from '../cup/nations.js';
@@ -42,12 +42,15 @@ export default class NationSelectScene extends Phaser.Scene {
     menuBackground(this, 0.6);
     titleText(this, CX, 72, t('nation.title'), 50).setAngle(-3);
     optionsButton(this, GAME_W - 48, 48);
+    backButton(this, () => { if (!this.setup) goTo(this, 'Menu'); });
 
     this.makeTabs();
     this.makeCard();
     this.stripLayer = this.add.container(0, 0);
     this.chooseBtn = button(this, CX, CHOOSE_Y, 460, 70, '', () => this.confirm(), 26);
-    this.chooseBtn.setActive(true);
+    this.chooseBtn.setPrimary(true);
+    // Breathes a little so it's easy to spot.
+    this.tweens.add({ targets: this.chooseBtn.container, scale: 1.04, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     uiText(this, CX, GAME_H - 44, t('nation.hint'), 16);
 
     this.show(true);

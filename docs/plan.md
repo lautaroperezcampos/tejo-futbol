@@ -99,6 +99,12 @@
 - [x] 38. PC: el botón de la esquina del partido es la pausa (las opciones, adentro), como
   en el celular.
 
+- [x] 39. En prueba: botones que se achican y vibran al tocarlos (sin foco pegado en el
+  celular), un solo botón de LIGA en Torneo (adentro, Primera o B Nacional), editor con
+  cuatro filas y paleta de colores en cuadraditos, botón de volver arriba a la izquierda en
+  todas las pantallas, banderas reales (`flag-icons`) y pestañas y botón ELEGIR más
+  visibles en los selectores.
+
 ## Ideas para después
 - Controles táctiles para celular.
 - Efectos visuales (estela de la pelota cuando va rápida).

@@ -2,7 +2,9 @@
 // the cup's format and size) and a "¡A JUGAR!" button, drawn over the current screen.
 // Up/down picks a row, left/right (or Enter / click) changes its value.
 import { GAME_W, GAME_H, COLORS, PALETTE } from './config.js';
-import { titleText, uiText, button, levelLabel } from './ui.js';
+import {
+  titleText, uiText, button, levelLabel, backButton, SHOW_FOCUS,
+} from './ui.js';
 import { sfx } from './sound.js';
 import { t } from './i18n.js';
 
@@ -68,7 +70,11 @@ export default class SetupPanel {
 
     this.play = button(scene, cx, top + height - 60, 340, 70, t('setup.play'), () => this.start(), 30);
     this.play.zone.on('pointerover', () => this.focus(rows.length));
+    // On a phone no focus is shown, so the button that starts the game stands out on its own.
+    if (!SHOW_FOCUS) this.play.setPrimary(true);
     parts.push(this.play.container, this.play.zone);
+    // Back (top left), over the screen's own back button: closes the panel.
+    parts.push(backButton(scene, () => this.close(true)));
     parts.push(uiText(scene, cx, top + height + 34, t('setup.hint'), 15));
 
     this.parts = parts;

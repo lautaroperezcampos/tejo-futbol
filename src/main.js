@@ -21,6 +21,7 @@ import CupScene from './scenes/CupScene.js';
 import NationSelectScene from './scenes/NationSelectScene.js';
 import CupDrawScene from './scenes/CupDrawScene.js';
 import EditorScene from './scenes/EditorScene.js';
+import { loadFlagImages } from './cup/flagImages.js';
 
 // Phaser draws text and textures onto canvases, so the web fonts must be ready first.
 // If they can't load (offline), start anyway with the fallback fonts.
@@ -52,7 +53,7 @@ backupSaves();
 applyClubEdits();
 applyTrailerLink();
 setupMobilePage();
-Promise.all([loadFonts(), loadTranslations()]).then(startGame);
+Promise.all([loadFonts(), loadTranslations(), loadFlagImages()]).then(startGame);
 
 function startGame() {
   const game = new Phaser.Game({

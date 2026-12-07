@@ -1425,7 +1425,7 @@ export default class GameScene extends Phaser.Scene {
       this.skipButton = this.asUI(() => button(this, CENTER_X, y, 470, 96, t('game.skipTouch'), () => {
         if (this.state === 'replay' && !this.paused) this.endReplay();
       }, 34));
-      this.skipButton.setActive(true);
+      this.skipButton.setPrimary(true);
       this.skipButton.container.setDepth(40);
       this.skipButton.zone.setDepth(40);
     }

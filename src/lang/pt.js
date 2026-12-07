@@ -42,6 +42,7 @@ export const STRINGS = {
   'menu.league': 'LIGA',
   'menu.league.continue': 'Continuar: rodada {round} de {total}',
   'menu.league.sub': '30 clubes  ·  2 zonas  ·  playoffs',
+  'menu.leagues.sub': 'Primera ou B Nacional',
   'menu.cup': 'COPA',
   'menu.cup.continue': 'Continuar: {stage}',
   'menu.cup.sub': '48 seleções do mundo',

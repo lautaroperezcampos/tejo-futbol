@@ -4,6 +4,25 @@ import { COLORS, PALETTE, FONTS, GAME_W, GAME_H, BOT_LEVELS, CREATORS, STUDIO_LO
 import { t, botLevelName } from './i18n.js';
 import { startLoop, stopLoop } from './music.js';
 import { unlockAudio, sfx, isMuted, toggleMute, onVolumeChange } from './sound.js';
+import { MOBILE, vibrate } from './mobile.js';
+
+// A short squish when something is tapped, so the finger feels it (and a tiny buzz on
+// phones). setTimeout instead of a tween: tweens are stopped on the pause screen.
+const PRESS = { scale: 0.93, ms: 150, buzz: 12 };
+export function pressFeedback(container, scale = 1, onEnd = null) {
+  container.setScale(scale * PRESS.scale);
+  vibrate(PRESS.buzz);
+  setTimeout(() => {
+    if (!container.scene) return; // the screen changed meanwhile
+    container.setScale(scale);
+    onEnd?.();
+  }, PRESS.ms);
+}
+
+// The keyboard / joystick focus is shown in yellow on a PC. On a phone there's no focus to
+// show (a tap would leave the button looking selected): buttons only light up while
+// they're being pressed, except the main one of a screen (setPrimary).
+export const SHOW_FOCUS = !MOBILE;
 
 // Menu screens share one music loop that keeps going between them. After winning a league
 // or a cup, its screen plays the champion song instead (champion: true); any other menu
@@ -180,9 +199,12 @@ export function button(scene, x, y, w, h, label, onClick, fontSize = 26) {
   const text = scene.add.text(0, 0, label, { fontFamily: FONTS.title, fontSize: `${fontSize}px` }).setOrigin(0.5);
   const container = scene.add.container(x, y, [bg, text]);
   const zone = scene.add.zone(x, y, w, h).setInteractive({ useHandCursor: true });
-  zone.on('pointerdown', onClick);
+  let focused = false;
+  let primary = false;
+  let pressed = false;
 
-  const setActive = (active) => {
+  const draw = () => {
+    const active = pressed || primary || (SHOW_FOCUS && focused);
     bg.clear();
     bg.fillStyle(COLORS.ink, 1);
     bg.fillRoundedRect(-w / 2, -h / 2 + 6, w, h, 16);
@@ -195,8 +217,25 @@ export function button(scene, x, y, w, h, label, onClick, fontSize = 26) {
     text.setColor(active ? PALETTE.ink : PALETTE.white);
     text.setStroke(PALETTE.ink, active ? 0 : 6);
   };
-  setActive(false);
-  return { container, zone, setActive };
+  const setActive = (active) => {
+    focused = active;
+    draw();
+  };
+  const setPrimary = (on) => {
+    primary = on;
+    draw();
+  };
+  zone.on('pointerdown', (...args) => {
+    pressed = true;
+    draw();
+    pressFeedback(container, container.scaleX, () => {
+      pressed = false;
+      draw();
+    });
+    onClick(...args);
+  });
+  draw();
+  return { container, zone, setActive, setPrimary };
 }
 
 // ---------- small icons (drawn around the Graphics' 0,0, about 40 px wide) ----------
@@ -359,9 +398,11 @@ export function iconButton(scene, x, y, w, h, { title, sub = '', color = COLORS.
   }).setOrigin(0, 0.5);
   const container = scene.add.container(x, y, [bg, badge, icon, label, subText]);
   const zone = scene.add.zone(x, y, w, h).setInteractive({ useHandCursor: true });
-  zone.on('pointerdown', onClick);
+  let focused = false;
+  let pressed = false;
 
-  const setActive = (on) => {
+  const draw = () => {
+    const on = pressed || (SHOW_FOCUS && focused);
     bg.clear();
     bg.fillStyle(COLORS.ink, 1);
     bg.fillRoundedRect(-w / 2, -h / 2 + 6, w, h, 20);
@@ -373,8 +414,21 @@ export function iconButton(scene, x, y, w, h, { title, sub = '', color = COLORS.
     bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 20);
     label.setColor(on ? PALETTE.ink : PALETTE.white).setStroke(PALETTE.ink, on ? 0 : 6);
     subText.setColor(on ? PALETTE.ink : PALETTE.white).setStroke(PALETTE.ink, on ? 0 : 4);
-    container.setScale(on ? 1.04 : 1);
+    if (!pressed) container.setScale(on ? 1.04 : 1);
   };
+  const setActive = (on) => {
+    focused = on;
+    draw();
+  };
+  zone.on('pointerdown', (...args) => {
+    pressed = true;
+    draw();
+    pressFeedback(container, 1, () => {
+      pressed = false;
+      draw();
+    });
+    onClick(...args);
+  });
   const setLabel = (t, s = sub) => {
     label.setText(t);
     subText.setText(s);
@@ -401,6 +455,87 @@ export function openOptions(scene) {
   sfx.confirm();
   scene.scene.launch('Options', { from: scene.scene.key });
   scene.scene.pause();
+}
+
+// Round "back" button for the top-left corner of every screen (like phone games), the
+// mirror of the options gear on the right. Esc / B still go back too.
+export const BACK_POS = { x: 48, y: 48 };
+export function backButton(scene, onBack, x = BACK_POS.x, y = BACK_POS.y, scale = 1) {
+  const r = 30;
+  const g = scene.add.graphics();
+  g.fillStyle(COLORS.ink, 1);
+  g.fillCircle(0, 5, r);
+  g.fillStyle(COLORS.purple, 1);
+  g.fillCircle(0, 0, r);
+  g.fillStyle(0xffffff, 0.22);
+  g.fillEllipse(0, -r * 0.45, r * 1.3, r * 0.6);
+  g.lineStyle(4, COLORS.ink, 1);
+  g.strokeCircle(0, 0, r);
+  drawBackIcon(g);
+  const zone = scene.add.zone(0, 0, r * 2 + 16, r * 2 + 16).setInteractive({ useHandCursor: true });
+  const container = scene.add.container(x, y, [g, zone]).setScale(scale);
+  zone.on('pointerdown', (pointer, lx, ly, event) => {
+    event.stopPropagation();
+    unlockAudio();
+    pressFeedback(container, scale);
+    onBack();
+  });
+  zone.on('pointerover', () => { if (SHOW_FOCUS) container.setScale(scale * 1.1); });
+  zone.on('pointerout', () => container.setScale(scale));
+  return container;
+}
+
+// Back: a white arrow pointing left.
+export function drawBackIcon(g) {
+  const pts = [
+    { x: -14, y: 0 }, { x: 0, y: -14 }, { x: 0, y: -6 }, { x: 14, y: -6 },
+    { x: 14, y: 6 }, { x: 0, y: 6 }, { x: 0, y: 14 },
+  ];
+  g.fillStyle(0xffffff, 1);
+  g.fillPoints(pts, true);
+  g.lineStyle(3, COLORS.ink, 1);
+  g.strokePoints(pts, true);
+}
+
+// A row of tabs (Primera · B Nacional · Mis clubes): the chosen one in yellow, the others
+// purple; tapping one picks it. Returns { parts, set(index) } so the screen can destroy
+// the parts or move the selection (with Q / E, for instance).
+export function tabBar(scene, cx, y, labels, index, onPick, { w = 220, h = 58, gap = 14, fontSize = 22 } = {}) {
+  const total = labels.length * w + (labels.length - 1) * gap;
+  const parts = [];
+  const tabs = labels.map((label, i) => {
+    const x = cx - total / 2 + w / 2 + i * (w + gap);
+    const bg = scene.add.graphics();
+    const text = scene.add.text(0, 0, label, { fontFamily: FONTS.title, fontSize: `${fontSize}px` }).setOrigin(0.5);
+    if (text.width > w - 20) text.setScale((w - 20) / text.width);
+    const container = scene.add.container(x, y, [bg, text]);
+    const zone = scene.add.zone(x, y, w, h + 10).setInteractive({ useHandCursor: true });
+    zone.on('pointerdown', () => {
+      pressFeedback(container);
+      if (i !== current) onPick(i);
+    });
+    parts.push(container, zone);
+    return { bg, text };
+  });
+  let current = index;
+  const set = (i) => {
+    current = i;
+    tabs.forEach(({ bg, text }, j) => {
+      const on = j === i;
+      bg.clear();
+      bg.fillStyle(COLORS.ink, 1);
+      bg.fillRoundedRect(-w / 2, -h / 2 + 5, w, h, 16);
+      bg.fillStyle(on ? COLORS.yellow : COLORS.purple, 1);
+      bg.fillRoundedRect(-w / 2, -h / 2, w, h, 16);
+      bg.fillStyle(0xffffff, 0.22);
+      bg.fillRoundedRect(-w / 2 + 8, -h / 2 + 5, w - 16, h * 0.3, 9);
+      bg.lineStyle(5, COLORS.ink, 1);
+      bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 16);
+      text.setColor(on ? PALETTE.ink : PALETTE.white).setStroke(PALETTE.ink, on ? 0 : 6);
+    });
+  };
+  set(index);
+  return { parts, set };
 }
 
 // Round "OPCIONES" button with a gear: a click (or the O key) opens the options panel,
@@ -440,7 +575,7 @@ export function optionsButton(scene, x, y, scale = 1, onOpen = () => openOptions
   // Stop the click from also counting as a click on whatever is behind the button.
   zone.on('pointerdown', (pointer, lx, ly, event) => {
     event.stopPropagation();
-    container.setScale(scale);
+    pressFeedback(container, scale);
     onOpen();
   });
   zone.on('pointerover', () => container.setScale(scale * 1.1));
@@ -573,7 +708,7 @@ export function controlsPanel(scene, onClose) {
 
   parts.push(uiText(scene, cx, top + height - 118, t('controls.hint'), 16, '#bfb3ff'));
   const ok = button(scene, cx, top + height - 60, 240, 62, t('common.ready'), () => close(), 26);
-  ok.setActive(true);
+  ok.setPrimary(true);
   parts.push(ok.container, ok.zone);
 
   const container = scene.add.container(0, 0, parts).setDepth(900);
@@ -624,7 +759,7 @@ export function creditsPanel(scene, onClose) {
   });
 
   const ok = button(scene, cx, top + height - 60, 240, 62, t('common.ready'), () => close(), 26);
-  ok.setActive(true);
+  ok.setPrimary(true);
   parts.push(ok.container, ok.zone);
 
   const container = scene.add.container(0, 0, parts).setDepth(900);
