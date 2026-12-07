@@ -11,6 +11,7 @@ import {
 import { loadCup, stageLabel, roundName, isFinished as isCupFinished } from '../cup/cup.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
+import { MOBILE } from '../mobile.js';
 
 // Three big buttons; the first two open their own page with cards:
 //   PARTIDO NORMAL -> vs the AI, vs a friend (difficulty and power-ups are chosen after
@@ -36,6 +37,12 @@ const CARDS = {
   leagueB: { page: 'tournament', x: CX, y: SUB.y, w: SUB3.w, h: SUB.h, color: COLORS.p1 },
   cup: { page: 'tournament', x: CX + SUB3.gap, y: SUB.y, w: SUB3.w, h: SUB.h, color: COLORS.cyan },
 };
+// On a phone two people can't play on the same screen: no "vs a friend" there.
+if (MOBILE) {
+  PAGES.normal.keys = ['bot'];
+  CARDS.bot.x = CX;
+  delete CARDS.pvp;
+}
 
 export default class MenuScene extends Phaser.Scene {
   constructor() {
@@ -68,7 +75,7 @@ export default class MenuScene extends Phaser.Scene {
       tournament: this.makeTournamentCard(),
       editor: this.makeEditorCard(),
       bot: this.makeBotCard(),
-      pvp: this.makePvpCard(),
+      ...(MOBILE ? {} : { pvp: this.makePvpCard() }),
       league: this.makeLeagueCard('league'),
       leagueB: this.makeLeagueCard('leagueB'),
       cup: this.makeCupCard(),
@@ -134,7 +141,7 @@ export default class MenuScene extends Phaser.Scene {
     this.tweens.add({ targets: robot, angle: { from: -5, to: 5 }, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.tweens.add({ targets: p1, y: 22, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     const title = this.cardTitle(left + 210, -40, t('menu.normal'), 36, 0);
-    const lines = this.cardLines(left + 212, 8, [t('menu.normal.line1'), t('menu.normal.line2')]);
+    const lines = this.cardLines(left + 212, 8, [t('menu.normal.line1'), ...(MOBILE ? [] : [t('menu.normal.line2')])]);
     return this.makeCard('normal', [robot, p1, title, ...lines], title);
   }
 
