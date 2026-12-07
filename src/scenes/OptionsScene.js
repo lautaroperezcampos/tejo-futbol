@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { GAME_W, GAME_H, COLORS, STUDIO_LOGO } from '../config.js';
 import {
   titleText, uiText, button, iconButton, controlsPanel, creditsPanel, openSoundPanel, drawGamepadIcon,
-  drawSpeakerIcon, drawGlobeIcon, drawStarIcon, centerOnTallScreen, backButton,
+  drawSpeakerIcon, drawGlobeIcon, drawStarIcon, centerOnTallScreen, backButton, SHOW_KEY_HINTS,
 } from '../ui.js';
 import { MOBILE, touchInverted, setTouchInverted } from '../mobile.js';
 import {
@@ -79,7 +79,7 @@ export default class OptionsScene extends Phaser.Scene {
     const done = button(this, CX, y + 608, 240, 62, t('common.ready'), () => this.press(DONE), 26);
     this.items = [controls, sound, language, credits, done];
     this.items.forEach((item, i) => item.zone.on('pointerover', () => this.setFocus(i)));
-    uiText(this, CX, y + h - 26, t('options.hint'), 14, '#bfb3ff');
+    uiText(this, CX, y + h - 26, t('options.hint'), 14, '#bfb3ff').setVisible(SHOW_KEY_HINTS);
 
     // The sound row shows the current levels, also after changing them in the sound panel.
     const stop = onVolumeChange(() => {

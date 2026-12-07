@@ -3,7 +3,7 @@ import { GAME_W, GAME_H, COLORS, PALETTE, WIN_GOALS, FRIENDLY_LENGTHS, PITCHES }
 import { makeTextures, kitTexture } from '../art.js';
 import {
   titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton, sportsCard, levelBadge, levelOf, starsOf, menuBackground,
-  backButton, tabBar,
+  backButton, tabBar, SHOW_KEY_HINTS,
 } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { TEAMS, CUSTOM_CLUBS, pickKits } from '../league/teams.js';
@@ -83,7 +83,7 @@ export default class TeamSelectScene extends Phaser.Scene {
     this.tweens.add({
       targets: this.chooseBtn.container, scale: CHOOSE.pulse, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.InOut',
     });
-    uiText(this, CX, GAME_H - 20, t('team.hint'), 16);
+    uiText(this, CX, GAME_H - 20, t('team.hint'), 16).setVisible(SHOW_KEY_HINTS);
 
     this.updateTitles();
     this.show();
@@ -206,7 +206,8 @@ export default class TeamSelectScene extends Phaser.Scene {
       this.subTxt.setText(t(vsBot ? 'team.sub.p1.bot' : 'team.sub.p1.pvp'));
     } else {
       this.titleTxt.setText(t(vsBot ? 'team.title.rival' : 'team.title.p2'));
-      this.subTxt.setText(t('team.sub.p2', { team: this.picks[0].short }));
+      // On a phone the back button (not Esc) changes player 1's club.
+      this.subTxt.setText(t(SHOW_KEY_HINTS ? 'team.sub.p2' : 'team.sub.p2.touch', { team: this.picks[0].short }));
     }
   }
 

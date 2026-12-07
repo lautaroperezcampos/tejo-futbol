@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { GAME_W, GAME_H, COLORS, PALETTE, FONTS, LEAGUE, LEAGUE_B } from '../config.js';
 import { makeTextures, kitTexture } from '../art.js';
-import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground, backButton } from '../ui.js';
+import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground, backButton, SHOW_KEY_HINTS } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { TEAM_BY_ID, pickKits } from '../league/teams.js';
 import {
@@ -209,7 +209,7 @@ export default class LeagueScene extends Phaser.Scene {
     this.focusFooter(this.footer.length - 1, true);
     this.updateViewButton();
 
-    this.hint = uiText(this, CX, GAME_H - 28, t('league.hint'), 15);
+    this.hint = uiText(this, CX, GAME_H - 28, t('league.hint'), 15).setVisible(SHOW_KEY_HINTS);
   }
 
   focusFooter(index, silent = false) {

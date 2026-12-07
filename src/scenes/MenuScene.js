@@ -3,7 +3,7 @@ import { GAME_W, COLORS, PALETTE, FONTS } from '../config.js';
 import { makeTextures, SPRITE_SCALE } from '../art.js';
 import {
   titleText, uiText, ribbon, goTo, wipeIn, playMenuMusic, optionsButton, openOptions, menuBackground,
-  backButton, pressFeedback, SHOW_FOCUS,
+  backButton, pressFeedback, SHOW_FOCUS, SHOW_KEY_HINTS,
 } from '../ui.js';
 import { unlockAudio, sfx } from '../sound.js';
 import {
@@ -92,8 +92,8 @@ export default class MenuScene extends Phaser.Scene {
 
     optionsButton(this, GAME_W - 52, 52);
 
-    uiText(this, CX, 1050, t('menu.hint1'), 17);
-    uiText(this, CX, 1080, t('menu.hint2'), 17, PALETTE.yellow);
+    uiText(this, CX, 1050, t('menu.hint1'), 17).setVisible(SHOW_KEY_HINTS);
+    uiText(this, CX, 1080, t('menu.hint2'), 17, PALETTE.yellow).setVisible(SHOW_KEY_HINTS);
 
     const onKey = (event) => {
       unlockAudio();

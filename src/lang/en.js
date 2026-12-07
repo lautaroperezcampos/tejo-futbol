@@ -122,6 +122,7 @@ export const STRINGS = {
   'team.title.rival': 'PICK THE RIVAL',
   'team.title.p2': 'PLAYER 2: PICK',
   'team.sub.p2': 'Player 1 plays as {team}  ·  Esc: change',
+  'team.sub.p2.touch': 'Player 1 plays as {team}',
   'team.p1Tag': 'P1',
   'team.leagueSetup': 'League with {team}  ·  the big clubs are always tougher',
 

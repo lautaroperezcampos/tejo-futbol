@@ -8,7 +8,7 @@ import { t, botLevelName } from '../i18n.js';
 import { makeTextures, kitTexture, SPRITE_SCALE } from '../art.js';
 import {
   titleText, uiText, ribbon, goTo, wipeIn, optionsButton, openOptions, iconButton, button,
-  drawPlayIcon, drawGearIcon, drawExitIcon, drawPauseIcon,
+  drawPlayIcon, drawGearIcon, drawExitIcon, drawPauseIcon, SHOW_KEY_HINTS,
 } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import {
@@ -1268,7 +1268,7 @@ export default class GameScene extends Phaser.Scene {
       parts.push(btn.container, btn.zone);
       return btn;
     });
-    parts.push(uiText(this, cx, top + height - 30, t('game.pauseHint'), 15, '#bfb3ff'));
+    parts.push(uiText(this, cx, top + height - 30, t('game.pauseHint'), 15, '#bfb3ff').setVisible(SHOW_KEY_HINTS));
 
     this.pauseIndex = 0;
     this.pauseFocus(0, true);

@@ -56,7 +56,8 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   pestañas (Primera · B Nacional · Mis clubes). Al tocar un botón se achica un instante y
   vibra (`pressFeedback`). En el celular (`SHOW_FOCUS` falso) no se pinta el foco de
   teclado: los botones se ponen amarillos solo mientras se tocan, salvo el principal de
-  cada pantalla, que se marca con `setPrimary(true)`.
+  cada pantalla, que se marca con `setPrimary(true)`. Las líneas de ayuda de teclado y
+  joystick ("↑ ↓ elegir · Enter / A...") se ocultan en el celular con `SHOW_KEY_HINTS`.
 - `src/scenes/OptionsScene.js` — "OPCIONES": botones CONTROLES (abre `controlsPanel`),
   SONIDO (abre `SoundScene`), IDIOMA (← → cambia el idioma y redibuja la pantalla de atrás,
   salvo un partido en curso) y CRÉDITOS (abre `creditsPanel`, nombres en `CREATORS` de

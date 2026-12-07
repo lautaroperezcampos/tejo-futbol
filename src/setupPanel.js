@@ -3,7 +3,7 @@
 // Up/down picks a row, left/right (or Enter / click) changes its value.
 import { GAME_W, GAME_H, COLORS, PALETTE } from './config.js';
 import {
-  titleText, uiText, button, levelLabel, backButton, SHOW_FOCUS,
+  titleText, uiText, button, levelLabel, backButton, SHOW_FOCUS, SHOW_KEY_HINTS,
 } from './ui.js';
 import { sfx } from './sound.js';
 import { t } from './i18n.js';
@@ -75,7 +75,7 @@ export default class SetupPanel {
     parts.push(this.play.container, this.play.zone);
     // Back (top left), over the screen's own back button: closes the panel.
     parts.push(backButton(scene, () => this.close(true)));
-    parts.push(uiText(scene, cx, top + height + 34, t('setup.hint'), 15));
+    parts.push(uiText(scene, cx, top + height + 34, t('setup.hint'), 15).setVisible(SHOW_KEY_HINTS));
 
     this.parts = parts;
     for (const part of parts) part.setDepth(100);

@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { GAME_W, GAME_H, COLORS, PALETTE, FONTS } from '../config.js';
 import {
-  titleText, uiText, button, centerOnTallScreen, backButton,
+  titleText, uiText, button, centerOnTallScreen, backButton, SHOW_KEY_HINTS,
 } from '../ui.js';
 import {
   sfx, unlockAudio, getChannel, setChannel, isMuted, toggleMute, onVolumeChange,
@@ -60,7 +60,7 @@ export default class SoundScene extends Phaser.Scene {
     this.muteBtn.zone.on('pointerover', () => this.setFocus(MUTE_ROW));
     this.doneBtn = button(this, CX, ROW.first + DONE_ROW * ROW.gap + 4, 240, 64, t('common.ready'), () => this.close(), 26);
     this.doneBtn.zone.on('pointerover', () => this.setFocus(DONE_ROW));
-    uiText(this, CX, y + h - 28, t('sound.hint'), 14, '#bfb3ff');
+    uiText(this, CX, y + h - 28, t('sound.hint'), 14, '#bfb3ff').setVisible(SHOW_KEY_HINTS);
 
     const stop = onVolumeChange(() => this.refresh());
     this.events.once('shutdown', stop);

@@ -23,6 +23,9 @@ export function pressFeedback(container, scale = 1, onEnd = null) {
 // show (a tap would leave the button looking selected): buttons only light up while
 // they're being pressed, except the main one of a screen (setPrimary).
 export const SHOW_FOCUS = !MOBILE;
+// The lines that explain the keys and joystick buttons ("↑ ↓ elegir · Enter / A ...") make
+// no sense on a touch screen: on a phone they're hidden.
+export const SHOW_KEY_HINTS = !MOBILE;
 
 // Menu screens share one music loop that keeps going between them. After winning a league
 // or a cup, its screen plays the champion song instead (champion: true); any other menu
@@ -706,7 +709,7 @@ export function controlsPanel(scene, onClose) {
   parts.push(...padButton(scene, pad[2], y + 78, 'R1', COLORS.p1, 64), caption(pad[2], y + 128, t('controls.dash')));
   parts.push(...padButton(scene, pad[3], y + 78, 'START', COLORS.pink, 88), caption(pad[3], y + 128, t('controls.pause')));
 
-  parts.push(uiText(scene, cx, top + height - 118, t('controls.hint'), 16, '#bfb3ff'));
+  parts.push(uiText(scene, cx, top + height - 118, t('controls.hint'), 16, '#bfb3ff').setVisible(SHOW_KEY_HINTS));
   const ok = button(scene, cx, top + height - 60, 240, 62, t('common.ready'), () => close(), 26);
   ok.setPrimary(true);
   parts.push(ok.container, ok.zone);
