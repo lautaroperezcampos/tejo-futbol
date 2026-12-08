@@ -1075,14 +1075,19 @@ export default class GameScene extends Phaser.Scene {
     return Math.max(0, this.score[other] - this.score[key]);
   }
 
+  // Heat goes between a floor (higher the more goals you're behind) and a ceiling: while
+  // you're level or ahead the fans get nervous at most, never red.
   addHeat(key, amount) {
     if (!this.heatKeys().includes(key)) return;
-    const floor = Math.min(0.9, CROWD_HEAT.perGoalBehind * this.goalsBehind(key));
-    this.heat[key] = Phaser.Math.Clamp(this.heat[key] + amount, floor, 1);
+    const behind = this.goalsBehind(key);
+    const floor = Math.min(0.9, CROWD_HEAT.perGoalBehind * behind);
+    const ceiling = behind > 0 ? 1 : CROWD_HEAT.levelMax;
+    this.heat[key] = Phaser.Math.Clamp(this.heat[key] + amount, floor, ceiling);
   }
 
   // A goal heats up the side that conceded and cools down the scorer's; if the scorer's
-  // fans were singing the losing chant, it stops right away.
+  // fans were singing the losing chant, it stops right away (and updateChant stops it too
+  // for anyone who isn't behind any more).
   heatGoal(scorerKey) {
     const concederKey = scorerKey === 'p1' ? 'p2' : 'p1';
     this.addHeat(concederKey, CROWD_HEAT.goalAgainst);
@@ -1107,15 +1112,19 @@ export default class GameScene extends Phaser.Scene {
     this.updateChant();
   }
 
-  // The hottest human side gets the losing chant when it's past chantAt; it stops when
-  // they cool below stopAt, and plays again after a while if they're still hot.
+  // The losing chant is only for a side that's behind on the scoreboard: the hottest of
+  // them gets it when it's past chantAt. It stops as soon as they're level or ahead, or
+  // when they cool below stopAt, and plays again after a while if they're still hot.
   updateChant() {
     const now = this.time.now;
-    const hottest = this.heatKeys().reduce((a, b) => (this.heat[b] > this.heat[a] ? b : a));
     if (this.chant.playing) {
-      if (this.heat[this.chant.side] < CROWD_HEAT.stopAt) this.stopLosingChant();
+      const side = this.chant.side;
+      if (this.heat[side] < CROWD_HEAT.stopAt || this.goalsBehind(side) === 0) this.stopLosingChant();
       return;
     }
+    const losing = this.heatKeys().filter((key) => this.goalsBehind(key) > 0);
+    if (!losing.length) return;
+    const hottest = losing.reduce((a, b) => (this.heat[b] > this.heat[a] ? b : a));
     if (this.heat[hottest] < CROWD_HEAT.chantAt || now < this.chant.nextAt || this.musicOver) return;
     const angry = this.heat[hottest] >= CROWD_HEAT.hardAt || this.goalsBehind(hottest) >= 4;
     this.chant = { side: hottest, playing: true, nextAt: 0 };

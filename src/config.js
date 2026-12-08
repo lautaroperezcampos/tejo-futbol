@@ -99,7 +99,8 @@ export const CROWD_HEAT = {
   attackPerSec: 0.02, // ball in your half: up; in the rival's half: down
   coolPerSec: 0.012, // calming down on its own
   perGoalBehind: 0.2, // it never drops below this × the goals you're behind
-  chantAt: 0.7, // the chant starts
+  levelMax: 0.6, // while you're not behind it can't go past this (nervous, never red)
+  chantAt: 0.7, // the chant starts (only while you're behind on the scoreboard)
   stopAt: 0.45, // the chant stops
   hardAt: 0.95, // the angrier chant (also when 4 or more goals behind)
   replayAfter: 8000, // ms before singing again if it's still hot

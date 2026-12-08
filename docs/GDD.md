@@ -245,10 +245,11 @@ juega por primera vez pueda ganar:
   - se calienta cuando te hacen un gol, cuando el rival te patea al arco y mientras la
     pelota está en tu mitad;
   - se enfría con tus goles, mientras atacás y solo con el paso del tiempo;
-  - si vas perdiendo, nunca baja del todo (cuantos más goles abajo, más caliente queda).
-  Cuando se pone rojo empieza el canto de "perdiendo" (el más enojado si está al máximo o
+  - si vas perdiendo, nunca baja del todo (cuantos más goles abajo, más caliente queda);
+  - si vas empatando o ganando, nunca llega al rojo (como mucho, nervios).
+  El canto de "perdiendo" es **solo si vas abajo en el marcador**: cuando se pone rojo empieza el canto de "perdiendo" (el más enojado si está al máximo o
   vas 4 goles abajo) y el termómetro tiembla. **Si hacés un gol, el canto se corta en el
-  momento**, y también se corta si la hinchada se calma. Si sigue caliente, vuelve a cantar
+  momento**, y también se corta si empatás o si la hinchada se calma. Si sigue caliente, vuelve a cantar
   después de unos segundos. Contra el bot es la hinchada del jugador 1; en 1 vs 1 cuentan
   las dos (sin termómetro en pantalla). Los números están en `CROWD_HEAT` de `src/config.js`.
 
