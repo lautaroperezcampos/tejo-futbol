@@ -14,7 +14,7 @@ const FILES = {
   bg4: `${BASE}audio/fondo-4.mp3`,
   champion: `${BASE}audio/campeon.mp3`,
   start: `${BASE}audio/canto-inicio.wav`,
-  losing2: `${BASE}audio/canto-perdiendo-2.mp3`,
+  losing2: `${BASE}audio/canto-perdiendo-2.wav`,
   losing4: `${BASE}audio/canto-perdiendo-4.mp3`,
   goal: `${BASE}audio/grito-gol.mp3`,
   ooh: `${BASE}audio/uuuh.wav`,
