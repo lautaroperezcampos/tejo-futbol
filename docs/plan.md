@@ -105,6 +105,26 @@
   todas las pantallas, banderas reales (`flag-icons`) y pestañas y botón ELEGIR más
   visibles en los selectores.
 
+## Modo carrera (por hacer)
+Sos el DT: elegís un club (Primera, B o uno propio) y jugás temporada tras temporada. Se
+guarda aparte (`tejo-futbol-carrera-v1`) y no toca la liga, la copa ni el editor. La lógica
+de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/career.js`).
+- [ ] 40. Etapa 1 — Temporadas y objetivos: la liga del club, después la Copa Gloria Eterna
+  o la Gran Conquista si clasificó (ganar la Gran Conquista mete en la Gloria Eterna del año
+  siguiente), ascensos y descensos (la otra división se simula). Al empezar cada temporada,
+  un objetivo de la directiva según la fuerza del club ("salir campeón", "clasificar a una
+  copa", "no descender"): cumplirlo da **prestigio**.
+- [ ] 41. Etapa 2 — Despido, ofertas y vitrina: dos objetivos fallados seguidos y te echan;
+  al final de cada temporada, ofertas de otros clubes según el prestigio; vitrina con los
+  títulos de cada temporada y récords (goles, rachas, goleadas).
+- [ ] 42. Etapa 3 — Clásicos especiales (cartel y más hinchada), diario del club entre
+  fechas y **Mundial cada 4 temporadas**: según el prestigio te ofrecen dirigir una
+  selección en la copa de 48. Mucho prestigio: podés elegir cualquiera de las 48. Prestigio
+  medio: la mitad (las menos fuertes). Poco: unas pocas, de las más débiles.
+
 ## Ideas para después
 - Controles táctiles para celular.
 - Efectos visuales (estela de la pelota cuando va rápida).
+- Modo carrera, entrenamiento (**pendiente, no se hace por ahora**): ganar partidos y
+  títulos da puntos para mejorar al jugador (velocidad, patada, carga del dash), con tope
+  para no romper el juego. Más adelante, un anuncio opcional podría dar puntos extra.
