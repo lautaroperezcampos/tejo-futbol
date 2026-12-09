@@ -99,7 +99,14 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   ascensos, descensos, clasificación a copas (`combinedStandings`), objetivo de la directiva
   y prestigio, despido (`firedAfter` objetivos fallados seguidos), ofertas de otros clubes
   (`makeOffers`, según el prestigio) y récords (`records`, armados con los partidos de la
-  liga y la copa al terminar cada una). Números en `CAREER` de `src/config.js`. Se guarda en
+  liga y la copa al terminar cada una). Números en `CAREER` de `src/config.js`.
+  Cada `CAREER.worldCup.every` temporadas, el Mundial (`worldCupNations` según el prestigio,
+  `startWorldCup`, copa de selecciones guardada en `WORLD_CUP`; `NationSelectScene` con
+  `purpose: 'career'` y `CupScene` con `data.storage`). `careerNews` arma la tapa del diario
+  que `LeagueScene` muestra una vez por fecha (`newsSeen`).
+- Clásicos: `isClassicMatch` (`league.js`) marca el partido (`data.match.classic`) y
+  `GameScene.classicIntro` pone el cartel; la cuenta regresiva espera (`classicWait`) y la
+  hinchada usa `CLASSIC_CROWD` de `src/config.js`. Se guarda en
   `tejo-futbol-carrera-v1`, aparte de todo lo demás. `syncCareer` avanza la carrera cuando
   terminan su liga o su copa.
 - `src/scenes/CareerScene.js` — la pantalla de la carrera: club, temporada, objetivo,

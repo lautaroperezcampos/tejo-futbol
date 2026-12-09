@@ -42,6 +42,11 @@ export function newLeague(userId, difficulty = 'medium', hazards = false, { form
   };
 }
 
+// Whether two clubs are classic rivals (Primera's or the B's classics).
+export function isClassicMatch(a, b) {
+  return [...CLASSICS, ...B_CLASSICS].some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+}
+
 export function isB(league) {
   return league.format === 'b';
 }

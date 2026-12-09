@@ -10,6 +10,7 @@ import { NATION_BY_ID, CONFEDERATIONS } from '../cup/nations.js';
 import { flagTexture } from '../cup/flags.js';
 import { newCup, saveCup, CUP_SIZES } from '../cup/cup.js';
 import SetupPanel from '../setupPanel.js';
+import { startWorldCup, loadCareer, WORLD_CUP } from '../career/career.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
 import { MOBILE } from '../mobile.js';
@@ -35,10 +36,21 @@ export default class NationSelectScene extends Phaser.Scene {
     super('NationSelect');
   }
 
-  init() {
+  // data.purpose 'career': the career's World Cup, with data.nations the ones the coach
+  // can pick (the confederations without any are left out).
+  init(data = {}) {
     this.conf = 0;
     this.index = 0;
     this.setup = null;
+    this.career = data.purpose === 'career';
+    const allowed = this.career ? new Set(data.nations ?? []) : null;
+    this.confs = CONFEDERATIONS
+      .map((conf) => ({ label: conf.label, ids: allowed ? conf.ids.filter((id) => allowed.has(id)) : conf.ids }))
+      .filter((conf) => conf.ids.length);
+  }
+
+  home() {
+    return this.career ? 'Career' : 'Menu';
   }
 
   create() {
@@ -46,9 +58,9 @@ export default class NationSelectScene extends Phaser.Scene {
     wipeIn(this);
     playMenuMusic(this);
     menuBackground(this, 0.6);
-    titleText(this, CX, 72, t('nation.title'), 50);
+    titleText(this, CX, 72, t(this.career ? 'career.wc.title' : 'nation.title'), 50);
     optionsButton(this, GAME_W - 48, 48);
-    backButton(this, () => { if (!this.setup) goTo(this, 'Menu'); });
+    backButton(this, () => { if (!this.setup) goTo(this, this.home()); });
 
     this.makeTabs();
     this.makeCard();
@@ -75,21 +87,21 @@ export default class NationSelectScene extends Phaser.Scene {
       else if (c === 'KeyE') this.jumpConf(1);
       else if (c === 'KeyQ') this.jumpConf(-1);
       else if (c === 'Enter' || c === 'Space') this.confirm();
-      else if (c === 'Escape') goTo(this, 'Menu');
+      else if (c === 'Escape') goTo(this, this.home());
     };
     this.input.keyboard.on('keydown', onKey);
     padMenu(this, onKey);
   }
 
   get nation() {
-    return NATION_BY_ID[CONFEDERATIONS[this.conf].ids[this.index]];
+    return NATION_BY_ID[this.confs[this.conf].ids[this.index]];
   }
 
   // ---------- building ----------
 
   makeTabs() {
-    const total = CONFEDERATIONS.length * TAB.w + (CONFEDERATIONS.length - 1) * TAB.gap;
-    this.tabs = CONFEDERATIONS.map((conf, i) => {
+    const total = this.confs.length * TAB.w + (this.confs.length - 1) * TAB.gap;
+    this.tabs = this.confs.map((conf, i) => {
       const x = CX - total / 2 + TAB.w / 2 + i * (TAB.w + TAB.gap);
       const bg = this.add.graphics();
       const label = this.add.text(0, 0, conf.label, {
@@ -144,7 +156,7 @@ export default class NationSelectScene extends Phaser.Scene {
   // Flags of the current confederation, one or two rows.
   buildStrip() {
     this.stripLayer.removeAll(true);
-    const ids = CONFEDERATIONS[this.conf].ids;
+    const ids = this.confs[this.conf].ids;
     const perRow = ids.length > 8 ? Math.ceil(ids.length / 2) : ids.length;
     this.perRow = perRow;
     const thumbW = 150 * STRIP.thumbScale;
@@ -170,15 +182,15 @@ export default class NationSelectScene extends Phaser.Scene {
   // ---------- selection ----------
 
   step(dir) {
-    const ids = CONFEDERATIONS[this.conf].ids;
+    const ids = this.confs[this.conf].ids;
     let conf = this.conf;
     let index = this.index + dir;
     if (index >= ids.length) {
-      conf = (conf + 1) % CONFEDERATIONS.length;
+      conf = (conf + 1) % this.confs.length;
       index = 0;
     } else if (index < 0) {
-      conf = (conf - 1 + CONFEDERATIONS.length) % CONFEDERATIONS.length;
-      index = CONFEDERATIONS[conf].ids.length - 1;
+      conf = (conf - 1 + this.confs.length) % this.confs.length;
+      index = this.confs[conf].ids.length - 1;
     }
     this.setConf(conf, index);
   }
@@ -186,7 +198,7 @@ export default class NationSelectScene extends Phaser.Scene {
   // Up/down: to the same spot in the other row of flags (or the last one of a shorter
   // row); nothing with a single row.
   changeRow(dir) {
-    const n = CONFEDERATIONS[this.conf].ids.length;
+    const n = this.confs[this.conf].ids.length;
     const row = Math.floor(this.index / this.perRow);
     const rows = Math.ceil(n / this.perRow);
     const target = row + dir;
@@ -195,8 +207,8 @@ export default class NationSelectScene extends Phaser.Scene {
   }
 
   jumpConf(dir) {
-    const conf = (this.conf + dir + CONFEDERATIONS.length) % CONFEDERATIONS.length;
-    this.setConf(conf, Math.min(this.index, CONFEDERATIONS[conf].ids.length - 1));
+    const conf = (this.conf + dir + this.confs.length) % this.confs.length;
+    this.setConf(conf, Math.min(this.index, this.confs[conf].ids.length - 1));
   }
 
   setConf(conf, index) {
@@ -238,7 +250,7 @@ export default class NationSelectScene extends Phaser.Scene {
       this.tweens.add({ targets: thumb, scale: on ? 1.15 : 0.92, duration: 150, ease: 'Back.Out' });
       thumb.setDepth(on ? 2 : 1).setAlpha(on ? 1 : 0.8);
     });
-    this.counter.setText(`${CONFEDERATIONS[this.conf].label}  ·  ${this.index + 1} / ${CONFEDERATIONS[this.conf].ids.length}`);
+    this.counter.setText(`${this.confs[this.conf].label}  ·  ${this.index + 1} / ${this.confs[this.conf].ids.length}`);
 
     // Card.
     this.flag.setTexture(flagTexture(this, n.id));
@@ -273,6 +285,13 @@ export default class NationSelectScene extends Phaser.Scene {
     unlockAudio();
     sfx.confirm();
     const nation = this.nation;
+    // The career's World Cup: 48 nations with groups, the career's difficulty.
+    if (this.career) {
+      const career = loadCareer();
+      if (career) startWorldCup(career, nation.id);
+      goTo(this, 'Cup', { storage: WORLD_CUP });
+      return;
+    }
     const sizeValues = (format) => CUP_SIZES[format].map((n) => ({
       id: n,
       label: format === 'groups' ? t('cup.size.groups', { n, groups: n / 4 }) : t('cup.size.knockout', { n }),

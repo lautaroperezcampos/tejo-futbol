@@ -15,13 +15,20 @@
 // row gets the coach sacked. At the end of each season other clubs make offers (better
 // ones with more prestige): the coach can take one, or stay (unless sacked). The trophy
 // cabinet keeps the titles and the records (wins, goals, streaks, biggest win).
+// Every CAREER.worldCup.every seasons the coach is called to the World Cup (the nations cup,
+// 48 teams, saved under WORLD_CUP): which nations they can pick depends on the prestige.
+// Between matchdays the club's newspaper has a headline (careerNews).
 // Saved apart from everything else: it never touches the league, the cups or the editor.
 import { TEAMS, TEAM_BY_ID, CUSTOM_CLUBS } from '../league/teams.js';
 import { B_TEAMS } from '../league/teamsB.js';
 import {
   newLeague, saveLeague, loadLeague, clearLeague, combinedStandings, simulateSeason, standings,
-  LEAGUE_KEYS, isFinished as leagueOver,
+  LEAGUE_KEYS, isFinished as leagueOver, nextUserMatch, isClassicMatch, userZone,
 } from '../league/league.js';
+import {
+  newCup, loadCup, saveCup, clearCup, isFinished as worldCupOver, roundName,
+} from '../cup/cup.js';
+import { NATIONS } from '../cup/nations.js';
 import {
   newClubCup, loadClubCup, saveClubCup, clearClubCup, isFinished as cupOver,
 } from '../cup/clubCup.js';
@@ -31,6 +38,7 @@ import { CAREER, LEAGUE_B } from '../config.js';
 const KEY = 'tejo-futbol-carrera-v1';
 export const CAREER_LEAGUE = LEAGUE_KEYS.career;
 export const CAREER_CUP = 'tejo-futbol-carrera-copa-v1';
+export const WORLD_CUP = 'tejo-futbol-carrera-mundial-v1';
 
 // ---------- saving ----------
 
@@ -42,7 +50,7 @@ export function loadCareer() {
     // Careers saved by earlier versions get the fields they lack.
     return {
       prestige: CAREER.prestige.start, objective: null, failedInRow: 0, fired: false, offers: null,
-      records: emptyRecords(), ...career,
+      records: emptyRecords(), worldCup: null, newsSeen: null, ...career,
     };
   } catch {
     return null;
@@ -66,6 +74,7 @@ export function clearCareer() {
   }
   clearLeague(CAREER_LEAGUE);
   for (const kind of ['lib', 'sud']) clearClubCup(kind, CAREER_CUP);
+  clearCup(WORLD_CUP);
 }
 
 // ---------- starting ----------
@@ -89,7 +98,7 @@ export function newCareer(userId, difficulty = 'medium', hazards = false) {
     cups: { lib: [...ARG_LIB], sud: [...ARG_SUD] }, nextCups: null,
     phase: 'league', cupKind: null, history: [], trophies: [], status: 'playing',
     prestige: CAREER.prestige.start, objective: null, failedInRow: 0, fired: false, offers: null,
-    records: emptyRecords(),
+    records: emptyRecords(), worldCup: null, newsSeen: null,
   };
   startSeason(career);
   return career;
@@ -168,6 +177,12 @@ export function syncCareer(career) {
     const cup = careerCup(career);
     if (cup && cupOver(cup)) {
       finishCup(career, cup);
+      return true;
+    }
+  } else if (career.worldCup?.status === 'playing') {
+    const cup = loadCup(WORLD_CUP);
+    if (cup && worldCupOver(cup)) {
+      finishWorldCup(career, cup);
       return true;
     }
   }
@@ -282,6 +297,119 @@ function endSeason(career) {
     career.fired = true;
   }
   career.offers = makeOffers(career);
+  // Every few seasons, the World Cup.
+  const wc = CAREER.worldCup;
+  if (career.season % wc.every === 0) {
+    career.worldCup = { season: career.season, nations: worldCupNations(career.prestige), status: 'offered' };
+  }
+}
+
+// ---------- the World Cup ----------
+
+// The nations the coach can pick: all of them with a lot of prestige, the weaker half
+// with some, only a few of the weakest with little.
+export function worldCupNations(prestige) {
+  const wc = CAREER.worldCup;
+  const byStrength = [...NATIONS].sort((x, y) => y.strength - x.strength).map((n) => n.id);
+  if (prestige >= wc.all) return byStrength;
+  if (prestige >= wc.half) return byStrength.slice(Math.floor(byStrength.length / 2));
+  return byStrength.slice(-wc.few);
+}
+
+// 'all' | 'half' | 'few': how many nations the prestige opened.
+export function worldCupTier(prestige) {
+  const wc = CAREER.worldCup;
+  if (prestige >= wc.all) return 'all';
+  return prestige >= wc.half ? 'half' : 'few';
+}
+
+// The coach picked a nation: a 48-team World Cup with groups, like the nations cup.
+export function startWorldCup(career, nationId) {
+  if (career.worldCup?.status !== 'offered' || !career.worldCup.nations.includes(nationId)) return;
+  saveCup(newCup(nationId, {
+    format: 'groups', size: 48, difficulty: career.difficulty, hazards: career.hazards, storage: WORLD_CUP,
+  }));
+  career.worldCup.status = 'playing';
+  career.worldCup.nation = nationId;
+  saveCareer(career);
+}
+
+function finishWorldCup(career, cup) {
+  const wc = career.worldCup;
+  wc.status = 'done';
+  wc.result = cup.champion === cup.userId ? 'champion' : worldCupReach(cup);
+  if (cup.champion === cup.userId) {
+    career.trophies.push({ season: wc.season, kind: 'world', nation: wc.nation });
+    addPrestige(career, CAREER.worldCup.prestige);
+  }
+  saveCareer(career);
+}
+
+// How far the nation got: the name of the last knockout round it played, or the groups.
+function worldCupReach(cup) {
+  const rounds = cup.rounds.filter((r) => r.some((m) => m.a === cup.userId || m.b === cup.userId));
+  if (!rounds.length) return 'groups';
+  return `round.${rounds[rounds.length - 1].length * 2}`;
+}
+
+export function worldCupName(result) {
+  return result.startsWith('round.') ? roundName(Number(result.slice(6))) : null;
+}
+
+export function careerWorldCup() {
+  return loadCup(WORLD_CUP);
+}
+
+// ---------- the club's newspaper ----------
+
+// A headline between matchdays: { title, text, sub } as [key, params] pairs. Classics
+// coming up go first, then the last result; the line underneath is about the table (and
+// the rumours when the board is already unhappy).
+export function careerNews(career, league) {
+  const club = TEAM_BY_ID[career.userId].short;
+  const user = career.userId;
+  const news = {};
+  const next = nextUserMatch(league);
+  const rival = next ? (next.home === user ? next.away : next.home) : null;
+  const last = lastUserMatch(league);
+  if (!last) {
+    news.title = ['news.start.title', { season: career.season }];
+    news.text = ['news.start.text', { club, objective: `career.obj.${career.objective}` }];
+  } else if (rival && isClassicMatch(user, rival)) {
+    news.title = ['news.classic.title', {}];
+    news.text = ['news.classic.text', { club, rival: TEAM_BY_ID[rival].short }];
+  } else {
+    const r = TEAM_BY_ID[last.rival].short;
+    const kind = last.gf - last.ga >= 3 ? 'thrash' : last.gf > last.ga ? 'win' : last.gf === last.ga ? 'draw' : 'loss';
+    news.title = [`news.${kind}.title`, {}];
+    news.text = [`news.${kind}.text`, { club, rival: r, gf: last.gf, ga: last.ga }];
+  }
+  if (league.stage === 'zones' && league.results.length) {
+    const zone = userZone(league);
+    const table = standings(league, zone);
+    const pos = table.findIndex((row) => row.id === user) + 1;
+    let key = 'news.table.mid';
+    if (pos <= 2) key = 'news.table.top';
+    else if (pos > table.length - 3) key = career.failedInRow >= 1 ? 'news.table.rumours' : 'news.table.bottom';
+    news.sub = [key, { pos }];
+  } else if (league.stage === 'playoffs') {
+    news.sub = [league.eliminated ? 'news.playoffs.out' : 'news.playoffs.in', {}];
+  }
+  return news;
+}
+
+// The user's last match of the league: { gf, ga, rival }, or null before the first one.
+function lastUserMatch(league) {
+  const user = league.userId;
+  for (let i = league.rounds.length - 1; i >= 0; i--) {
+    const m = league.rounds[i].find((x) => (x.a === user || x.b === user) && x.ag !== null);
+    if (m) return m.a === user ? { gf: m.ag, ga: m.bg, rival: m.b } : { gf: m.bg, ga: m.ag, rival: m.a };
+  }
+  for (let i = league.results.length - 1; i >= 0; i--) {
+    const m = league.results[i].find((x) => x.home === user || x.away === user);
+    if (m) return m.home === user ? { gf: m.hg, ga: m.ag, rival: m.away } : { gf: m.ag, ga: m.hg, rival: m.home };
+  }
+  return null;
 }
 
 // Clubs that want the coach: the better the prestige, the stronger they can be. A sacked
@@ -392,6 +520,8 @@ export function nextSeason(career, newClub = null) {
   }
   career.fired = false;
   career.offers = null;
+  career.worldCup = null;
+  clearCup(WORLD_CUP);
   career.season++;
   career.cups = career.nextCups ?? career.cups;
   career.nextCups = null;

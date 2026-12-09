@@ -36,11 +36,11 @@ export default class CupScene extends Phaser.Scene {
   }
 
   loadData() {
-    return loadCup();
+    return loadCup(this.storage);
   }
 
   clearData() {
-    clearCup();
+    clearCup(this.storage);
   }
 
   // Where a new cup starts: [scene, data].
@@ -48,9 +48,10 @@ export default class CupScene extends Phaser.Scene {
     return ['NationSelect', {}];
   }
 
-  // Whether this cup belongs to the career mode (ClubCupScene says so for the career's).
+  // Whether this cup belongs to the career mode: the career keeps its cups in their own
+  // save slot (data.storage).
   get inCareer() {
-    return false;
+    return !!this.storage;
   }
 
   // Where the back button goes.
@@ -60,7 +61,7 @@ export default class CupScene extends Phaser.Scene {
 
   // Data to come back to this screen (the club cups add which cup).
   sceneData(data) {
-    return data;
+    return { ...data, storage: this.storage };
   }
 
   title() {
@@ -84,6 +85,7 @@ export default class CupScene extends Phaser.Scene {
 
   init(data) {
     this.view = data.view ?? null;
+    this.storage = data.storage ?? null;
   }
 
   create() {

@@ -3,6 +3,7 @@ import {
   GAME_W, GAME_H, FIELD, CORNER_R, MID_Y, CENTER_X, MOUTH_L, MOUTH_R, POST_R, GOAL_DEPTH,
   PLAYER_R, PLAYER_SPEED, KICKOFF_OFFSET, BALL_R, BALL, KICK, WIN_GOALS, GOAL_PAUSE,
   KICKOFF_DELAY, COLORS, PALETTE, FONTS, DASH, HAZARDS, SCORE_BOX, STALL, PITCH, MOBILE_LAYOUT, CROWD_HEAT,
+  CLASSIC_CROWD,
 } from '../config.js';
 import { t, botLevelName } from '../i18n.js';
 import { makeTextures, kitTexture, SPRITE_SCALE } from '../art.js';
@@ -55,6 +56,8 @@ export default class GameScene extends Phaser.Scene {
     this.mode = data.mode ?? 'pvp';
     this.level = data.level ?? 'medium';
     this.match = data.match ?? null;
+    // A classic waits for its banner before the first kickoff's countdown.
+    this.classicWait = this.match?.classic ? CLASSIC_CROWD.bannerMs : 0;
     this.teams = data.teams ?? null;
     // Ice & soap hazards: a tournament setting, or chosen before each friendly.
     this.hazardsOn = this.match ? !!this.match.hazards : !!data.hazards;
@@ -200,6 +203,9 @@ export default class GameScene extends Phaser.Scene {
     stopLoop('champion');
     this.heat = { p1: 0, p2: 0 };
     this.chant = { side: null, playing: false, nextAt: 0 };
+    // A classic (data.match.classic): the losing chant comes sooner and more often.
+    this.crowdHeat = this.match?.classic ? { ...CROWD_HEAT, ...CLASSIC_CROWD } : CROWD_HEAT;
+    if (this.match?.classic) this.classicIntro();
     this.musicOver = false;
     playChant('start', () => {
       if (!this.musicOver && this.state !== 'over' && this.sys.isActive()) startMatchMusic();
@@ -736,12 +742,14 @@ export default class GameScene extends Phaser.Scene {
     this.camPunch = null;
 
     const numbers = countdown ? ['3', '2', '1'] : [];
-    numbers.forEach((label, i) => this.time.delayedCall(i * COUNTDOWN_STEP, () => {
+    const wait = this.classicWait;
+    this.classicWait = 0;
+    numbers.forEach((label, i) => this.time.delayedCall(wait + i * COUNTDOWN_STEP, () => {
       if (this.state !== 'kickoff') return;
       this.countText(label, PALETTE.titleFill);
       sfx.countdown();
     }));
-    const goAt = countdown ? numbers.length * COUNTDOWN_STEP : KICKOFF_DELAY;
+    const goAt = wait + (countdown ? numbers.length * COUNTDOWN_STEP : KICKOFF_DELAY);
     this.time.delayedCall(goAt, () => {
       if (this.state !== 'kickoff') return;
       this.countText(t('game.go'), PALETTE.yellow);
@@ -1063,6 +1071,22 @@ export default class GameScene extends Phaser.Scene {
     });
   }
 
+  // A classic: "¡CLÁSICO!" in the middle of the pitch before the first kickoff (which waits
+  // for it), and the stands jumping.
+  classicIntro() {
+    const parts = this.asUI(() => [
+      titleText(this, CENTER_X, MID_Y - 50, t('game.classic'), 92, PALETTE.yellow).setDepth(11),
+      ribbon(this, CENTER_X, MID_Y + 40, `${this.p1Name}  vs  ${this.p2Name}`, 460, 56).setDepth(11),
+    ]);
+    parts.forEach((part) => part.setScale(0.2));
+    this.tweens.add({ targets: parts, scale: 1, duration: 380, ease: 'Back.Out' });
+    this.tweens.add({
+      targets: parts, alpha: 0, delay: CLASSIC_CROWD.bannerMs - 500, duration: 400,
+      onComplete: () => parts.forEach((part) => part.destroy()),
+    });
+    this.celebration = { t0: this.time.now };
+  }
+
   // ---------- crowd temperature and the "losing" chant ----------
 
   // The human players: against the bot only player 1 has fans to worry about.
@@ -1125,19 +1149,19 @@ export default class GameScene extends Phaser.Scene {
     const losing = this.heatKeys().filter((key) => this.goalsBehind(key) > 0);
     if (!losing.length) return;
     const hottest = losing.reduce((a, b) => (this.heat[b] > this.heat[a] ? b : a));
-    if (this.heat[hottest] < CROWD_HEAT.chantAt || now < this.chant.nextAt || this.musicOver) return;
+    if (this.heat[hottest] < this.crowdHeat.chantAt || now < this.chant.nextAt || this.musicOver) return;
     const angry = this.heat[hottest] >= CROWD_HEAT.hardAt || this.goalsBehind(hottest) >= 4;
     this.chant = { side: hottest, playing: true, nextAt: 0 };
     playChant(angry ? 'losing4' : 'losing2', () => {
       if (this.chant.side !== hottest || !this.chant.playing) return;
       this.chant.playing = false;
-      this.chant.nextAt = this.time.now + CROWD_HEAT.replayAfter;
+      this.chant.nextAt = this.time.now + this.crowdHeat.replayAfter;
     });
   }
 
   stopLosingChant() {
     this.chant.playing = false;
-    this.chant.nextAt = this.time.now + CROWD_HEAT.replayAfter;
+    this.chant.nextAt = this.time.now + this.crowdHeat.replayAfter;
     stopChant();
   }
 

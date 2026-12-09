@@ -9,10 +9,11 @@ import {
 } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { TEAM_BY_ID } from '../league/teams.js';
+import { NATION_BY_ID } from '../cup/nations.js';
 import { totalRounds } from '../league/league.js';
 import {
   loadCareer, syncCareer, nextSeason, clearCareer, userDivision, careerLeague, currentEntry,
-  CAREER_LEAGUE, CAREER_CUP,
+  worldCupTier, worldCupName, CAREER_LEAGUE, CAREER_CUP, WORLD_CUP,
 } from '../career/career.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
@@ -156,6 +157,13 @@ export default class CareerScene extends Phaser.Scene {
       lines.push([t('career.cupResult', { cup: t(`clubCup.${entry.cup}`), result: t(`career.cupRes.${entry.cupResult}`) }), PALETTE.cyan, 20]);
     }
     if (entry.fired) lines.push([t('career.fired'), '#ff8a8a', 20]);
+    const wc = c.worldCup;
+    if (wc?.status === 'offered') lines.push([t(`career.wc.offered.${worldCupTier(c.prestige)}`), PALETTE.yellow, 20]);
+    else if (wc?.status === 'playing') lines.push([t('career.wc.playing', { team: NATION_BY_ID[wc.nation].short }), PALETTE.yellow, 20]);
+    else if (wc?.status === 'done') {
+      const result = wc.result === 'champion' ? t('career.cupRes.champion') : worldCupName(wc.result) ?? t('career.cupRes.groups');
+      lines.push([t('career.wc.done', { team: NATION_BY_ID[wc.nation].short, result }), PALETTE.yellow, 20]);
+    }
     if (c.status === 'over') lines.push([t('career.over'), '#ff8a8a', 20]);
     else if (c.nextCups && !entry.fired) {
       const kind = c.nextCups.lib.includes(c.userId) ? 'lib' : c.nextCups.sud.includes(c.userId) ? 'sud' : null;
@@ -200,6 +208,8 @@ export default class CareerScene extends Phaser.Scene {
     const c = this.career;
     let label;
     if (c.status === 'over') label = t('career.new');
+    else if (c.phase === 'summary' && c.worldCup?.status === 'offered') label = t('career.wc.go');
+    else if (c.phase === 'summary' && c.worldCup?.status === 'playing') label = t('career.wc.play');
     else if (c.phase === 'summary') label = t(c.fired ? 'career.pickClub' : 'career.next');
     else if (c.phase === 'cup') label = t('career.play.cup');
     else label = t('career.play.league');
@@ -232,6 +242,10 @@ export default class CareerScene extends Phaser.Scene {
     if (c.status === 'over') {
       clearCareer();
       goTo(this, 'TeamSelect', { purpose: 'career' });
+    } else if (c.phase === 'summary' && c.worldCup?.status === 'offered') {
+      goTo(this, 'NationSelect', { purpose: 'career', nations: c.worldCup.nations });
+    } else if (c.phase === 'summary' && c.worldCup?.status === 'playing') {
+      goTo(this, 'Cup', { storage: WORLD_CUP });
     } else if (c.phase === 'summary') {
       if (c.offers?.length) this.openOffers();
       else {
@@ -321,7 +335,9 @@ export default class CareerScene extends Phaser.Scene {
     const shown = trophies.slice(0, 6);
     const lines = shown.length
       ? shown.map((tr) => t('career.cabinet.trophy', {
-        season: tr.season, club: TEAM_BY_ID[tr.club ?? c.userId]?.short ?? '', title: t(`career.trophy.${tr.kind}`),
+        season: tr.season,
+        club: tr.nation ? NATION_BY_ID[tr.nation]?.short ?? '' : TEAM_BY_ID[tr.club ?? c.userId]?.short ?? '',
+        title: t(`career.trophy.${tr.kind}`),
       }))
       : [t('career.cabinet.none')];
     if (trophies.length > shown.length) lines.push(t('career.cabinet.more', { n: trophies.length - shown.length }));

@@ -243,7 +243,14 @@ export const CAREER = {
   // strong as baseStrength + perPrestige x prestige (strength is 0..1). count offers are
   // picked at random among the pool strongest clubs under that.
   offers: { count: 3, pool: 8, baseStrength: 0.45, perPrestige: 0.005 },
+  // The World Cup, every `every` seasons: with prestige >= all the coach picks any of the
+  // 48 nations; >= half, the weaker half; below that, only the `few` weakest.
+  worldCup: { every: 4, all: 80, half: 40, few: 8, prestige: 20 },
 };
+
+// Classics (a league match between rivals in CLASSICS / B_CLASSICS): a banner at kickoff,
+// the fans jumping, and the losing chant comes sooner and more often.
+export const CLASSIC_CROWD = { chantAt: 0.5, replayAfter: 4000, bannerMs: 2600 }; // bannerMs: on screen before the countdown
 
 // Club editor (src/scenes/EditorScene.js): the colours and kit designs to choose from,
 // how many clubs of their own a player can create and how strong those are (0..1).

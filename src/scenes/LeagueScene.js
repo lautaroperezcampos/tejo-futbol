@@ -6,10 +6,11 @@ import { sfx, unlockAudio } from '../sound.js';
 import { TEAM_BY_ID, pickKits } from '../league/teams.js';
 import {
   loadLeague, saveLeague, clearLeague, standings, nextUserMatch, isFinished, totalRounds, recordUserMatch, simulateToEnd,
-  currentPlayoffRound, isClassicRound, userZone, isB, LEAGUE_KEYS, simulateUserMatch, playoffRoundKey,
+  currentPlayoffRound, isClassicRound, userZone, isB, LEAGUE_KEYS, simulateUserMatch, playoffRoundKey, isClassicMatch,
 } from '../league/league.js';
 import { roundName } from '../cup/cup.js';
 import { drawBracket, drawTie, drawMatchList } from '../bracketView.js';
+import { loadCareer, saveCareer, careerNews } from '../career/career.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
 
@@ -70,6 +71,7 @@ export default class LeagueScene extends Phaser.Scene {
     backButton(this, () => (this.modal ? this.closeModal() : goTo(this, this.home())));
     this.drawFooter();
     this.render();
+    if (this.career) this.maybeShowNews();
 
     const onKey = (event) => {
       unlockAudio();
@@ -96,6 +98,56 @@ export default class LeagueScene extends Phaser.Scene {
 
   home() {
     return this.career ? 'Career' : 'Menu';
+  }
+
+  // ---------- the club's newspaper (career mode) ----------
+
+  // Between matchdays the club's newspaper has a headline: shown once per matchday.
+  maybeShowNews() {
+    const career = loadCareer();
+    const l = this.league;
+    if (!career || isFinished(l)) return;
+    const key = `${career.season}-${l.round}-${l.rounds.length}`;
+    if (career.newsSeen === key) return;
+    career.newsSeen = key;
+    saveCareer(career);
+    const news = careerNews(career, l);
+    const text = (pair) => {
+      const [k, params] = pair;
+      // The objective comes as a key of its own.
+      const p = { ...params };
+      if (p.objective) p.objective = t(p.objective).toLowerCase();
+      return t(k, p);
+    };
+
+    const top = 330;
+    const h = news.sub ? 380 : 330;
+    const dim = this.add.rectangle(0, -GAME_H, GAME_W, GAME_H * 3, COLORS.ink, 0.7).setOrigin(0).setInteractive();
+    dim.on('pointerdown', () => this.closeModal());
+    // A newspaper page: off-white paper, a masthead and the headline.
+    const paper = this.add.graphics();
+    paper.fillStyle(COLORS.ink, 1);
+    paper.fillRoundedRect(CX - 306, top + 8, 612, h, 18);
+    paper.fillStyle(0xf3ead4, 1);
+    paper.fillRoundedRect(CX - 300, top, 600, h, 16);
+    paper.lineStyle(5, COLORS.ink, 1);
+    paper.strokeRoundedRect(CX - 300, top, 600, h, 16);
+    paper.lineStyle(3, COLORS.ink, 1);
+    paper.lineBetween(CX - 260, top + 82, CX + 260, top + 82);
+    paper.lineBetween(CX - 260, top + 88, CX + 260, top + 88);
+    const masthead = uiText(this, CX, top + 50, t('news.masthead', { club: this.user.short }), 22, PALETTE.ink).setStroke(PALETTE.ink, 0);
+    const title = titleText(this, CX, top + 140, text(news.title), 40, PALETTE.yellow);
+    if (title.width > 540) title.setScale(540 / title.width);
+    const body = uiText(this, CX, top + 205, text(news.text), 20, PALETTE.ink).setStroke(PALETTE.ink, 0).setWordWrapWidth(520).setAlign('center');
+    const parts = [dim, paper, masthead, title, body];
+    if (news.sub) {
+      parts.push(uiText(this, CX, top + 262, text(news.sub), 18, '#6a2c91').setStroke(PALETTE.ink, 0).setWordWrapWidth(520).setAlign('center'));
+    }
+    const ok = button(this, CX, top + h - 50, 240, 62, t('news.ok'), () => this.closeModal(), 24);
+    ok.setPrimary(true);
+    parts.push(ok.container, ok.zone);
+    for (const part of parts) part.setDepth(100);
+    this.modal = { news: true, sel: 0, buttons: [ok], parts };
   }
 
   // Which screens make sense right now, the most useful first.
@@ -303,6 +355,7 @@ export default class LeagueScene extends Phaser.Scene {
         difficulty: this.league.difficulty,
         hazards: this.league.hazards,
         knockout: m.knockout,
+        classic: isClassicMatch(m.home, m.away),
         record: (userGoals, rivalGoals) => recordUserMatch(this.league, userGoals, rivalGoals),
         back: { scene: 'League', data: { view: 'results', storage: this.storage } },
       },
@@ -351,6 +404,10 @@ export default class LeagueScene extends Phaser.Scene {
   }
 
   modalKey(code) {
+    if (this.modal.news) {
+      if (code === 'Enter' || code === 'Space' || code === 'Escape') this.closeModal();
+      return;
+    }
     if (code === 'ArrowLeft' || code === 'ArrowRight' || code === 'KeyA' || code === 'KeyD') {
       sfx.select();
       this.selectModal(1 - this.modal.sel);

@@ -19,11 +19,14 @@ const GROUP_NAMES = 'ABCDEFGHIJKL';
 // ---------- creation and saving ----------
 
 // The user's team plus the strongest others make up the field.
-export function newCup(userId, { format = 'groups', size = 48, difficulty = 'medium', hazards = false } = {}) {
+// storage: where it's saved (the career's World Cup keeps its own).
+export function newCup(userId, {
+  format = 'groups', size = 48, difficulty = 'medium', hazards = false, storage = null,
+} = {}) {
   const others = NATIONS.filter((n) => n.id !== userId).slice(0, size - 1).map((n) => n.id);
   const teams = [userId, ...others];
   const cup = {
-    userId, format, size, difficulty, hazards, teams,
+    userId, format, size, difficulty, hazards, teams, storage,
     stage: format === 'groups' ? 'groups' : 'knockout',
     groups: [], groupRound: 0, groupResults: [],
     rounds: [], eliminated: false, champion: null,
@@ -33,9 +36,9 @@ export function newCup(userId, { format = 'groups', size = 48, difficulty = 'med
   return cup;
 }
 
-export function loadCup() {
+export function loadCup(storage = null) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storage ?? STORAGE_KEY);
     const cup = raw ? JSON.parse(raw) : null;
     return cup && NATION_BY_ID[cup.userId] ? cup : null;
   } catch {
@@ -45,15 +48,15 @@ export function loadCup() {
 
 export function saveCup(cup) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cup));
+    localStorage.setItem(cup.storage ?? STORAGE_KEY, JSON.stringify(cup));
   } catch {
     // Private mode or storage full: the cup still works until the tab is closed.
   }
 }
 
-export function clearCup() {
+export function clearCup(storage = null) {
   try {
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(storage ?? STORAGE_KEY);
   } catch {
     // Nothing to clear.
   }

@@ -121,6 +121,20 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
 - **Vitrina:** los títulos (temporada, club y cuál) y los récords de la carrera: partidos
   ganados, empatados y perdidos, goles, mejor racha de victorias, racha sin perder y la mayor
   goleada.
+- **Diario del club:** en la liga de la carrera, antes de cada fecha aparece la tapa del
+  diario: el arranque de la temporada, el clásico que se viene o el último resultado
+  (goleada, triunfo, empate o derrota), y abajo cómo va en la tabla (con rumores de despido
+  si la directiva ya está disconforme).
+- **Mundial cada 4 temporadas:** al terminar las temporadas 4, 8, 12... te llaman para
+  dirigir una selección en un Mundial de 48 con grupos. Con 80 de prestigio o más elegís
+  cualquiera de las 48; con 40 o más, entre la mitad menos fuerte; con menos, solo entre las
+  8 más débiles. Ganarlo suma +20 de prestigio y va a la vitrina. Después siguen las ofertas.
+
+## Clásicos
+- Un partido de liga entre rivales clásicos (en cualquier liga, no solo en la carrera)
+  arranca con el cartel **¡CLÁSICO!** y los dos equipos en el medio de la cancha, la tribuna
+  saltando, y la cuenta regresiva espera a que se vaya el cartel. La hinchada está más
+  caliente: el canto de "vamos perdiendo" arranca antes y se repite más seguido.
 - La pantalla de la carrera muestra el club, la temporada, el objetivo, el prestigio, qué se
   juega ahora (o cómo te fue al terminar la temporada), los títulos y las últimas temporadas.
   **ABANDONAR** borra la carrera (pregunta antes).

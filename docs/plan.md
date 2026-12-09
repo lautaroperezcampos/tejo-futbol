@@ -117,7 +117,7 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
 - [x] 41. Etapa 2 — Despido, ofertas y vitrina: dos objetivos fallados seguidos y te echan;
   al final de cada temporada, ofertas de otros clubes según el prestigio; vitrina con los
   títulos de cada temporada y récords (goles, rachas, goleadas).
-- [ ] 42. Etapa 3 — Clásicos especiales (cartel y más hinchada), diario del club entre
+- [x] 42. Etapa 3 — Clásicos especiales (cartel y más hinchada), diario del club entre
   fechas y **Mundial cada 4 temporadas**: según el prestigio te ofrecen dirigir una
   selección en la copa de 48. Mucho prestigio: podés elegir cualquiera de las 48. Prestigio
   medio: la mitad (las menos fuertes). Poco: unas pocas, de las más débiles.
