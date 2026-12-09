@@ -34,6 +34,8 @@ export default class LeagueScene extends Phaser.Scene {
 
   init(data) {
     this.storage = data.storage ?? LEAGUE_KEYS.primera;
+    // The career mode's league (src/career/career.js) is played here too.
+    this.career = this.storage === LEAGUE_KEYS.career;
     this.view = data.view ?? null; // null: the most useful one right now
     this.revealBracket = !!data.reveal; // the ties pop in one by one
   }
@@ -44,7 +46,8 @@ export default class LeagueScene extends Phaser.Scene {
     this.league = loadLeague(this.storage);
     playMenuMusic(this, { champion: !!this.league && userWonLeague(this.league) });
     if (!this.league) {
-      this.scene.start('TeamSelect', { purpose: this.storage === LEAGUE_KEYS.b ? 'leagueB' : 'league' });
+      if (this.career) this.scene.start('Career');
+      else this.scene.start('TeamSelect', { purpose: this.storage === LEAGUE_KEYS.b ? 'leagueB' : 'league' });
       return;
     }
     this.b = isB(this.league);
@@ -62,8 +65,9 @@ export default class LeagueScene extends Phaser.Scene {
 
     this.drawHeader();
     optionsButton(this, GAME_W - 48, 48);
-    // Back: closes the "new tournament?" question if it's open, otherwise goes to the menu.
-    backButton(this, () => (this.modal ? this.closeModal() : goTo(this, 'Menu')));
+    // Back: closes the "new tournament?" question if it's open, otherwise goes to the menu
+    // (or to the career hub).
+    backButton(this, () => (this.modal ? this.closeModal() : goTo(this, this.home())));
     this.drawFooter();
     this.render();
 
@@ -83,11 +87,15 @@ export default class LeagueScene extends Phaser.Scene {
       } else if (event.code === 'Tab') {
         event.preventDefault();
         this.toggleView();
-      } else if (event.code === 'Escape') goTo(this, 'Menu');
-      else if (event.code === 'KeyN') this.openResetModal();
+      } else if (event.code === 'Escape') goTo(this, this.home());
+      else if (event.code === 'KeyN' && !this.career) this.openResetModal();
     };
     this.input.keyboard.on('keydown', onKey);
     padMenu(this, onKey);
+  }
+
+  home() {
+    return this.career ? 'Career' : 'Menu';
   }
 
   // Which screens make sense right now, the most useful first.
@@ -176,14 +184,17 @@ export default class LeagueScene extends Phaser.Scene {
     if (isFinished(l)) {
       this.viewBtn = button(this, CX - 220, btnY, 230, 66, '', () => this.toggleView(), 20);
       footer.push([this.viewBtn, () => this.toggleView()]);
-      this.mainBtn = button(this, CX + 110, btnY, 360, 66, t('league.new'), () => this.mainAction(), 26);
+      this.mainBtn = button(this, CX + 110, btnY, 360, 66, t(this.career ? 'career.continue' : 'league.new'), () => this.mainAction(), 26);
       footer.push([this.mainBtn, () => this.mainAction()]);
     } else if (this.b) {
-      // Long seasons: the user can also let the computer play their match.
-      this.viewBtn = button(this, 105, btnY, 175, 66, '', () => this.toggleView(), 17);
+      // Long seasons: the user can also let the computer play their match. A career's
+      // league isn't abandoned from here (that's the career hub's button).
+      this.viewBtn = button(this, this.career ? 200 : 105, btnY, 175, 66, '', () => this.toggleView(), 17);
       footer.push([this.viewBtn, () => this.toggleView()]);
-      const quit = button(this, 290, btnY, 175, 66, t('common.quit'), () => this.openResetModal(), 17);
-      footer.push([quit, () => this.openResetModal()]);
+      if (!this.career) {
+        const quit = button(this, 290, btnY, 175, 66, t('common.quit'), () => this.openResetModal(), 17);
+        footer.push([quit, () => this.openResetModal()]);
+      }
       if (m) {
         const sim = button(this, 470, btnY, 165, 66, t('league.simMatch'), () => this.simulateMine(), 17);
         footer.push([sim, () => this.simulateMine()]);
@@ -194,10 +205,12 @@ export default class LeagueScene extends Phaser.Scene {
       this.mainBtn = button(this, m ? 680 : 600, btnY, m ? 230 : 330, 66, label, () => this.mainAction(), m ? 20 : 24);
       footer.push([this.mainBtn, () => this.mainAction()]);
     } else {
-      this.viewBtn = button(this, 130, btnY, 200, 66, '', () => this.toggleView(), 19);
+      this.viewBtn = button(this, this.career ? 240 : 130, btnY, 200, 66, '', () => this.toggleView(), 19);
       footer.push([this.viewBtn, () => this.toggleView()]);
-      const quit = button(this, 342, btnY, 200, 66, t('common.quit'), () => this.openResetModal(), 19);
-      footer.push([quit, () => this.openResetModal()]);
+      if (!this.career) {
+        const quit = button(this, 342, btnY, 200, 66, t('common.quit'), () => this.openResetModal(), 19);
+        footer.push([quit, () => this.openResetModal()]);
+      }
       let label = t('cup.simulate');
       if (awaiting) label = t('league.seeBracket');
       else if (m) label = m.knockout ? t('cup.play') : t('league.play', { n: l.round + 1 });
@@ -252,7 +265,11 @@ export default class LeagueScene extends Phaser.Scene {
 
   mainAction() {
     if (isFinished(this.league)) {
-      this.openResetModal();
+      // In a career the season goes on (the hub works out what comes next).
+      if (this.career) {
+        sfx.confirm();
+        goTo(this, 'Career');
+      } else this.openResetModal();
       return;
     }
     if (this.leaving) return;

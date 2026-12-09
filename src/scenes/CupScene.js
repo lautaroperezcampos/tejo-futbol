@@ -48,6 +48,16 @@ export default class CupScene extends Phaser.Scene {
     return ['NationSelect', {}];
   }
 
+  // Whether this cup belongs to the career mode (ClubCupScene says so for the career's).
+  get inCareer() {
+    return false;
+  }
+
+  // Where the back button goes.
+  home() {
+    return this.inCareer ? 'Career' : 'Menu';
+  }
+
   // Data to come back to this screen (the club cups add which cup).
   sceneData(data) {
     return data;
@@ -83,7 +93,8 @@ export default class CupScene extends Phaser.Scene {
     // The champion song plays while the cup you won is on screen.
     playMenuMusic(this, { champion: !!this.cup && this.logic.isFinished(this.cup) && this.cup.champion === this.cup.userId });
     if (!this.cup) {
-      this.scene.start(...this.picker());
+      if (this.inCareer) this.scene.start('Career');
+      else this.scene.start(...this.picker());
       return;
     }
     this.user = this.team(this.cup.userId);
@@ -97,7 +108,7 @@ export default class CupScene extends Phaser.Scene {
     this.drawHeader();
     optionsButton(this, GAME_W - 48, 48);
     // Back: closes the "new tournament?" question if it's open, otherwise goes to the menu.
-    backButton(this, () => (this.modal ? this.closeModal() : goTo(this, 'Menu')));
+    backButton(this, () => (this.modal ? this.closeModal() : goTo(this, this.home())));
     this.drawFooter();
     this.render();
 
@@ -117,8 +128,8 @@ export default class CupScene extends Phaser.Scene {
       } else if (event.code === 'Tab') {
         event.preventDefault();
         this.cycleView();
-      } else if (event.code === 'Escape') goTo(this, 'Menu');
-      else if (event.code === 'KeyN') this.openResetModal();
+      } else if (event.code === 'Escape') goTo(this, this.home());
+      else if (event.code === 'KeyN' && !this.inCareer) this.openResetModal();
     };
     this.input.keyboard.on('keydown', onKey);
     padMenu(this, onKey);
@@ -173,12 +184,18 @@ export default class CupScene extends Phaser.Scene {
     const items = [];
     this.viewBtn = button(this, 130, btnY, 200, 66, '', () => this.cycleView(), 19);
     items.push([this.viewBtn, () => this.cycleView()]);
-    if (this.logic.isFinished(c)) {
+    if (this.logic.isFinished(c) && this.inCareer) {
+      // The career goes on from its hub.
+      const next = button(this, 500, btnY, 420, 66, t('career.continue'), () => this.continueCareer(), 24);
+      items.push([next, () => this.continueCareer()]);
+    } else if (this.logic.isFinished(c)) {
       const again = button(this, 500, btnY, 420, 66, t('cup.new'), () => this.openResetModal(), 24);
       items.push([again, () => this.openResetModal()]);
     } else {
-      const quit = button(this, 342, btnY, 200, 66, t('common.quit'), () => this.openResetModal(), 19);
-      items.push([quit, () => this.openResetModal()]);
+      if (!this.inCareer) {
+        const quit = button(this, 342, btnY, 200, 66, t('common.quit'), () => this.openResetModal(), 19);
+        items.push([quit, () => this.openResetModal()]);
+      }
       const label = t(m ? 'cup.play' : 'cup.simulate');
       const main = button(this, 610, btnY, 320, 66, label, () => this.mainAction(), 26);
       items.push([main, () => this.mainAction()]);
@@ -188,6 +205,12 @@ export default class CupScene extends Phaser.Scene {
     this.focusFooter(this.footer.length - 1, true);
     this.updateViewButton();
     this.hint = uiText(this, CX, GAME_H - 28, t('cup.hint'), 15).setVisible(SHOW_KEY_HINTS);
+  }
+
+  continueCareer() {
+    if (this.leaving) return;
+    sfx.confirm();
+    goTo(this, 'Career');
   }
 
   focusFooter(index, silent = false) {

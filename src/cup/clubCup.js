@@ -31,9 +31,11 @@ const strength = (id) => TEAM_BY_ID[id].strength;
 const country = (id) => TEAM_BY_ID[id].country ?? 'ARG';
 const tie = (a, b) => ({ a, b, ag: null, bg: null, winner: null, pens: false });
 
-// The cup's Argentine clubs. A club from outside the cup (only possible by hand) takes the
-// place of the weakest one that goes straight into the groups.
-function argentineClubs(kind, userId) {
+// The cup's Argentine clubs (the career passes the ones that qualified). A club from outside
+// the cup (only possible by hand) takes the place of the weakest one that goes straight
+// into the groups.
+function argentineClubs(kind, userId, given = null) {
+  if (given) return [...given];
   const list = kind === 'lib' ? ARG_LIB : ARG_SUD;
   if (cupClubs(kind).includes(userId)) return [...list];
   const direct = list.slice(0, 6);
@@ -44,11 +46,15 @@ function argentineClubs(kind, userId) {
 }
 
 // kind: 'lib' | 'sud'. transfers ('sud' only): the clubs that dropped from the 'lib'
-// preliminary round.
-export function newClubCup(kind, userId, { difficulty = 'medium', hazards = false, transfers = SUD_TRANSFERS } = {}) {
-  const argIds = argentineClubs(kind, userId);
+// preliminary round. argentine: the Argentine clubs, in order (the career's qualified ones;
+// in the 'lib' the first 6 go to the groups and the rest to the preliminary round).
+// storage: where it's saved (the career keeps its own cup).
+export function newClubCup(kind, userId, {
+  difficulty = 'medium', hazards = false, transfers = SUD_TRANSFERS, argentine = null, storage = null,
+} = {}) {
+  const argIds = argentineClubs(kind, userId, argentine);
   const cup = {
-    kind, userId, difficulty, hazards, stage: 'groups', prelim: [], prelimLosers: [],
+    kind, storage, userId, difficulty, hazards, stage: 'groups', prelim: [], prelimLosers: [],
     groups: [], groupRound: 0, groupResults: [], rounds: [], champion: null, eliminated: false,
   };
   if (kind === 'lib') {
@@ -73,9 +79,9 @@ export function newClubCup(kind, userId, { difficulty = 'medium', hazards = fals
   return cup;
 }
 
-export function loadClubCup(kind) {
+export function loadClubCup(kind, storage = null) {
   try {
-    const raw = localStorage.getItem(CLUB_CUP_KEYS[kind]);
+    const raw = localStorage.getItem(storage ?? CLUB_CUP_KEYS[kind]);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -84,15 +90,15 @@ export function loadClubCup(kind) {
 
 export function saveClubCup(cup) {
   try {
-    localStorage.setItem(CLUB_CUP_KEYS[cup.kind], JSON.stringify(cup));
+    localStorage.setItem(cup.storage ?? CLUB_CUP_KEYS[cup.kind], JSON.stringify(cup));
   } catch {
     // Private mode or storage full.
   }
 }
 
-export function clearClubCup(kind) {
+export function clearClubCup(kind, storage = null) {
   try {
-    localStorage.removeItem(CLUB_CUP_KEYS[kind]);
+    localStorage.removeItem(storage ?? CLUB_CUP_KEYS[kind]);
   } catch {
     // Nothing to clear.
   }

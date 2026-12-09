@@ -109,7 +109,7 @@
 Sos el DT: elegís un club (Primera, B o uno propio) y jugás temporada tras temporada. Se
 guarda aparte (`tejo-futbol-carrera-v1`) y no toca la liga, la copa ni el editor. La lógica
 de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/career.js`).
-- [ ] 40. Etapa 1 — Temporadas y objetivos: la liga del club, después la Copa Gloria Eterna
+- [x] 40. Etapa 1 — Temporadas y objetivos: la liga del club, después la Copa Gloria Eterna
   o la Gran Conquista si clasificó (ganar la Gran Conquista mete en la Gloria Eterna del año
   siguiente), ascensos y descensos (la otra división se simula). Al empezar cada temporada,
   un objetivo de la directiva según la fuerza del club ("salir campeón", "clasificar a una

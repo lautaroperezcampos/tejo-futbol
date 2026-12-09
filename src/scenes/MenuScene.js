@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { GAME_W, COLORS, PALETTE, FONTS } from '../config.js';
-import { makeTextures, SPRITE_SCALE } from '../art.js';
+import { makeTextures, kitTexture, SPRITE_SCALE } from '../art.js';
 import {
   titleText, uiText, ribbon, goTo, wipeIn, playMenuMusic, optionsButton, openOptions, menuBackground,
   backButton, pressFeedback, SHOW_FOCUS, SHOW_KEY_HINTS,
@@ -11,6 +11,8 @@ import {
 } from '../league/league.js';
 import { loadCup, stageLabel, roundName, isFinished as isCupFinished } from '../cup/cup.js';
 import { loadClubCup, stageLabel as clubStageLabel, isFinished as isClubCupFinished } from '../cup/clubCup.js';
+import { TEAM_BY_ID } from '../league/teams.js';
+import { loadCareer } from '../career/career.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
 import { MOBILE } from '../mobile.js';
@@ -18,15 +20,16 @@ import { MOBILE } from '../mobile.js';
 // Three big buttons; the first two open their own page with cards:
 //   PARTIDO NORMAL -> vs the AI, vs a friend (difficulty and power-ups are chosen after
 //                     picking the teams, on the "antes de jugar" screen)
+//   MODO CARRERA   -> the career hub (CareerScene), or picking the club for a new one
 //   TORNEO         -> LIGA (its own page: Primera or B Nacional) and COPAS (its own page:
 //                     nations, Copa Gloria Eterna and Copa Gran Conquista, the club cups)
 //   EDITOR         -> rename clubs, change their colours, create your own (EditorScene)
 // Each sub-page has a back button in the top-left corner that goes to its parent page.
 const CX = GAME_W / 2;
-const MAIN = { w: 620, h: 160 };
+const MAIN = { w: 620, h: 136 };
 const SUB = { y: 690, w: 288, h: 250 };
 const PAGES = {
-  main: { keys: ['normal', 'tournament', 'editor'] },
+  main: { keys: ['normal', 'career', 'tournament', 'editor'] },
   normal: { title: 'menu.normal', keys: ['bot', 'pvp'], parent: 'main' },
   tournament: { title: 'menu.tournament', keys: ['leagues', 'cups'], parent: 'main' },
   leagues: { title: 'menu.league', keys: ['league', 'leagueB'], parent: 'tournament' },
@@ -37,9 +40,10 @@ const right = { x: CX + 152, y: SUB.y, w: SUB.w, h: SUB.h };
 // Three cards in a row (the COPAS page).
 const third = (i) => ({ x: CX + (i - 1) * 258, y: SUB.y, w: 242, h: SUB.h });
 const CARDS = {
-  normal: { page: 'main', x: CX, y: 545, ...MAIN, color: COLORS.p1 },
-  tournament: { page: 'main', x: CX, y: 725, ...MAIN, color: COLORS.purple },
-  editor: { page: 'main', x: CX, y: 905, ...MAIN, color: COLORS.pink },
+  normal: { page: 'main', x: CX, y: 500, ...MAIN, color: COLORS.p1 },
+  career: { page: 'main', x: CX, y: 652, ...MAIN, color: COLORS.cyan },
+  tournament: { page: 'main', x: CX, y: 804, ...MAIN, color: COLORS.purple },
+  editor: { page: 'main', x: CX, y: 956, ...MAIN, color: COLORS.pink },
   bot: { page: 'normal', ...left, color: COLORS.p1 },
   pvp: { page: 'normal', ...right, color: COLORS.pink },
   leagues: { page: 'tournament', ...left, color: COLORS.purple },
@@ -85,6 +89,7 @@ export default class MenuScene extends Phaser.Scene {
 
     this.cards = {
       normal: this.makeNormalCard(),
+      career: this.makeCareerCard(),
       tournament: this.makeTournamentCard(),
       editor: this.makeEditorCard(),
       bot: this.makeBotCard(),
@@ -171,6 +176,22 @@ export default class MenuScene extends Phaser.Scene {
     const title = this.cardTitle(left + 210, -40, t('menu.normal'), 36, 0);
     const lines = this.cardLines(left + 212, 8, [t('menu.normal.line1'), ...(MOBILE ? [] : [t('menu.normal.line2')])]);
     return this.makeCard('normal', [robot, p1, title, ...lines], title);
+  }
+
+  // Career: shows the club and season of the saved career, if there is one.
+  makeCareerCard() {
+    const left = -MAIN.w / 2;
+    const career = loadCareer();
+    const kit = career ? TEAM_BY_ID[career.userId]?.home : null;
+    const icon = kit
+      ? this.add.image(left + 100, 0, kitTexture(this, kit, '10')).setScale(0.62)
+      : this.add.image(left + 100, 0, 'trophy').setScale(0.32);
+    this.tweens.add({ targets: icon, y: -8, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const title = this.cardTitle(left + 210, -36, t('menu.career'), 34, 0);
+    const lines = career
+      ? this.cardLines(left + 212, 8, [t('menu.career.continue', { season: career.season, team: TEAM_BY_ID[career.userId].short }), t('menu.career.line2')])
+      : this.cardLines(left + 212, 8, [t('menu.career.line1'), t('menu.career.line2')]);
+    return this.makeCard('career', [icon, title, ...lines], title);
   }
 
   makeEditorCard() {
@@ -378,6 +399,7 @@ export default class MenuScene extends Phaser.Scene {
     // The leagues and the cup pick up where you left off, or start by choosing a team.
     // Friendlies start by choosing both teams; difficulty and power-ups come right after.
     if (key === 'editor') goTo(this, 'Editor', {});
+    else if (key === 'career') goTo(this, loadCareer() ? 'Career' : 'TeamSelect', loadCareer() ? {} : { purpose: 'career' });
     else if (key === 'league') goTo(this, loadLeague() ? 'League' : 'TeamSelect', {});
     else if (key === 'leagueB') {
       const storage = LEAGUE_KEYS.b;

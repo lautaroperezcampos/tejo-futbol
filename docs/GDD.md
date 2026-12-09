@@ -11,6 +11,8 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
 - Publicado en Vercel.
 
 ## Modos de juego
+- **Modo carrera:** sos el DT de un club y jugás temporada tras temporada: liga, copas,
+  ascensos, descensos y lo que pide la directiva (ver "Modo carrera").
 - **Liga Argentina:** elegís uno de los 30 equipos y jugás un torneo de dos zonas con playoffs (ver abajo).
 - **B Nacional:** 36 equipos, dos zonas de 18 y dos ascensos (ver "B Nacional").
 - **Copas de clubes:** Copa Gloria Eterna y Copa Gran Conquista, con clubes de toda Sudamérica (ver
@@ -91,8 +93,32 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
   Los dos piden apretar dos veces.
 - Todo se guarda al instante en el navegador (o en el celular) y se ve en todo el juego.
 
+## Modo carrera
+- Desde el menú principal (**MODO CARRERA**). Se elige un club de Primera, de la B o uno
+  propio (un club propio arranca en la B), la dificultad y si hay power-ups.
+- **Cada temporada:** primero la liga de tu división (la Primera o la B Nacional, igual que
+  en sus modos). Si el año anterior clasificaste, después jugás la **Copa Gloria Eterna** o la
+  **Copa Gran Conquista**. En la primera temporada juegan las copas los clubes que vienen por
+  defecto. La otra división se simula entera, así que en las dos se sube y se baja.
+- **Clasificación a las copas** (tabla general de Primera, las dos zonas juntas): los dos
+  finalistas y los siguientes mejores, 7 en total, van a la Gloria Eterna (el 7º arranca en la
+  fase previa); los 6 siguientes, a la Gran Conquista. Ganar la Gran Conquista también da lugar
+  en la Gloria Eterna del año siguiente.
+- **Ascensos y descensos:** suben los dos ascendidos de la B y bajan los 2 últimos de la tabla
+  general de Primera. Si tu club desciende de la B, la carrera termina.
+- **Objetivo de la directiva:** al empezar cada temporada, según qué tan fuerte es tu club en
+  su división. En Primera: los 4 más fuertes, "salir campeón"; del 5º al 12º, "clasificar a
+  una copa"; el resto, "no descender". En la B: los 6 más fuertes, "ascender"; del 7º al 18º,
+  "entrar al reducido"; el resto, "no descender".
+- **Prestigio:** cumplir el objetivo da +10 y no cumplirlo, -5 (nunca baja de 0). Salir
+  campeón de Primera suma +15, ascender +10, ganar la Gran Conquista +15 y la Gloria Eterna +25.
+- La pantalla de la carrera muestra el club, la temporada, el objetivo, el prestigio, qué se
+  juega ahora (o cómo te fue al terminar la temporada), los títulos y las últimas temporadas.
+  **ABANDONAR** borra la carrera (pregunta antes).
+- Se guarda aparte: no toca la liga, las copas ni el editor.
+
 ## Partidas guardadas
-- Liga, B Nacional, copa, editor y opciones se guardan en el navegador (o en el celular). Al
+- Liga, B Nacional, copa, carrera, editor y opciones se guardan en el navegador (o en el celular). Al
   abrir el juego se hace una **copia de seguridad** de todo (se guardan las dos últimas).
 - Las partidas de versiones anteriores siguen andando en las nuevas.
 

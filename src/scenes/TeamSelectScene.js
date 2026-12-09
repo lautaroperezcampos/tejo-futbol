@@ -12,6 +12,7 @@ import { newLeague, saveLeague, LEAGUE_KEYS } from '../league/league.js';
 import { newClubCup, saveClubCup } from '../cup/clubCup.js';
 import { cupClubs, COUNTRIES } from '../cup/clubs.js';
 import SetupPanel from '../setupPanel.js';
+import { newCareer } from '../career/career.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
 
@@ -67,6 +68,7 @@ export default class TeamSelectScene extends Phaser.Scene {
     const b = { label: 'team.group.b', teams: B_TEAMS };
     const mine = CUSTOM_CLUBS.length ? [{ label: 'team.group.custom', teams: CUSTOM_CLUBS }] : [];
     if (this.purpose === 'league') return [primera];
+    if (this.purpose === 'career') return [primera, b, ...mine];
     if (this.purpose === 'leagueB') return [b];
     return [primera, b, ...mine];
   }
@@ -210,7 +212,9 @@ export default class TeamSelectScene extends Phaser.Scene {
   updateTitles() {
     if (this.purpose !== 'friendly') {
       this.titleTxt.setText(t('team.title.league'));
-      const sub = { leagueB: 'team.sub.leagueB', lib: 'team.sub.clubCup', sud: 'team.sub.clubCup' }[this.purpose] ?? 'team.sub.league';
+      const sub = {
+        leagueB: 'team.sub.leagueB', lib: 'team.sub.clubCup', sud: 'team.sub.clubCup', career: 'team.sub.career',
+      }[this.purpose] ?? 'team.sub.league';
       this.subTxt.setText(t(sub, { cup: t(`clubCup.${this.purpose}`) }));
       return;
     }
@@ -305,6 +309,20 @@ export default class TeamSelectScene extends Phaser.Scene {
     unlockAudio();
     sfx.confirm();
     const index = this.index;
+
+    if (this.purpose === 'career') {
+      const team = this.teams[index];
+      this.openSetup({
+        icons: [{ texture: kitTexture(this, team.home, '10'), scale: 0.55 }],
+        subtitle: t('team.careerSetup', { team: team.short }),
+        difficulty: 'medium',
+        onStart: ({ difficulty, hazards }) => {
+          newCareer(team.id, difficulty, hazards);
+          goTo(this, 'Career');
+        },
+      });
+      return;
+    }
 
     if (this.purpose === 'lib' || this.purpose === 'sud') {
       const team = this.teams[index];

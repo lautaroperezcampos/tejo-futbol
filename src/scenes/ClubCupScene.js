@@ -24,6 +24,12 @@ export default class ClubCupScene extends CupScene {
   init(data) {
     super.init(data);
     this.kind = data.kind ?? this.kind ?? 'lib';
+    // The career mode keeps its own cup (src/career/career.js).
+    this.storage = data.storage ?? null;
+  }
+
+  get inCareer() {
+    return !!this.storage;
   }
 
   get logic() {
@@ -31,11 +37,11 @@ export default class ClubCupScene extends CupScene {
   }
 
   loadData() {
-    return loadClubCup(this.kind);
+    return loadClubCup(this.kind, this.storage);
   }
 
   clearData() {
-    clearClubCup(this.kind);
+    clearClubCup(this.kind, this.storage);
   }
 
   picker() {
@@ -43,7 +49,7 @@ export default class ClubCupScene extends CupScene {
   }
 
   sceneData(data) {
-    return { ...data, kind: this.kind };
+    return { ...data, kind: this.kind, storage: this.storage };
   }
 
   title() {

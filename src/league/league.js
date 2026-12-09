@@ -17,7 +17,10 @@ import { BOT_LEVELS, BALL, LEAGUE, LEAGUE_B } from '../config.js';
 export const LEAGUE_KEYS = {
   primera: 'tejo-futbol-liga-v2',
   b: 'tejo-futbol-liga-b-v1',
+  career: 'tejo-futbol-carrera-liga-v1', // the career mode's season (src/career/career.js)
 };
+// Where simulateSeason keeps its league while it plays it (removed right after).
+const SIM_KEY = 'tejo-futbol-carrera-simulada';
 const STORAGE_KEY = LEAGUE_KEYS.primera;
 export const MATCH_SECONDS = 90;
 
@@ -410,7 +413,27 @@ function poisson(lambda) {
   return k;
 }
 
+// A whole season played by the computer (the career mode's other division): every match,
+// playoffs included. Returns the finished league.
+export function simulateSeason(format, teams) {
+  const league = newLeague(teams[0], 'medium', false, { format, teams, storage: SIM_KEY });
+  while (!isFinished(league)) {
+    if (nextUserMatch(league)) simulateUserMatch(league);
+    else simulateToEnd(league);
+  }
+  clearLeague(SIM_KEY);
+  return league;
+}
+
 // ---------- standings ----------
+
+// Both zones in one table (the career's cup places and relegation from the Primera).
+export function combinedStandings(league) {
+  const rows = tableRows(league);
+  const list = [...league.zones.A, ...league.zones.B].map((id) => rows[id]);
+  sortRows(list);
+  return list;
+}
 
 // The table of a zone ('A' or 'B'). Interzonal matches count too.
 export function standings(league, zone) {

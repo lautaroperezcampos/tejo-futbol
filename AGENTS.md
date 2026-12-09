@@ -93,6 +93,18 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   métodos de arriba; `ClubCupScene` los cambia para las copas de clubes.
 - `src/scenes/ClubCupScene.js` — las dos copas de clubes (`data.kind`: `'lib'`, Copa
   Gloria Eterna, o `'sud'`, Copa Gran Conquista), con la pantalla de `CupScene` y camisetas.
+  Con `data.storage` es la copa del modo carrera (`inCareer`: vuelve a `Career` y no se abandona).
+- `src/career/career.js` — modo carrera: temporadas (liga del club en `LEAGUE_KEYS.career`,
+  copa en `CAREER_CUP`), la otra división simulada (`simulateSeason` de `league.js`),
+  ascensos, descensos, clasificación a copas (`combinedStandings`), objetivo de la directiva
+  y prestigio (números en `CAREER` de `src/config.js`). Se guarda en
+  `tejo-futbol-carrera-v1`, aparte de todo lo demás. `syncCareer` avanza la carrera cuando
+  terminan su liga o su copa.
+- `src/scenes/CareerScene.js` — la pantalla de la carrera: club, temporada, objetivo,
+  prestigio, qué se juega ahora o el resumen de la temporada, títulos y botones. La liga y la
+  copa se juegan en `LeagueScene` y `ClubCupScene` con la `storage` de la carrera: ahí el
+  botón de volver va a `Career`, no se puede abandonar y al terminar el botón dice "CONTINUAR
+  LA CARRERA".
 - `src/cup/nations.js` — las 48 selecciones (colores, fuerza, confederación, Mundiales).
 - `src/cup/flags.js` — banderas de las 48 con el estilo del juego (`flagTexture`). La bandera
   en sí es la real: `src/cup/flagImages.js` carga al arrancar los SVG del paquete

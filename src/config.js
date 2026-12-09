@@ -224,6 +224,22 @@ export const LEAGUE_B = {
   classicRound: 18, // the matchday of the classics (1-based)
 };
 
+// Career mode (src/career/career.js): cup places and relegation from the Primera's whole
+// table, what the board asks for and the prestige each result is worth.
+export const CAREER = {
+  libPlaces: 7, // Copa Gloria Eterna: the finalists and the next best (the 7th plays its preliminary round)
+  sudPlaces: 6, // Copa Gran Conquista: the next 6
+  relegatedFromA: 2, // the last 2 of the whole Primera table go down
+  // Board objective by how the club ranks in strength within its division (1 = strongest).
+  objectiveRanks: {
+    A: { champion: 4, cup: 12 }, // top 4: win the league; 5th to 12th: get into a cup; the rest: stay up
+    B: { promotion: 6, playoffs: 18 }, // top 6: go up; 7th to 18th: make the reducido; the rest: stay up
+  },
+  prestige: {
+    objectiveMet: 10, objectiveFailed: -5, league: 15, promotion: 10, lib: 25, sud: 15, start: 0,
+  },
+};
+
 // Club editor (src/scenes/EditorScene.js): the colours and kit designs to choose from,
 // how many clubs of their own a player can create and how strong those are (0..1).
 export const EDITOR = {
