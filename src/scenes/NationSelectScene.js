@@ -46,7 +46,7 @@ export default class NationSelectScene extends Phaser.Scene {
     wipeIn(this);
     playMenuMusic(this);
     menuBackground(this, 0.6);
-    titleText(this, CX, 72, t('nation.title'), 50).setAngle(-3);
+    titleText(this, CX, 72, t('nation.title'), 50);
     optionsButton(this, GAME_W - 48, 48);
     backButton(this, () => { if (!this.setup) goTo(this, 'Menu'); });
 

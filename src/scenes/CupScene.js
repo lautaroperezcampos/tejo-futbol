@@ -153,7 +153,7 @@ export default class CupScene extends Phaser.Scene {
 
   drawHeader() {
     const c = this.cup;
-    ribbon(this, CX, 56, this.title(), 400, 52).setAngle(-2);
+    ribbon(this, CX, 56, this.title(), 400, 52);
     const extras = `${levelLabel(c.difficulty)}${c.hazards ? `  ·  ${t('common.powerups')}` : ''}`;
     const status = c.eliminated && !this.logic.isFinished(c) ? t('cup.out') : this.logic.stageLabel(c);
     uiText(this, CX, 116, `${status}  ·  ${this.user.short}  ·  ${extras}`, 19, PALETTE.yellow);
@@ -427,14 +427,14 @@ export default class CupScene extends Phaser.Scene {
     this.add2(this.icon(CX + 120, 455, champion.id, 0.42).setAngle(8));
 
     if (won) {
-      this.add2(titleText(this, CX, 630, t('common.champion'), 100).setAngle(-5));
-      this.add2(ribbon(this, CX, 725, this.user.short, 380, 56).setAngle(-5));
+      this.add2(titleText(this, CX, 630, t('common.champion'), 100));
+      this.add2(ribbon(this, CX, 725, this.user.short, 380, 56));
       this.add2(uiText(this, CX, 805, this.wonText(), 26, PALETTE.yellow));
       sfx.win();
       this.time.addEvent({ delay: 700, repeat: 4, callback: () => this.confetti() });
     } else {
-      this.add2(titleText(this, CX, 630, t('common.championOf', { team: champion.short }), champion.short.length > 9 ? 52 : 64).setAngle(-4));
-      this.add2(ribbon(this, CX, 725, `${this.user.short}: ${this.userFinish()}`, 520, 56).setAngle(-4));
+      this.add2(titleText(this, CX, 630, t('common.championOf', { team: champion.short }), champion.short.length > 9 ? 52 : 64));
+      this.add2(ribbon(this, CX, 725, `${this.user.short}: ${this.userFinish()}`, 520, 56));
       this.add2(uiText(this, CX, 805, t('common.nextTime'), 24, PALETTE.yellow));
     }
   }

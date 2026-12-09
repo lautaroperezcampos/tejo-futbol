@@ -238,6 +238,11 @@ export const CAREER = {
   prestige: {
     objectiveMet: 10, objectiveFailed: -5, league: 15, promotion: 10, lib: 25, sud: 15, start: 0,
   },
+  firedAfter: 2, // objectives missed in a row before the board sacks the coach
+  // Offers from other clubs at the end of each season: the best club that calls is as
+  // strong as baseStrength + perPrestige x prestige (strength is 0..1). count offers are
+  // picked at random among the pool strongest clubs under that.
+  offers: { count: 3, pool: 8, baseStrength: 0.45, perPrestige: 0.005 },
 };
 
 // Club editor (src/scenes/EditorScene.js): the colours and kit designs to choose from,

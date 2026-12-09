@@ -1005,7 +1005,7 @@ export default class GameScene extends Phaser.Scene {
       card.lineStyle(6, COLORS.ink, 1);
       card.strokeRoundedRect(cx - w / 2, top, w, height, 28);
       card.lineBetween(cx - w / 2, top + 250, cx + w / 2, top + 250);
-      parts.push(card, titleText(this, cx, top - 10, title, 76).setAngle(-4));
+      parts.push(card, titleText(this, cx, top - 10, title, 76));
 
       // Header: kits, names, score, a trophy over the winner and the verdict.
       for (const [key, x] of [['p1', cx - 190], ['p2', cx + 190]]) {
@@ -1246,7 +1246,7 @@ export default class GameScene extends Phaser.Scene {
     card.lineStyle(6, COLORS.ink, 1);
     card.strokeRoundedRect(cx - w / 2, top, w, height, 28);
     card.lineBetween(cx - w / 2, top + 190, cx + w / 2, top + 190);
-    parts.push(card, titleText(this, cx, top - 6, t('game.pause'), 84).setAngle(-4));
+    parts.push(card, titleText(this, cx, top - 6, t('game.pause'), 84));
 
     // Scoreboard: both kits, the names and the score (plus the clock in a league match).
     const hasClock = this.timeLeft !== null;
@@ -1340,7 +1340,7 @@ export default class GameScene extends Phaser.Scene {
     const banner = this.asUI(() => {
       const big = titleText(this, 0, -40, title, 96);
       const band = ribbon(this, 0, 50, subtitle, 380, 56);
-      return this.add.container(CENTER_X, MID_Y, [band, big]).setDepth(10).setAngle(-6).setScale(0.2);
+      return this.add.container(CENTER_X, MID_Y, [band, big]).setDepth(10).setScale(0.2);
     });
     this.banner = banner;
     this.tweens.add({ targets: banner, scale: 1, duration: 380, ease: 'Back.Out' });

@@ -112,6 +112,15 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
   "entrar al reducido"; el resto, "no descender".
 - **Prestigio:** cumplir el objetivo da +10 y no cumplirlo, -5 (nunca baja de 0). Salir
   campeón de Primera suma +15, ascender +10, ganar la Gran Conquista +15 y la Gloria Eterna +25.
+- **Despido:** si fallás el objetivo **dos temporadas seguidas**, la directiva te echa y tenés
+  que elegir otro club entre las ofertas.
+- **Ofertas:** al terminar cada temporada te llaman 3 clubes. Cuanto más prestigio, más
+  fuertes pueden ser (el mejor que llama tiene una fuerza de 0,45 + 0,005 por punto de
+  prestigio). Podés aceptar una o quedarte, salvo que te hayan echado. Al cambiar de club se
+  arranca en su división y con su objetivo.
+- **Vitrina:** los títulos (temporada, club y cuál) y los récords de la carrera: partidos
+  ganados, empatados y perdidos, goles, mejor racha de victorias, racha sin perder y la mayor
+  goleada.
 - La pantalla de la carrera muestra el club, la temporada, el objetivo, el prestigio, qué se
   juega ahora (o cómo te fue al terminar la temporada), los títulos y las últimas temporadas.
   **ABANDONAR** borra la carrera (pregunta antes).

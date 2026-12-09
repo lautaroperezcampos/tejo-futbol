@@ -11,7 +11,10 @@
 //     career is over.
 //   Winning the Gran Conquista also gives a place in next season's Gloria Eterna.
 // Every season the board sets an objective, by how strong the club is in its division;
-// meeting it (and winning things) gives prestige.
+// meeting it (and winning things) gives prestige. Missing it CAREER.firedAfter times in a
+// row gets the coach sacked. At the end of each season other clubs make offers (better
+// ones with more prestige): the coach can take one, or stay (unless sacked). The trophy
+// cabinet keeps the titles and the records (wins, goals, streaks, biggest win).
 // Saved apart from everything else: it never touches the league, the cups or the editor.
 import { TEAMS, TEAM_BY_ID, CUSTOM_CLUBS } from '../league/teams.js';
 import { B_TEAMS } from '../league/teamsB.js';
@@ -37,7 +40,10 @@ export function loadCareer() {
     const career = raw ? JSON.parse(raw) : null;
     if (!career || !TEAM_BY_ID[career.userId]) return null;
     // Careers saved by earlier versions get the fields they lack.
-    return { prestige: CAREER.prestige.start, objective: null, ...career };
+    return {
+      prestige: CAREER.prestige.start, objective: null, failedInRow: 0, fired: false, offers: null,
+      records: emptyRecords(), ...career,
+    };
   } catch {
     return null;
   }
@@ -82,7 +88,8 @@ export function newCareer(userId, difficulty = 'medium', hazards = false) {
     // The first season's cups: the Argentine clubs the cups have by default.
     cups: { lib: [...ARG_LIB], sud: [...ARG_SUD] }, nextCups: null,
     phase: 'league', cupKind: null, history: [], trophies: [], status: 'playing',
-    prestige: CAREER.prestige.start, objective: null,
+    prestige: CAREER.prestige.start, objective: null, failedInRow: 0, fired: false, offers: null,
+    records: emptyRecords(),
   };
   startSeason(career);
   return career;
@@ -185,15 +192,16 @@ function finishLeague(career, league) {
   const up = b.promoted;
 
   const user = career.userId;
+  addRecords(career, leagueMatches(league));
   const entry = {
-    season: career.season, division, objective: career.objective, cup: null, cupResult: null,
+    season: career.season, club: user, division, objective: career.objective, cup: null, cupResult: null,
     champion: false, promoted: false, relegated: false, playoffs: false, nextCup: null,
   };
   if (division === 'A') {
     entry.position = table.indexOf(user) + 1;
     entry.champion = primera.champion === user;
     entry.relegated = down.includes(user);
-    if (entry.champion) career.trophies.push({ season: career.season, kind: 'primera' });
+    if (entry.champion) career.trophies.push({ season: career.season, kind: 'primera', club: user });
   } else {
     const zone = league.zones.A.includes(user) ? 'A' : 'B';
     entry.position = standings(league, zone).findIndex((r) => r.id === user) + 1;
@@ -202,7 +210,7 @@ function finishLeague(career, league) {
     entry.promoted = up.includes(user);
     entry.champion = b.champion === user;
     entry.relegated = b.relegated.includes(user);
-    if (entry.champion) career.trophies.push({ season: career.season, kind: 'b' });
+    if (entry.champion) career.trophies.push({ season: career.season, kind: 'b', club: user });
   }
   if (lib.includes(user)) entry.nextCup = 'lib';
   else if (sud.includes(user)) entry.nextCup = 'sud';
@@ -215,6 +223,7 @@ function finishLeague(career, league) {
   if (entry.promoted) points += p.promotion;
   entry.prestige = points;
   addPrestige(career, points);
+  career.failedInRow = entry.objectiveMet ? 0 : career.failedInRow + 1;
   career.history.push(entry);
 
   career.divisions.A = [...career.divisions.A.filter((id) => !down.includes(id)), ...up];
@@ -230,7 +239,7 @@ function finishLeague(career, league) {
   // This season's cup (the places won last season).
   const kind = career.cups.lib.includes(user) ? 'lib' : career.cups.sud.includes(user) ? 'sud' : null;
   if (kind) startCup(career, kind);
-  else career.phase = 'summary';
+  else endSeason(career);
   saveCareer(career);
 }
 
@@ -249,8 +258,9 @@ function finishCup(career, cup) {
   const user = career.userId;
   const entry = career.history[career.history.length - 1];
   entry.cupResult = cupResult(cup);
+  addRecords(career, cupMatches(cup));
   if (cup.champion === user) {
-    career.trophies.push({ season: career.season, kind: cup.kind });
+    career.trophies.push({ season: career.season, kind: cup.kind, club: user });
     const points = CAREER.prestige[cup.kind];
     entry.prestige += points;
     addPrestige(career, points);
@@ -259,8 +269,107 @@ function finishCup(career, cup) {
       career.nextCups.sud = career.nextCups.sud.filter((id) => id !== user);
     }
   }
-  career.phase = 'summary';
+  endSeason(career);
   saveCareer(career);
+}
+
+// The season is over: the board decides whether the coach stays, and other clubs call.
+function endSeason(career) {
+  career.phase = 'summary';
+  const entry = currentEntry(career);
+  if (career.failedInRow >= CAREER.firedAfter) {
+    entry.fired = true;
+    career.fired = true;
+  }
+  career.offers = makeOffers(career);
+}
+
+// Clubs that want the coach: the better the prestige, the stronger they can be. A sacked
+// coach gets them too (and has to take one).
+export function makeOffers(career) {
+  const { count, pool, baseStrength, perPrestige } = CAREER.offers;
+  const top = baseStrength + perPrestige * career.prestige;
+  const clubs = [...career.divisions.A, ...career.divisions.B]
+    .filter((id) => id !== career.userId && TEAM_BY_ID[id])
+    .sort((x, y) => TEAM_BY_ID[y].strength - TEAM_BY_ID[x].strength);
+  let candidates = clubs.filter((id) => TEAM_BY_ID[id].strength <= top).slice(0, pool);
+  if (candidates.length < count) candidates = clubs.slice(-pool);
+  const picked = [];
+  while (picked.length < count && candidates.length) {
+    picked.push(candidates.splice(Math.floor(Math.random() * candidates.length), 1)[0]);
+  }
+  return picked.sort((x, y) => TEAM_BY_ID[y].strength - TEAM_BY_ID[x].strength);
+}
+
+// ---------- records ----------
+
+function emptyRecords() {
+  return {
+    played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, bestWin: null,
+    winStreak: 0, bestWinStreak: 0, unbeaten: 0, bestUnbeaten: 0,
+  };
+}
+
+// The user's matches of a finished league, in the order they were played: [{ gf, ga, rival }].
+function leagueMatches(league) {
+  const user = league.userId;
+  const list = [];
+  for (const round of league.results) {
+    for (const m of round) {
+      if (m.home === user) list.push({ gf: m.hg, ga: m.ag, rival: m.away });
+      else if (m.away === user) list.push({ gf: m.ag, ga: m.hg, rival: m.home });
+    }
+  }
+  for (const round of league.rounds) list.push(...tieMatches(round, user));
+  return list;
+}
+
+function cupMatches(cup) {
+  const user = cup.userId;
+  const list = tieMatches(cup.prelim ?? [], user);
+  for (const md of cup.groupResults) {
+    for (const m of md) {
+      if (m.home === user) list.push({ gf: m.hg, ga: m.ag, rival: m.away });
+      else if (m.away === user) list.push({ gf: m.ag, ga: m.hg, rival: m.home });
+    }
+  }
+  for (const round of cup.rounds) list.push(...tieMatches(round, user));
+  return list;
+}
+
+// Knockout ties the user played. A draw settled on penalties counts as a draw.
+function tieMatches(ties, user) {
+  return ties.filter((m) => (m.a === user || m.b === user) && m.ag !== null).map((m) => (m.a === user
+    ? { gf: m.ag, ga: m.bg, rival: m.b }
+    : { gf: m.bg, ga: m.ag, rival: m.a }));
+}
+
+function addRecords(career, matches) {
+  const r = career.records;
+  for (const m of matches) {
+    r.played++;
+    r.gf += m.gf;
+    r.ga += m.ga;
+    if (m.gf > m.ga) {
+      r.won++;
+      r.winStreak++;
+      r.unbeaten++;
+      const best = r.bestWin;
+      if (!best || m.gf - m.ga > best.gf - best.ga || (m.gf - m.ga === best.gf - best.ga && m.gf > best.gf)) {
+        r.bestWin = { gf: m.gf, ga: m.ga, rival: m.rival, season: career.season };
+      }
+    } else if (m.gf === m.ga) {
+      r.drawn++;
+      r.winStreak = 0;
+      r.unbeaten++;
+    } else {
+      r.lost++;
+      r.winStreak = 0;
+      r.unbeaten = 0;
+    }
+    r.bestWinStreak = Math.max(r.bestWinStreak, r.winStreak);
+    r.bestUnbeaten = Math.max(r.bestUnbeaten, r.unbeaten);
+  }
 }
 
 // How far the user got in a cup: 'champion', 'final', 'semis', 'quarters', 'r16', 'groups'
@@ -272,8 +381,17 @@ function cupResult(cup) {
   return cup.groups.some((g) => g.teams.includes(cup.userId)) ? 'groups' : 'prelim';
 }
 
-export function nextSeason(career) {
+// Next season, staying at the club or taking one of the offers (newClub). A sacked coach
+// has to take one.
+export function nextSeason(career, newClub = null) {
   if (career.status !== 'playing' || career.phase !== 'summary') return;
+  if (career.fired && !newClub) return;
+  if (newClub && newClub !== career.userId) {
+    career.userId = newClub;
+    career.failedInRow = 0;
+  }
+  career.fired = false;
+  career.offers = null;
   career.season++;
   career.cups = career.nextCups ?? career.cups;
   career.nextCups = null;

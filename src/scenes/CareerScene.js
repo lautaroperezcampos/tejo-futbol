@@ -5,7 +5,7 @@ import {
 import { makeTextures, kitTexture } from '../art.js';
 import {
   titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, menuBackground, backButton,
-  sportsCard, SHOW_FOCUS,
+  sportsCard, starsOf, SHOW_FOCUS,
 } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { TEAM_BY_ID } from '../league/teams.js';
@@ -19,14 +19,17 @@ import { t } from '../i18n.js';
 
 const CX = GAME_W / 2;
 const CARD = { x: 50, y: 168, w: GAME_W - 100, h: 300 };
-const OBJECTIVE_Y = 520;
-const BODY_Y = 640; // the "now" line, or the season summary
-const HISTORY_Y = 880;
+const OBJECTIVE_Y = 512;
+const BODY_Y = 612; // the "now" line, or the season summary
+const SUMMARY_GAP = 34; // between the summary lines
+const HISTORY_Y = 856;
 const BUTTONS_Y = 1040;
 const HISTORY_ROWS = 3;
 
 // Career hub: the club, the season, the board's objective and the prestige; what comes
 // next (the league, the cup) or how the season went; the trophies and the last seasons.
+// At the end of a season the main button opens the offers from other clubs (a sacked coach
+// must take one), and VITRINA shows the titles and the career's records.
 // The league and the cup are played on their usual screens (with data.storage set to the
 // career's); coming back here moves the career on (syncCareer).
 export default class CareerScene extends Phaser.Scene {
@@ -51,7 +54,7 @@ export default class CareerScene extends Phaser.Scene {
     this.modal = null;
 
     menuBackground(this, 0.62);
-    titleText(this, CX, 64, t('career.title'), 50).setAngle(-3);
+    titleText(this, CX, 64, t('career.title'), 50);
     backButton(this, () => (this.modal ? this.closeModal() : goTo(this, 'Menu')));
     optionsButton(this, GAME_W - 48, 48);
     ribbon(this, CX, 132, t('career.season', { n: c.season }), 300, 46);
@@ -152,14 +155,15 @@ export default class CareerScene extends Phaser.Scene {
     if (entry.cup) {
       lines.push([t('career.cupResult', { cup: t(`clubCup.${entry.cup}`), result: t(`career.cupRes.${entry.cupResult}`) }), PALETTE.cyan, 20]);
     }
+    if (entry.fired) lines.push([t('career.fired'), '#ff8a8a', 20]);
     if (c.status === 'over') lines.push([t('career.over'), '#ff8a8a', 20]);
-    else if (c.nextCups) {
+    else if (c.nextCups && !entry.fired) {
       const kind = c.nextCups.lib.includes(c.userId) ? 'lib' : c.nextCups.sud.includes(c.userId) ? 'sud' : null;
       lines.push([kind ? t('career.nextCup', { cup: t(`clubCup.${kind}`) }) : t('career.noCup'), PALETTE.yellow, 19]);
     }
     titleText(this, CX, BODY_Y - 14, t('career.summary', { n: entry.season }), 24);
     lines.forEach(([text, color, size], i) => {
-      const line = uiText(this, CX, BODY_Y + 34 + i * 40, text, size, color);
+      const line = uiText(this, CX, BODY_Y + 34 + i * SUMMARY_GAP, text, size, color);
       if (line.width > GAME_W - 80) line.setScale((GAME_W - 80) / line.width);
     });
   }
@@ -175,9 +179,10 @@ export default class CareerScene extends Phaser.Scene {
       return;
     }
     rows.forEach((e, i) => {
-      uiText(this, CX, HISTORY_Y + 12 + i * 32, t('career.histRow', {
-        season: e.season, division: t(`career.division.${e.division}`), result: this.shortResult(e),
+      const row = uiText(this, CX, HISTORY_Y + 12 + i * 32, t('career.histRow', {
+        season: e.season, club: TEAM_BY_ID[e.club ?? c.userId]?.short ?? '', division: t(`career.division.${e.division}`), result: this.shortResult(e),
       }), 17);
+      if (row.width > GAME_W - 60) row.setScale((GAME_W - 60) / row.width);
     });
   }
 
@@ -195,16 +200,21 @@ export default class CareerScene extends Phaser.Scene {
     const c = this.career;
     let label;
     if (c.status === 'over') label = t('career.new');
-    else if (c.phase === 'summary') label = t('career.next');
+    else if (c.phase === 'summary') label = t(c.fired ? 'career.pickClub' : 'career.next');
     else if (c.phase === 'cup') label = t('career.play.cup');
     else label = t('career.play.league');
-    const quit = button(this, CX - 215, BUTTONS_Y, 270, 70, t('common.quit'), () => this.openQuit(), 22);
-    const main = button(this, CX + 135, BUTTONS_Y, 400, 82, label, () => this.mainAction(), 28);
+    const quit = button(this, 125, BUTTONS_Y, 190, 70, t('common.quit'), () => this.openQuit(), 20);
+    const cabinet = button(this, 330, BUTTONS_Y, 200, 70, t('career.cabinet'), () => this.openCabinet(), 20);
+    const main = button(this, 600, BUTTONS_Y, 350, 82, label, () => this.mainAction(), label.length > 16 ? 22 : 26);
     main.setPrimary(true);
     this.tweens.add({ targets: main.container, scale: 1.04, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    this.buttons = [{ btn: quit, action: () => this.openQuit() }, { btn: main, action: () => this.mainAction() }];
+    this.buttons = [
+      { btn: quit, action: () => this.openQuit() },
+      { btn: cabinet, action: () => this.openCabinet() },
+      { btn: main, action: () => this.mainAction() },
+    ];
     if (SHOW_FOCUS) this.buttons.forEach((b, i) => b.btn.zone.on('pointerover', () => this.focusButton(i)));
-    this.focusButton(1, true);
+    this.focusButton(2, true);
   }
 
   focusButton(index, silent = false) {
@@ -223,13 +233,125 @@ export default class CareerScene extends Phaser.Scene {
       clearCareer();
       goTo(this, 'TeamSelect', { purpose: 'career' });
     } else if (c.phase === 'summary') {
-      nextSeason(c);
-      goTo(this, 'Career');
+      if (c.offers?.length) this.openOffers();
+      else {
+        nextSeason(c);
+        goTo(this, 'Career');
+      }
     } else if (c.phase === 'cup') {
       goTo(this, 'ClubCup', { kind: c.cupKind, storage: CAREER_CUP });
     } else {
       goTo(this, 'League', { storage: CAREER_LEAGUE });
     }
+  }
+
+  // ---------- panels ----------
+
+  // A dark layer and a card over the screen; the back button (and Esc) closes it.
+  openPanel(height, title, sub = '') {
+    const top = GAME_H / 2 - height / 2;
+    const w = 660;
+    const dim = this.add.rectangle(0, -GAME_H, GAME_W, GAME_H * 3, COLORS.ink, 0.8).setOrigin(0).setInteractive();
+    const card = this.add.graphics();
+    card.fillStyle(COLORS.ink, 1);
+    card.fillRoundedRect(CX - w / 2 - 6, top + 8, w + 12, height, 28);
+    card.fillStyle(COLORS.purpleDark, 1);
+    card.fillRoundedRect(CX - w / 2, top, w, height, 26);
+    card.lineStyle(5, COLORS.ink, 1);
+    card.strokeRoundedRect(CX - w / 2, top, w, height, 26);
+    const parts = [dim, card, titleText(this, CX, top + 56, title, 40)];
+    if (sub) parts.push(uiText(this, CX, top + 104, sub, 18, PALETTE.yellow));
+    parts.push(backButton(this, () => this.closeModal()));
+    this.modal = { sel: 0, buttons: [], parts, top };
+    return this.modal;
+  }
+
+  addToModal(...parts) {
+    this.modal.parts.push(...parts);
+    for (const part of parts) part.setDepth(100);
+  }
+
+  // The clubs that want the coach, and (unless sacked) staying where they are.
+  openOffers() {
+    if (this.modal) return;
+    sfx.select();
+    const c = this.career;
+    const offers = c.offers ?? [];
+    const rows = offers.length + (c.fired ? 0 : 1);
+    const modal = this.openPanel(170 + rows * 112, t(c.fired ? 'career.offers.firedTitle' : 'career.offers.title'), t(c.fired ? 'career.offers.firedSub' : 'career.offers.sub'));
+    modal.parts.forEach((p) => p.setDepth(100));
+    offers.forEach((id, i) => {
+      const club = TEAM_BY_ID[id];
+      const y = modal.top + 180 + i * 112;
+      const btn = button(this, CX + 40, y, 480, 92, '', () => this.takeOffer(id), 24);
+      btn.container.list[1].setText(`${club.short}   ${starsOf(club.strength)}`).setX(-30);
+      const division = c.divisions.A.includes(id) ? 'A' : 'B';
+      const sub = uiText(this, -30, 30, t(`career.division.${division}`), 15, PALETTE.yellow);
+      btn.container.add(sub);
+      const kit = this.add.image(CX - 250, y, kitTexture(this, club.home, '')).setScale(0.5);
+      this.addToModal(btn.container, btn.zone, kit);
+      modal.buttons.push(btn);
+    });
+    if (!c.fired) {
+      const y = modal.top + 180 + offers.length * 112;
+      const stay = button(this, CX, y, 520, 80, t('career.offers.stay', { team: this.club.short }), () => this.takeOffer(null), 24);
+      stay.setPrimary(true);
+      this.addToModal(stay.container, stay.zone);
+      modal.buttons.push(stay);
+    }
+    modal.actions = [...offers.map((id) => () => this.takeOffer(id)), ...(c.fired ? [] : [() => this.takeOffer(null)])];
+    modal.sel = modal.buttons.length - 1;
+    this.selectModal(modal.sel);
+  }
+
+  takeOffer(id) {
+    if (this.leaving) return;
+    sfx.confirm();
+    nextSeason(this.career, id);
+    goTo(this, 'Career');
+  }
+
+  // Titles (season, club, which one) and the career's records.
+  openCabinet() {
+    if (this.modal) return;
+    sfx.select();
+    const c = this.career;
+    const r = c.records;
+    const trophies = [...c.trophies].reverse();
+    const shown = trophies.slice(0, 6);
+    const lines = shown.length
+      ? shown.map((tr) => t('career.cabinet.trophy', {
+        season: tr.season, club: TEAM_BY_ID[tr.club ?? c.userId]?.short ?? '', title: t(`career.trophy.${tr.kind}`),
+      }))
+      : [t('career.cabinet.none')];
+    if (trophies.length > shown.length) lines.push(t('career.cabinet.more', { n: trophies.length - shown.length }));
+    const records = [
+      t('career.rec.matches', { n: r.played, w: r.won, d: r.drawn, l: r.lost }),
+      t('career.rec.goals', { gf: r.gf, ga: r.ga }),
+      t('career.rec.streaks', { w: r.bestWinStreak, u: r.bestUnbeaten }),
+      r.bestWin
+        ? t('career.rec.bestWin', { gf: r.bestWin.gf, ga: r.bestWin.ga, team: TEAM_BY_ID[r.bestWin.rival]?.short ?? '', season: r.bestWin.season })
+        : t('career.rec.noWin'),
+    ];
+    const height = 250 + lines.length * 36 + records.length * 36;
+    const modal = this.openPanel(height, t('career.cabinet.title'), t('career.trophies', { n: c.trophies.length }));
+    modal.parts.forEach((p) => p.setDepth(100));
+    let y = modal.top + 150;
+    lines.forEach((line) => {
+      const txt = uiText(this, CX, y, line, 19);
+      if (txt.width > 600) txt.setScale(600 / txt.width);
+      this.addToModal(txt);
+      y += 36;
+    });
+    y += 20;
+    this.addToModal(uiText(this, CX, y, t('career.cabinet.records'), 17, '#bfb3ff'));
+    y += 40;
+    records.forEach((line) => {
+      const txt = uiText(this, CX, y, line, 18, PALETTE.cyan);
+      if (txt.width > 600) txt.setScale(600 / txt.width);
+      this.addToModal(txt);
+      y += 36;
+    });
   }
 
   // Abandoning throws the career away, so it asks first ("NO" selected by default).
@@ -248,7 +370,7 @@ export default class CareerScene extends Phaser.Scene {
     const text = uiText(this, CX, 555, t('career.quitDetail', { team: this.club.short, season: this.career.season }), 19).setLineSpacing(6);
     const no = button(this, CX - 150, 655, 260, 64, t('common.noKeep'), () => this.closeModal(), 22);
     const yes = button(this, CX + 150, 655, 260, 64, t('common.yesQuit'), () => this.confirmQuit(), 22);
-    this.modal = { sel: 0, buttons: [no, yes], parts: [dim, panel, heading, text, no.container, no.zone, yes.container, yes.zone] };
+    this.modal = { sel: 0, quit: true, buttons: [no, yes], parts: [dim, panel, heading, text, no.container, no.zone, yes.container, yes.zone] };
     for (const part of this.modal.parts) part.setDepth(100);
     this.selectModal(0);
   }
@@ -259,11 +381,16 @@ export default class CareerScene extends Phaser.Scene {
   }
 
   modalKey(code) {
-    if (code === 'ArrowLeft' || code === 'ArrowRight' || code === 'KeyA' || code === 'KeyD') {
+    const m = this.modal;
+    const n = m.buttons.length;
+    const prev = ['ArrowLeft', 'ArrowUp', 'KeyA', 'KeyW'].includes(code);
+    const next = ['ArrowRight', 'ArrowDown', 'KeyD', 'KeyS'].includes(code);
+    if ((prev || next) && n > 1) {
       sfx.select();
-      this.selectModal(1 - this.modal.sel);
+      this.selectModal((m.sel + (next ? 1 : n - 1)) % n);
     } else if (code === 'Enter' || code === 'Space') {
-      if (this.modal.sel === 1) this.confirmQuit();
+      if (m.actions) m.actions[m.sel]?.();
+      else if (m.quit && m.sel === 1) this.confirmQuit();
       else this.closeModal();
     } else if (code === 'Escape') this.closeModal();
   }

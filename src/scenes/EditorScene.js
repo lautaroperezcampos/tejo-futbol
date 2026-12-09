@@ -85,7 +85,7 @@ export default class EditorScene extends Phaser.Scene {
     wipeIn(this);
     playMenuMusic(this);
     menuBackground(this, 0.65);
-    titleText(this, CX, 70, t('editor.title'), 50).setAngle(-3);
+    titleText(this, CX, 70, t('editor.title'), 50);
     backButton(this, () => this.leave());
     optionsButton(this, GAME_W - 48, 48);
 

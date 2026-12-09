@@ -114,7 +114,7 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
   siguiente), ascensos y descensos (la otra división se simula). Al empezar cada temporada,
   un objetivo de la directiva según la fuerza del club ("salir campeón", "clasificar a una
   copa", "no descender"): cumplirlo da **prestigio**.
-- [ ] 41. Etapa 2 — Despido, ofertas y vitrina: dos objetivos fallados seguidos y te echan;
+- [x] 41. Etapa 2 — Despido, ofertas y vitrina: dos objetivos fallados seguidos y te echan;
   al final de cada temporada, ofertas de otros clubes según el prestigio; vitrina con los
   títulos de cada temporada y récords (goles, rachas, goleadas).
 - [ ] 42. Etapa 3 — Clásicos especiales (cartel y más hinchada), diario del club entre

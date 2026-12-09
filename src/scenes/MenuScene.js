@@ -75,16 +75,16 @@ export default class MenuScene extends Phaser.Scene {
 
     menuBackground(this);
 
-    // Logo: burst + ball behind the tilted title, ribbon underneath.
-    const burst = this.add.image(CX + 230, 160, 'burst').setScale(1.2);
+    // Logo: burst + ball beside the title, ribbon underneath.
+    const burst = this.add.image(CX + 262, 150, 'burst').setScale(1.2);
     this.tweens.add({ targets: burst, angle: 360, duration: 12000, repeat: -1 });
-    const ball = this.add.image(CX + 230, 160, 'ball').setScale(SPRITE_SCALE * 3);
+    const ball = this.add.image(CX + 262, 150, 'ball').setScale(SPRITE_SCALE * 3);
     this.tweens.add({ targets: ball, angle: -360, duration: 4000, repeat: -1 });
     const logo = this.add.container(CX, 205, [
       titleText(this, 0, -60, 'TEJO', 104),
       titleText(this, 0, 50, 'FÚTBOL', 104),
       ribbon(this, 0, 146, t('menu.subtitle'), 360, 48),
-    ]).setAngle(-7);
+    ]);
     this.tweens.add({ targets: logo, scale: 1.03, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
     this.cards = {

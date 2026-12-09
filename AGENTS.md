@@ -97,7 +97,9 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
 - `src/career/career.js` — modo carrera: temporadas (liga del club en `LEAGUE_KEYS.career`,
   copa en `CAREER_CUP`), la otra división simulada (`simulateSeason` de `league.js`),
   ascensos, descensos, clasificación a copas (`combinedStandings`), objetivo de la directiva
-  y prestigio (números en `CAREER` de `src/config.js`). Se guarda en
+  y prestigio, despido (`firedAfter` objetivos fallados seguidos), ofertas de otros clubes
+  (`makeOffers`, según el prestigio) y récords (`records`, armados con los partidos de la
+  liga y la copa al terminar cada una). Números en `CAREER` de `src/config.js`. Se guarda en
   `tejo-futbol-carrera-v1`, aparte de todo lo demás. `syncCareer` avanza la carrera cuando
   terminan su liga o su copa.
 - `src/scenes/CareerScene.js` — la pantalla de la carrera: club, temporada, objetivo,

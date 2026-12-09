@@ -52,7 +52,7 @@ export default class SoundScene extends Phaser.Scene {
     g.strokeRoundedRect(x, y, w, h, 28);
     // Clicks on the card land here instead of on the dim layer, which closes it.
     this.add.zone(CX, y + h / 2, w, h).setInteractive();
-    titleText(this, CX, y + 70, t('options.sound'), 60).setAngle(-3);
+    titleText(this, CX, y + 70, t('options.sound'), 60);
     backButton(this, () => this.close());
 
     this.rows = SLIDERS.map((ch, i) => this.makeSlider(ch, ROW.first + i * ROW.gap, i));

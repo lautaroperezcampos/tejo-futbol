@@ -38,7 +38,7 @@ export default class CupDrawScene extends Phaser.Scene {
     playMenuMusic(this);
     menuBackground(this, 0.62);
     const groups = this.cup.format === 'groups';
-    titleText(this, CX, 66, t(groups ? 'draw.titleGroups' : 'draw.titleBracket'), 46).setAngle(-3);
+    titleText(this, CX, 66, t(groups ? 'draw.titleGroups' : 'draw.titleBracket'), 46);
     this.status = uiText(this, CX, 132, '', 17, PALETTE.yellow);
     optionsButton(this, GAME_W - 48, 48);
     backButton(this, () => this.back());

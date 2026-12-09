@@ -59,7 +59,7 @@ export default class OptionsScene extends Phaser.Scene {
     g.strokeRoundedRect(x, y, w, h, 28);
     // Clicks on the card land here instead of on the dim layer, which closes it.
     this.add.zone(CX, y + h / 2, w, h).setInteractive();
-    titleText(this, CX, y + 66, t('options.title'), 58).setAngle(-3);
+    titleText(this, CX, y + 66, t('options.title'), 58);
     // Back (top left): closes the controls or credits panel if one is open, or the options.
     backButton(this, () => (this.controls ? this.controls.close() : this.close())).setDepth(950);
 

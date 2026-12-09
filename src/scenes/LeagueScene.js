@@ -119,7 +119,7 @@ export default class LeagueScene extends Phaser.Scene {
 
   drawHeader() {
     const round = Math.min(this.league.round + 1, totalRounds(this.league));
-    ribbon(this, CX, 58, t(this.b ? 'leagueB.title' : 'league.title'), 380, 54).setAngle(-2);
+    ribbon(this, CX, 58, t(this.b ? 'leagueB.title' : 'league.title'), 380, 54);
     const level = levelLabel(this.league.difficulty ?? 'medium')
       + (this.league.hazards ? `  ·  ${t('common.powerups')}` : '');
     let subtitle;
@@ -510,16 +510,16 @@ export default class LeagueScene extends Phaser.Scene {
     if (won) {
       const mine = standings(l, userZone(l)).find((r) => r.id === l.userId);
       const title = !this.b ? t('common.champion') : t(l.champion === l.userId ? 'leagueB.champion' : 'leagueB.promoted');
-      const heading = titleText(this, CX, 640, title, this.b ? 72 : 100).setAngle(-5);
+      const heading = titleText(this, CX, 640, title, this.b ? 72 : 100);
       if (heading.width > GAME_W - 60) heading.setScale((GAME_W - 60) / heading.width);
       add(heading);
-      add(ribbon(this, CX, 735, this.user.short, 380, 56).setAngle(-5));
+      add(ribbon(this, CX, 735, this.user.short, 380, 56));
       add(uiText(this, CX, 820, t('league.wonStats', { pts: mine.pts, wins: mine.pg, gd: `${mine.dg > 0 ? '+' : ''}${mine.dg}` }), 24, PALETTE.yellow));
       sfx.win();
       this.time.addEvent({ delay: 700, repeat: 4, callback: () => this.confetti() });
     } else {
-      add(titleText(this, CX, 640, t('common.championOf', { team: champion.short }), champion.short.length > 9 ? 52 : 64).setAngle(-4));
-      add(ribbon(this, CX, 735, this.userFinish(), 560, 56).setAngle(-4));
+      add(titleText(this, CX, 640, t('common.championOf', { team: champion.short }), champion.short.length > 9 ? 52 : 64));
+      add(ribbon(this, CX, 735, this.userFinish(), 560, 56));
       add(uiText(this, CX, 820, t('common.nextTime'), 24, PALETTE.yellow));
     }
   }

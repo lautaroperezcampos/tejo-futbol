@@ -83,7 +83,7 @@ export default class TeamSelectScene extends Phaser.Scene {
     playMenuMusic(this);
     menuBackground(this, 0.6);
 
-    this.titleTxt = titleText(this, CX, 72, '', 50).setAngle(-3);
+    this.titleTxt = titleText(this, CX, 72, '', 50);
     this.subTxt = uiText(this, CX, 132, '', 19, PALETTE.yellow);
     optionsButton(this, GAME_W - 48, 48);
     backButton(this, () => { if (!this.setup) this.back(); });
