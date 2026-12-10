@@ -2,7 +2,7 @@
 // Phaser textures. No image files needed.
 import {
   GAME_W, GAME_H, FIELD, CORNER_R, MID_Y, CENTER_X, GOAL_W, GOAL_DEPTH,
-  MOUTH_L, MOUTH_R, POST_R, PLAYER_R, BALL_R, PALETTE as C, FONTS,
+  MOUTH_L, MOUTH_R, POST_R, PLAYER_R, KIT_MENU_R, BALL_R, PALETTE as C, FONTS,
 } from './config.js';
 
 // Sprites are drawn at 2x and shown at half scale so they stay sharp.
@@ -19,9 +19,9 @@ export function makeTextures(scene) {
   canvasTexture(tex, 'field', GAME_W, GAME_H, drawStadium);
   canvasTexture(tex, 'menuBg', GAME_W, GAME_H, drawMenuBg);
 
-  const pSize = (PLAYER_R + 5) * 2 * S;
-  canvasTexture(tex, 'p1', pSize, pSize, (ctx) => drawPlayer(ctx, pSize, { pattern: 'solid', colors: [C.p1] }, '10'));
-  canvasTexture(tex, 'p2', pSize, pSize, (ctx) => drawPlayer(ctx, pSize, { pattern: 'solid', colors: [C.p2] }, '9'));
+  const pSize = (KIT_MENU_R + 5) * 2 * S;
+  canvasTexture(tex, 'p1', pSize, pSize, (ctx) => drawPlayer(ctx, pSize, { pattern: 'solid', colors: [C.p1] }, '10', KIT_MENU_R));
+  canvasTexture(tex, 'p2', pSize, pSize, (ctx) => drawPlayer(ctx, pSize, { pattern: 'solid', colors: [C.p2] }, '9', KIT_MENU_R));
   canvasTexture(tex, 'trophy', 240, 300, drawTrophy);
   canvasTexture(tex, 'robot', 160, 160, drawRobot);
   canvasTexture(tex, 'coach', 160, 180, drawCoach);
@@ -45,11 +45,12 @@ export function makeTextures(scene) {
 }
 
 // Player texture for a team kit, built the first time it's needed. Returns its key.
-export function kitTexture(scene, kit, number) {
-  const key = `kit-${kit.pattern}-${kit.colors.join('-')}-${number}`;
+// radius: KIT_MENU_R for menus and the scoreboard; the match players use PLAYER_R.
+export function kitTexture(scene, kit, number, radius = KIT_MENU_R) {
+  const key = `kit-${kit.pattern}-${kit.colors.join('-')}-${number}${radius === KIT_MENU_R ? '' : `-r${radius}`}`;
   if (!scene.textures.exists(key)) {
-    const size = (PLAYER_R + 5) * 2 * S;
-    canvasTexture(scene.textures, key, size, size, (ctx) => drawPlayer(ctx, size, kit, number));
+    const size = (radius + 5) * 2 * S;
+    canvasTexture(scene.textures, key, size, size, (ctx) => drawPlayer(ctx, size, kit, number, radius));
   }
   return key;
 }
@@ -367,9 +368,9 @@ function drawMenuBg(ctx, w, h) {
 
 // ---------- sprites ----------
 
-function drawPlayer(ctx, size, kit, number) {
+function drawPlayer(ctx, size, kit, number, radius = PLAYER_R) {
   const c = size / 2;
-  const r = PLAYER_R * S - 2 * S;
+  const r = radius * S - 2 * S;
 
   ctx.save();
   circle(ctx, c, c, r);

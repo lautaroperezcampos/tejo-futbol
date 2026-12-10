@@ -19,7 +19,10 @@ export const MOUTH_L = CENTER_X - GOAL_W / 2;
 export const MOUTH_R = CENTER_X + GOAL_W / 2;
 export const POST_R = 7;
 
-export const PLAYER_R = 28;
+export const PLAYER_R = 32; // was 28: bigger players leave more room for the kit designs
+// Kits shown in menus, tables and the scoreboard are drawn at this radius (what every
+// screen was laid out for), so making the players bigger only changes the pitch.
+export const KIT_MENU_R = 28;
 export const PLAYER_SPEED = 380; // px/s
 export const KICKOFF_OFFSET = 150; // distance from the goal line where players restart
 

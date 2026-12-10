@@ -131,8 +131,8 @@ export default class GameScene extends Phaser.Scene {
     this.p2Kit = p2Kit;
     this.p1Name = p1Name;
     this.p2Name = p2Name;
-    this.p1 = this.makePlayer(kitTexture(this, p1Kit, ''), this.p1Side, p1Kit);
-    this.p2 = this.makePlayer(kitTexture(this, p2Kit, ''), this.p1Side === 'top' ? 'bottom' : 'top', p2Kit);
+    this.p1 = this.makePlayer(kitTexture(this, p1Kit, '', PLAYER_R), this.p1Side, p1Kit);
+    this.p2 = this.makePlayer(kitTexture(this, p2Kit, '', PLAYER_R), this.p1Side === 'top' ? 'bottom' : 'top', p2Kit);
     this.eyesGfx = this.add.graphics().setDepth(4.5);
 
     // The ball image sits in a container: the container stretches along the velocity,

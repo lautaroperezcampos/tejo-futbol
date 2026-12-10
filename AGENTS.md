@@ -172,6 +172,9 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   aparición, choque con la pelota (se los lleva `ball.lastTouch`, el último que la tocó),
   tiro al rival (el hongo vuelve al dueño) y efectos. El tamaño de cada jugador vive en
   `p.size` / `p.r` (radio actual): usar `p.r` y no `PLAYER_R` en choques del jugador.
+  `kitTexture(scene, kit, número, radio)` dibuja la camiseta: en la cancha con `PLAYER_R`; en
+  menús, tablas y marcador con `KIT_MENU_R` (el tamaño para el que están armadas esas
+  pantallas), así agrandar a los jugadores no desarma ningún menú.
 - `src/gamepads.js` — joystick (Gamepad API); `padMenu()` lo conecta a los menús.
 - `src/mobile.js` — versión celular: `MOBILE` (pantalla táctil, o `?celular` / `?pc` en el
   link), lado de los controles (`touchInverted`), `vibrate()` y ajustes de la página.
