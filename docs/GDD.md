@@ -173,7 +173,7 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
 - El bot guarda el dash para cuando le conviene (ver "Bot").
 
 ## Copas de clubes
-- En Torneo → COPAS, al lado de la copa de selecciones. Nombres propios (no los reales):
+- En Campeonato → COPAS, al lado de la copa de selecciones. Nombres propios (no los reales):
   **Copa Gloria Eterna** (la grande) y **Copa Gran Conquista** (la otra).
 - Se juega solo con los clubes de esa copa, de cualquier país: el selector tiene una
   pestaña por país (ARG, BRA, BOL...). Si tu club arranca en la fase previa, la jugás.

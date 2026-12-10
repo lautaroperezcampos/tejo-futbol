@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { GAME_W, COLORS, PALETTE, FONTS } from '../config.js';
-import { makeTextures, kitTexture, SPRITE_SCALE } from '../art.js';
+import { makeTextures, SPRITE_SCALE } from '../art.js';
 import {
   titleText, uiText, ribbon, goTo, wipeIn, playMenuMusic, optionsButton, openOptions, menuBackground,
   backButton, pressFeedback, SHOW_FOCUS, SHOW_KEY_HINTS,
@@ -17,19 +17,23 @@ import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
 import { MOBILE } from '../mobile.js';
 
-// Three big buttons; the first two open their own page with cards:
+// The cover: the big logo and JUGAR, which opens the four modes, one under the other
+// filling the screen:
 //   PARTIDO NORMAL -> vs the AI, vs a friend (difficulty and power-ups are chosen after
 //                     picking the teams, on the "antes de jugar" screen)
-//   MODO CARRERA   -> the career hub (CareerScene), or picking the club for a new one
-//   TORNEO         -> LIGA (its own page: Primera or B Nacional) and COPAS (its own page:
+//   CAMPEONATO     -> LIGA (its own page: Primera or B Nacional) and COPAS (its own page:
 //                     nations, Copa Gloria Eterna and Copa Gran Conquista, the club cups)
+//   MODO CARRERA   -> the career hub (CareerScene), or picking the club for a new one
 //   EDITOR         -> rename clubs, change their colours, create your own (EditorScene)
-// Each sub-page has a back button in the top-left corner that goes to its parent page.
+// Each page has a back button in the top-left corner that goes to its parent page.
 const CX = GAME_W / 2;
-const MAIN = { w: 620, h: 136 };
+// The four modes: as wide as this, sharing the height of the screen (see layoutModes).
+const MODES = { w: 720, gap: 24, top: 118, bottom: 36 };
+const PLAY = { w: 520, h: 150 };
 const SUB = { y: 690, w: 288, h: 250 };
 const PAGES = {
-  main: { keys: ['normal', 'career', 'tournament', 'editor'] },
+  home: { keys: ['play'] },
+  main: { keys: ['normal', 'tournament', 'career', 'editor'], parent: 'home' },
   normal: { title: 'menu.normal', keys: ['bot', 'pvp'], parent: 'main' },
   tournament: { title: 'menu.tournament', keys: ['leagues', 'cups'], parent: 'main' },
   leagues: { title: 'menu.league', keys: ['league', 'leagueB'], parent: 'tournament' },
@@ -39,11 +43,14 @@ const left = { x: CX - 152, y: SUB.y, w: SUB.w, h: SUB.h };
 const right = { x: CX + 152, y: SUB.y, w: SUB.w, h: SUB.h };
 // Three cards in a row (the COPAS page).
 const third = (i) => ({ x: CX + (i - 1) * 258, y: SUB.y, w: 242, h: SUB.h });
+// The cover's button and the modes get their place when the screen is built (it depends
+// on how tall the screen is).
 const CARDS = {
-  normal: { page: 'main', x: CX, y: 500, ...MAIN, color: COLORS.p1 },
-  career: { page: 'main', x: CX, y: 652, ...MAIN, color: COLORS.cyan },
-  tournament: { page: 'main', x: CX, y: 804, ...MAIN, color: COLORS.purple },
-  editor: { page: 'main', x: CX, y: 956, ...MAIN, color: COLORS.pink },
+  play: { page: 'home', x: CX, y: 0, ...PLAY, color: COLORS.pink },
+  normal: { page: 'main', x: CX, y: 0, w: MODES.w, h: 0, color: COLORS.p1 },
+  tournament: { page: 'main', x: CX, y: 0, w: MODES.w, h: 0, color: COLORS.purple },
+  career: { page: 'main', x: CX, y: 0, w: MODES.w, h: 0, color: COLORS.cyan },
+  editor: { page: 'main', x: CX, y: 0, w: MODES.w, h: 0, color: COLORS.pink },
   bot: { page: 'normal', ...left, color: COLORS.p1 },
   pvp: { page: 'normal', ...right, color: COLORS.pink },
   leagues: { page: 'tournament', ...left, color: COLORS.purple },
@@ -74,23 +81,28 @@ export default class MenuScene extends Phaser.Scene {
     this.focus = null;
 
     menuBackground(this);
+    this.layoutModes();
 
-    // Logo: burst + ball beside the title, ribbon underneath.
-    const burst = this.add.image(CX + 262, 150, 'burst').setScale(1.2);
+    // The cover: the big logo (burst + ball beside the title, ribbon underneath).
+    const view = this.visibleArea();
+    const logoY = view.top + view.h * 0.3;
+    const burst = this.add.image(262, -55, 'burst').setScale(1.2);
     this.tweens.add({ targets: burst, angle: 360, duration: 12000, repeat: -1 });
-    const ball = this.add.image(CX + 262, 150, 'ball').setScale(SPRITE_SCALE * 3);
+    const ball = this.add.image(262, -55, 'ball').setScale(SPRITE_SCALE * 3);
     this.tweens.add({ targets: ball, angle: -360, duration: 4000, repeat: -1 });
-    const logo = this.add.container(CX, 205, [
+    this.logo = this.add.container(CX, logoY, [
+      burst, ball,
       titleText(this, 0, -60, 'TEJO', 104),
       titleText(this, 0, 50, 'FÚTBOL', 104),
       ribbon(this, 0, 146, t('menu.subtitle'), 360, 48),
-    ]);
-    this.tweens.add({ targets: logo, scale: 1.03, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    ]).setScale(1.3);
+    this.tweens.add({ targets: this.logo, scale: 1.34, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
     this.cards = {
+      play: this.makePlayCard(),
       normal: this.makeNormalCard(),
-      career: this.makeCareerCard(),
       tournament: this.makeTournamentCard(),
+      career: this.makeCareerCard(),
       editor: this.makeEditorCard(),
       bot: this.makeBotCard(),
       ...(MOBILE ? {} : { pvp: this.makePvpCard() }),
@@ -104,12 +116,16 @@ export default class MenuScene extends Phaser.Scene {
     };
     // Sub-page title and the back button (top left, only on sub-pages).
     this.pageRibbon = this.add.container(CX, 500);
-    this.backBtn = backButton(this, () => this.goBack(), 52, 52);
+    // Both at the top of the screen (on a phone, above the 820 x 1120 layout).
+    this.backBtn = backButton(this, () => this.goBack(), 52, view.top + 52);
 
-    optionsButton(this, GAME_W - 52, 52);
+    optionsButton(this, GAME_W - 52, view.top + 52);
 
-    uiText(this, CX, 1050, t('menu.hint1'), 17).setVisible(SHOW_KEY_HINTS);
-    uiText(this, CX, 1080, t('menu.hint2'), 17, PALETTE.yellow).setVisible(SHOW_KEY_HINTS);
+    // Key hints, on the cover only (the modes fill the screen).
+    this.hints = [
+      uiText(this, CX, 1050, t('menu.hint1'), 17),
+      uiText(this, CX, 1080, t('menu.hint2'), 17, PALETTE.yellow),
+    ];
 
     const onKey = (event) => {
       unlockAudio();
@@ -129,8 +145,30 @@ export default class MenuScene extends Phaser.Scene {
 
     // Coming back from a match or a picker: open the page you were on.
     const remembered = this.registry.get('menuFocus');
-    const page = CARDS[remembered]?.page ?? 'main';
+    const page = CARDS[remembered]?.page ?? 'home';
     this.showPage(page, true, remembered);
+  }
+
+  // The part of the layout that's on screen: on a phone the screen is taller than
+  // 820 x 1120 and the camera is centred on it (centerOnTallScreen).
+  visibleArea() {
+    const top = this.cameras.main.scrollY;
+    const h = this.scale.height;
+    return { top, h, bottom: top + h };
+  }
+
+  // The cover's button goes under the logo; the four modes share the whole height, from
+  // under the back and options buttons to the bottom.
+  layoutModes() {
+    const view = this.visibleArea();
+    CARDS.play.y = view.top + view.h * 0.72;
+    const keys = PAGES.main.keys;
+    const top = view.top + MODES.top;
+    const h = (view.bottom - MODES.bottom - top - MODES.gap * (keys.length - 1)) / keys.length;
+    keys.forEach((key, i) => {
+      CARDS[key].h = h;
+      CARDS[key].y = top + h / 2 + i * (h + MODES.gap);
+    });
   }
 
   // ---------- cards ----------
@@ -167,50 +205,58 @@ export default class MenuScene extends Phaser.Scene {
     return lines.map((line, i) => uiText(this, x, y + i * 30, line, 17).setOrigin(0, 0.5));
   }
 
+  // The cover's JUGAR: opens the modes.
+  makePlayCard() {
+    const title = this.cardTitle(0, 0, t('menu.play'), 64);
+    // The word breathes (the card itself is tweened when it lights up).
+    this.tweens.add({ targets: title, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    return this.makeCard('play', [title], title);
+  }
+
+  // A mode: its icon big on the left (fitting the card's height), the title and two lines.
+  modeCard(key, icon, title, lines) {
+    const left = -MODES.w / 2;
+    const h = CARDS[key].h;
+    const size = Math.min(h - 40, 170);
+    icon.setPosition(left + 30 + size / 2, 0);
+    icon.setScale(size / Math.max(icon.width, icon.height));
+    const textX = left + 70 + size;
+    const titleTxt = this.cardTitle(textX, -h * 0.17, title, 40, 0);
+    const lineTxts = lines.map((line, i) => uiText(this, textX + 2, h * 0.08 + i * 30, line, 19).setOrigin(0, 0.5));
+    [titleTxt, ...lineTxts].forEach((txt) => {
+      const room = MODES.w / 2 - textX - 20;
+      if (txt.width > room) txt.setScale(room / txt.width);
+    });
+    return this.makeCard(key, [icon, titleTxt, ...lineTxts], titleTxt);
+  }
+
   makeNormalCard() {
-    const left = -MAIN.w / 2;
-    const robot = this.add.image(left + 82, -10, 'robot').setScale(0.48);
-    const p1 = this.add.image(left + 150, 30, 'p1').setScale(0.62);
-    this.tweens.add({ targets: robot, angle: { from: -5, to: 5 }, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    this.tweens.add({ targets: p1, y: 22, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    const title = this.cardTitle(left + 210, -40, t('menu.normal'), 36, 0);
-    const lines = this.cardLines(left + 212, 8, [t('menu.normal.line1'), ...(MOBILE ? [] : [t('menu.normal.line2')])]);
-    return this.makeCard('normal', [robot, p1, title, ...lines], title);
-  }
-
-  // Career: shows the club and season of the saved career, if there is one.
-  makeCareerCard() {
-    const left = -MAIN.w / 2;
-    const career = loadCareer();
-    const kit = career ? TEAM_BY_ID[career.userId]?.home : null;
-    const icon = kit
-      ? this.add.image(left + 100, 0, kitTexture(this, kit, '10')).setScale(0.62)
-      : this.add.image(left + 100, 0, 'trophy').setScale(0.32);
-    this.tweens.add({ targets: icon, y: -8, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    const title = this.cardTitle(left + 210, -36, t('menu.career'), 34, 0);
-    const lines = career
-      ? this.cardLines(left + 212, 8, [t('menu.career.continue', { season: career.season, team: TEAM_BY_ID[career.userId].short }), t('menu.career.line2')])
-      : this.cardLines(left + 212, 8, [t('menu.career.line1'), t('menu.career.line2')]);
-    return this.makeCard('career', [icon, title, ...lines], title);
-  }
-
-  makeEditorCard() {
-    const left = -MAIN.w / 2;
-    const p1 = this.add.image(left + 70, 8, 'p1').setScale(0.62);
-    const p2 = this.add.image(left + 140, 8, 'p2').setScale(0.62);
-    this.tweens.add({ targets: [p1, p2], angle: { from: -8, to: 8 }, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    const title = this.cardTitle(left + 210, -40, t('menu.editor'), 36, 0);
-    const lines = this.cardLines(left + 212, 8, [t('menu.editor.line1'), t('menu.editor.line2')]);
-    return this.makeCard('editor', [p1, p2, title, ...lines], title);
+    const ball = this.add.image(0, 0, 'ball');
+    this.tweens.add({ targets: ball, angle: 360, duration: 3000, repeat: -1 });
+    return this.modeCard('normal', ball, t('menu.normal'), [t('menu.normal.line1'), ...(MOBILE ? [] : [t('menu.normal.line2')])]);
   }
 
   makeTournamentCard() {
-    const left = -MAIN.w / 2;
-    const trophy = this.add.image(left + 100, 0, 'trophy').setScale(0.36);
+    const trophy = this.add.image(0, 0, 'trophy');
     this.tweens.add({ targets: trophy, angle: { from: -6, to: 6 }, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    const title = this.cardTitle(left + 210, -40, t('menu.tournament'), 36, 0);
-    const lines = this.cardLines(left + 212, 8, [t('menu.tournament.line1'), t('menu.tournament.line2')]);
-    return this.makeCard('tournament', [trophy, title, ...lines], title);
+    return this.modeCard('tournament', trophy, t('menu.tournament'), [t('menu.tournament.line1'), t('menu.tournament.line2')]);
+  }
+
+  // Career: the coach in his suit; the lines say where the saved career is, if there's one.
+  makeCareerCard() {
+    const career = loadCareer();
+    const coach = this.add.image(0, 0, 'coach');
+    this.tweens.add({ targets: coach, angle: { from: -4, to: 4 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const lines = career
+      ? [t('menu.career.continue', { season: career.season, team: TEAM_BY_ID[career.userId].short }), t('menu.career.line2')]
+      : [t('menu.career.line1'), t('menu.career.line2')];
+    return this.modeCard('career', coach, t('menu.career'), lines);
+  }
+
+  makeEditorCard() {
+    const pencil = this.add.image(0, 0, 'pencil');
+    this.tweens.add({ targets: pencil, angle: { from: -8, to: 8 }, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    return this.modeCard('editor', pencil, t('menu.editor'), [t('menu.editor.line1'), t('menu.editor.line2')]);
   }
 
   makeBotCard() {
@@ -343,17 +389,19 @@ export default class MenuScene extends Phaser.Scene {
       // Cards pop in (drawCard's tween brings them back to full size and alpha).
       if (on && !silent) card.container.setScale(0.8).setAlpha(0);
     }
-    const sub = page !== 'main';
+    const home = page === 'home';
+    this.logo.setVisible(home);
+    this.hints.forEach((hint) => hint.setVisible(home && SHOW_KEY_HINTS));
     this.pageRibbon.removeAll(true);
-    if (sub) {
+    if (PAGES[page].title) {
       const title = t(PAGES[page].title);
       this.pageRibbon.add(ribbon(this, 0, 0, title, title.length * 24 + 80, 50));
     }
-    this.backBtn.setVisible(sub);
+    this.backBtn.setVisible(!home);
 
     this.focus = null;
     // Going back focuses the card you came from.
-    const start = focus && CARDS[focus]?.page === page ? focus : (page === 'main' && from) || PAGES[page].keys[0];
+    const start = focus && CARDS[focus]?.page === page ? focus : PAGES[page].keys[0];
     this.setFocus(start, true);
   }
 
@@ -380,7 +428,9 @@ export default class MenuScene extends Phaser.Scene {
 
   // The card that opens a page (to focus it when coming back).
   pageCard(page) {
-    return { normal: 'normal', tournament: 'tournament', leagues: 'leagues', cups: 'cups' }[page];
+    return {
+      main: 'play', normal: 'normal', tournament: 'tournament', leagues: 'leagues', cups: 'cups',
+    }[page];
   }
 
   // Up/down (or left/right) between the cards of the page.
@@ -394,6 +444,7 @@ export default class MenuScene extends Phaser.Scene {
   start(key) {
     if (this.leaving || !key) return;
     unlockAudio();
+    if (key === 'play') return this.showPage('main');
     if (key === 'normal' || key === 'tournament' || key === 'leagues' || key === 'cups') return this.showPage(key);
     sfx.confirm();
     // The leagues and the cup pick up where you left off, or start by choosing a team.

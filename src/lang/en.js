@@ -29,12 +29,13 @@ export const STRINGS = {
 
   // Main menu
   'menu.subtitle': 'STREET LEAGUE',
+  'menu.play': 'PLAY',
   'menu.normal': 'QUICK MATCH',
-  'menu.tournament': 'TOURNAMENT',
+  'menu.tournament': 'CHAMPIONSHIP',
   'menu.normal.line1': '•  Vs the AI: the computer is your rival',
   'menu.normal.line2': '•  Vs a friend, on the same computer',
-  'menu.tournament.line1': '•  League: 30 clubs in 2 zones, playoffs and final',
-  'menu.tournament.line2': '•  B Nacional and a 48-nation Cup',
+  'menu.tournament.line1': '•  League: Primera or B Nacional',
+  'menu.tournament.line2': '•  Cups: nations and clubs',
   'menu.bot': 'VS THE AI',
   'menu.bot.sub': 'The computer is your rival',
   'menu.pvp': 'VS FRIEND',

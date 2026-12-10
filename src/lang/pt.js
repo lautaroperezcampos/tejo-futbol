@@ -29,12 +29,13 @@ export const STRINGS = {
 
   // Main menu
   'menu.subtitle': 'LIGA DE BAIRRO',
+  'menu.play': 'JOGAR',
   'menu.normal': 'PARTIDA RÁPIDA',
-  'menu.tournament': 'TORNEIO',
+  'menu.tournament': 'CAMPEONATO',
   'menu.normal.line1': '•  Contra a IA: o computador é seu rival',
   'menu.normal.line2': '•  Contra um amigo, no mesmo computador',
-  'menu.tournament.line1': '•  Liga: 30 clubes em 2 zonas, playoffs e final',
-  'menu.tournament.line2': '•  B Nacional e Copa de 48 seleções',
+  'menu.tournament.line1': '•  Liga: Primera ou B Nacional',
+  'menu.tournament.line2': '•  Copas: de seleções e de clubes',
   'menu.bot': 'VS A IA',
   'menu.bot.sub': 'O computador é seu rival',
   'menu.pvp': 'VS AMIGO',

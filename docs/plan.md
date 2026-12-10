@@ -104,6 +104,9 @@
   cuatro filas y paleta de colores en cuadraditos, botón de volver arriba a la izquierda en
   todas las pantallas, banderas reales (`flag-icons`) y pestañas y botón ELEGIR más
   visibles en los selectores.
+- [x] 43. En prueba: menú simplificado. Portada con el logo grande y JUGAR; después los
+  cuatro modos a pantalla completa (Partido normal con una pelota, Campeonato con liga y
+  copas, Modo carrera con un DT de traje y Editor con un lápiz).
 
 ## Modo carrera (por hacer)
 Sos el DT: elegís un club (Primera, B o uno propio) y jugás temporada tras temporada. Se

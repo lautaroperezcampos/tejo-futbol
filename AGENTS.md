@@ -66,10 +66,12 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
 - `src/scenes/SoundScene.js` — menú de sonido (un deslizador por canal + silenciar todo),
   abierto desde las opciones. `music.js` aplica a cada audio grabado el volumen de su
   canal (`CHANNEL`).
-- `src/scenes/MenuScene.js` — menú con tres botones grandes: Partido normal (abre su página:
-  vs IA, vs amigo), Torneo (LIGA y COPAS; LIGA abre otra página con Primera y B Nacional, y COPAS otra con la
-  copa de selecciones y las dos copas de clubes) y
-  Editor (`EditorScene`). Cada página sabe a cuál vuelve (`PAGES[...].parent`). La dificultad y
+- `src/scenes/MenuScene.js` — portada (el logo grande y JUGAR) y, al tocar JUGAR, los cuatro
+  modos uno abajo del otro ocupando toda la pantalla (`layoutModes`, medidas en `MODES`):
+  Partido normal (ícono pelota; abre su página: vs IA, vs amigo), Campeonato (LIGA y COPAS;
+  LIGA abre otra página con Primera y B Nacional, y COPAS otra con la copa de selecciones y
+  las dos copas de clubes), Modo carrera (ícono del DT con traje, textura `coach`) y Editor
+  (ícono del lápiz, textura `pencil`; abre `EditorScene`). Cada página sabe a cuál vuelve (`PAGES[...].parent`). La dificultad y
   los power-ups se eligen en la pantalla "antes de jugar" (`src/setupPanel.js`, clase
   `SetupPanel`, usada por `TeamSelectScene` y `NationSelectScene`).
 - `src/scenes/GameScene.js` — partido: movimiento, física de la pelota, goles, fin.

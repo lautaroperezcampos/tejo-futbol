@@ -24,6 +24,8 @@ export function makeTextures(scene) {
   canvasTexture(tex, 'p2', pSize, pSize, (ctx) => drawPlayer(ctx, pSize, { pattern: 'solid', colors: [C.p2] }, '9'));
   canvasTexture(tex, 'trophy', 240, 300, drawTrophy);
   canvasTexture(tex, 'robot', 160, 160, drawRobot);
+  canvasTexture(tex, 'coach', 160, 180, drawCoach);
+  canvasTexture(tex, 'pencil', 160, 160, drawPencilBadge);
   canvasTexture(tex, 'chili', 56, 72, drawChili);
   canvasTexture(tex, 'ice', 64 * S, 64 * S, (ctx) => drawIce(ctx, 64 * S));
   canvasTexture(tex, 'soap', 64 * S, 64 * S, (ctx) => drawSoap(ctx, 64 * S));
@@ -800,6 +802,137 @@ function drawTarget(ctx, size) {
 }
 
 // Robot head for the "VS BOT" menu card.
+// The career mode's coach: a little person in a suit, white shirt and red tie.
+function drawCoach(ctx, w) {
+  const cx = w / 2;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 7;
+
+  // Body: the jacket, shoulders wide, narrowing to the waist.
+  ctx.beginPath();
+  ctx.moveTo(cx - 60, 176);
+  ctx.quadraticCurveTo(cx - 64, 112, cx - 30, 100);
+  ctx.lineTo(cx + 30, 100);
+  ctx.quadraticCurveTo(cx + 64, 112, cx + 60, 176);
+  ctx.closePath();
+  ctx.fillStyle = '#26315f';
+  ctx.fill();
+  ctx.stroke();
+  // Shirt (a white V) and the tie.
+  ctx.beginPath();
+  ctx.moveTo(cx - 20, 101);
+  ctx.lineTo(cx, 146);
+  ctx.lineTo(cx + 20, 101);
+  ctx.closePath();
+  ctx.fillStyle = C.white;
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx - 7, 104);
+  ctx.lineTo(cx + 7, 104);
+  ctx.lineTo(cx + 9, 134);
+  ctx.lineTo(cx, 146);
+  ctx.lineTo(cx - 9, 134);
+  ctx.closePath();
+  ctx.fillStyle = C.p2;
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  // Lapels.
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(cx - 22, 101);
+  ctx.lineTo(cx - 6, 150);
+  ctx.moveTo(cx + 22, 101);
+  ctx.lineTo(cx + 6, 150);
+  ctx.stroke();
+
+  // Head, ears and hair.
+  ctx.lineWidth = 6;
+  for (const side of [-1, 1]) {
+    circle(ctx, cx + side * 33, 62, 9);
+    ctx.fillStyle = '#f5c9a0';
+    ctx.fill();
+    ctx.stroke();
+  }
+  circle(ctx, cx, 58, 34);
+  ctx.fillStyle = '#f5c9a0';
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx - 33, 54);
+  ctx.quadraticCurveTo(cx - 30, 18, cx + 4, 22);
+  ctx.quadraticCurveTo(cx + 34, 24, cx + 33, 54);
+  ctx.quadraticCurveTo(cx + 18, 38, cx - 6, 40);
+  ctx.quadraticCurveTo(cx - 24, 42, cx - 33, 54);
+  ctx.closePath();
+  ctx.fillStyle = '#4a2c1a';
+  ctx.fill();
+  ctx.stroke();
+  // Face: eyes and a confident smile.
+  ctx.fillStyle = C.ink;
+  for (const side of [-1, 1]) {
+    circle(ctx, cx + side * 12, 62, 4.5);
+    ctx.fill();
+  }
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(cx, 70, 11, 0.2 * Math.PI, 0.8 * Math.PI);
+  ctx.stroke();
+}
+
+// The editor's badge: a round button with a pencil across it.
+function drawPencilBadge(ctx, w) {
+  const cx = w / 2;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = C.ink;
+  circle(ctx, cx, cx + 4, 66);
+  ctx.fillStyle = C.ink;
+  ctx.fill();
+  circle(ctx, cx, cx, 66);
+  ctx.fillStyle = C.white;
+  ctx.fill();
+  ctx.lineWidth = 7;
+  ctx.stroke();
+
+  // The pencil, tilted 45 degrees: eraser, metal band, yellow body, wood and lead.
+  ctx.save();
+  ctx.translate(cx, cx);
+  ctx.rotate(-Math.PI / 4);
+  ctx.lineWidth = 5;
+  const half = 15;
+  roundRect(ctx, -70 + 14, -half, 22, half * 2, 6);
+  ctx.fillStyle = C.pink;
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#c9c9d6';
+  ctx.fillRect(-70 + 34, -half, 12, half * 2);
+  ctx.strokeRect(-70 + 34, -half, 12, half * 2);
+  ctx.fillStyle = C.yellow;
+  ctx.fillRect(-24, -half, 58, half * 2);
+  ctx.strokeRect(-24, -half, 58, half * 2);
+  ctx.beginPath();
+  ctx.moveTo(34, -half);
+  ctx.lineTo(60, 0);
+  ctx.lineTo(34, half);
+  ctx.closePath();
+  ctx.fillStyle = '#f3d6a8';
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(52, -4);
+  ctx.lineTo(60, 0);
+  ctx.lineTo(52, 4);
+  ctx.closePath();
+  ctx.fillStyle = C.ink;
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawRobot(ctx, w) {
   const cx = w / 2;
   ctx.lineJoin = 'round';
