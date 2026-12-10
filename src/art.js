@@ -26,6 +26,8 @@ export function makeTextures(scene) {
   canvasTexture(tex, 'robot', 160, 160, drawRobot);
   canvasTexture(tex, 'coach', 160, 180, drawCoach);
   canvasTexture(tex, 'pencil', 160, 160, drawPencilBadge);
+  canvasTexture(tex, 'standings', 180, 160, drawStandings);
+  canvasTexture(tex, 'worldCup', 140, 190, drawWorldCup);
   canvasTexture(tex, 'chili', 56, 72, drawChili);
   canvasTexture(tex, 'ice', 64 * S, 64 * S, (ctx) => drawIce(ctx, 64 * S));
   canvasTexture(tex, 'soap', 64 * S, 64 * S, (ctx) => drawSoap(ctx, 64 * S));
@@ -882,6 +884,124 @@ function drawCoach(ctx, w) {
   ctx.beginPath();
   ctx.arc(cx, 70, 11, 0.2 * Math.PI, 0.8 * Math.PI);
   ctx.stroke();
+}
+
+// The league's icon: a little standings table (header, five rows with a crest and points).
+function drawStandings(ctx, w, h) {
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = C.ink;
+  roundRect(ctx, 10, 16, w - 20, h - 22, 16);
+  ctx.fillStyle = C.ink;
+  ctx.fill();
+  roundRect(ctx, 10, 10, w - 20, h - 22, 16);
+  ctx.fillStyle = C.white;
+  ctx.fill();
+  ctx.lineWidth = 7;
+  ctx.stroke();
+  // Header.
+  ctx.save();
+  roundRect(ctx, 10, 10, w - 20, h - 22, 16);
+  ctx.clip();
+  ctx.fillStyle = C.purple;
+  ctx.fillRect(10, 10, w - 20, 30);
+  ctx.restore();
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(10, 40);
+  ctx.lineTo(w - 10, 40);
+  ctx.stroke();
+  // Rows: the leader in yellow, then the rest; a crest, a name bar and the points.
+  const crests = [C.p2, C.p1, C.cyan, C.pink, '#2ecc71'];
+  const rowH = (h - 22 - 30 - 12) / 5;
+  crests.forEach((crest, i) => {
+    const y = 46 + i * rowH;
+    if (i === 0) {
+      ctx.fillStyle = C.yellow;
+      ctx.fillRect(16, y, w - 32, rowH - 3);
+    }
+    circle(ctx, 32, y + rowH / 2 - 1, 7);
+    ctx.fillStyle = crest;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = '#9aa3c7';
+    roundRect(ctx, 46, y + rowH / 2 - 5, 70 - i * 6, 9, 4);
+    ctx.fill();
+    ctx.fillStyle = C.ink;
+    roundRect(ctx, w - 50, y + rowH / 2 - 5, 26, 9, 4);
+    ctx.fill();
+  });
+}
+
+// The nations cup's icon: a golden world cup, a globe held up by spiralling arms on a
+// green-banded base.
+function drawWorldCup(ctx, w, h) {
+  const cx = w / 2;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = C.ink;
+  const gold = ctx.createLinearGradient(cx - 50, 0, cx + 50, 0);
+  gold.addColorStop(0, '#e0a325');
+  gold.addColorStop(0.45, '#ffe066');
+  gold.addColorStop(1, '#c98a12');
+
+  // Base: gold with two green bands.
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(cx - 40, h - 10);
+  ctx.lineTo(cx - 34, h - 52);
+  ctx.lineTo(cx + 34, h - 52);
+  ctx.lineTo(cx + 40, h - 10);
+  ctx.closePath();
+  ctx.fillStyle = gold;
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#1f9d55';
+  for (const y of [h - 44, h - 28]) {
+    ctx.fillRect(cx - 36, y, 72, 8);
+    ctx.strokeRect(cx - 36, y, 72, 8);
+  }
+
+  // Body: two arms rising and opening up to hold the globe.
+  ctx.beginPath();
+  ctx.moveTo(cx - 30, h - 52);
+  ctx.bezierCurveTo(cx - 14, h - 90, cx - 50, h - 110, cx - 38, 78);
+  ctx.lineTo(cx + 38, 78);
+  ctx.bezierCurveTo(cx + 50, h - 110, cx + 14, h - 90, cx + 30, h - 52);
+  ctx.closePath();
+  ctx.fillStyle = gold;
+  ctx.fill();
+  ctx.stroke();
+  // The spiral lines of the arms.
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(cx - 12, h - 54);
+  ctx.bezierCurveTo(cx + 18, h - 88, cx - 26, h - 100, cx - 8, 84);
+  ctx.moveTo(cx + 12, h - 54);
+  ctx.bezierCurveTo(cx - 18, h - 88, cx + 26, h - 100, cx + 8, 84);
+  ctx.stroke();
+
+  // The globe on top.
+  circle(ctx, cx, 50, 38);
+  ctx.fillStyle = gold;
+  ctx.fill();
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.ellipse(cx, 50, 16, 38, 0, 0, Math.PI * 2);
+  ctx.moveTo(cx - 37, 50);
+  ctx.lineTo(cx + 37, 50);
+  ctx.moveTo(cx - 32, 32);
+  ctx.quadraticCurveTo(cx, 26, cx + 32, 32);
+  ctx.moveTo(cx - 32, 68);
+  ctx.quadraticCurveTo(cx, 74, cx + 32, 68);
+  ctx.stroke();
+  // Shine.
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  ctx.beginPath();
+  ctx.ellipse(cx - 16, 34, 6, 11, -0.6, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 // The editor's badge: a round button with a pencil across it.

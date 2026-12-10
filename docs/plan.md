@@ -106,7 +106,10 @@
   visibles en los selectores.
 - [x] 43. En prueba: menú simplificado. Portada con el logo grande y JUGAR; después los
   cuatro modos a pantalla completa (Partido normal con una pelota, Campeonato con liga y
-  copas, Modo carrera con un DT de traje y Editor con un lápiz).
+  copas, Modo carrera con un DT de traje y Editor con un lápiz). Todas las páginas con
+  botones anchos uno abajo del otro y su título arriba ("SELECCIONÁ UN MODO"); nada
+  inclinado; Partido normal va directo a elegir equipos (sin VS AMIGO); íconos de tabla
+  de posiciones (liga) y copa del mundo (copa de selecciones).
 
 ## Modo carrera (por hacer)
 Sos el DT: elegís un club (Primera, B o uno propio) y jugás temporada tras temporada. Se

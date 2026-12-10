@@ -30,10 +30,11 @@ export const STRINGS = {
   // Main menu
   'menu.subtitle': 'LIGA DE BAIRRO',
   'menu.play': 'JOGAR',
+  'menu.pickMode': 'ESCOLHA UM MODO',
   'menu.normal': 'PARTIDA RÁPIDA',
   'menu.tournament': 'CAMPEONATO',
   'menu.normal.line1': '•  Contra a IA: o computador é seu rival',
-  'menu.normal.line2': '•  Contra um amigo, no mesmo computador',
+  'menu.normal.line2': '•  Escolha seu time, a dificuldade e os power-ups',
   'menu.tournament.line1': '•  Liga: Primera ou B Nacional',
   'menu.tournament.line2': '•  Copas: de seleções e de clubes',
   'menu.bot': 'VS A IA',

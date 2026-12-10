@@ -376,7 +376,7 @@ juega por primera vez pueda ganar:
 
 ## Pantallas
 1. Menú con dos secciones:
-   - **Partido normal:** VS LA IA o VS AMIGO.
+   - **Partido normal:** va directo a elegir los equipos, contra la IA (el 1 vs 1 en la misma compu ya no está en el menú: el juego apunta al celular).
    - **Campeonato:** LIGA (clubes) y COPA (selecciones).
 2. Elegir equipos (uno en la liga, los dos en los partidos normales).
 3. "Antes de jugar": dificultad (contra la IA y en la liga) y power-ups sí/no. Recuerda la

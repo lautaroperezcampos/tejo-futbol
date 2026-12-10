@@ -30,10 +30,11 @@ export const STRINGS = {
   // Main menu
   'menu.subtitle': 'STREET LEAGUE',
   'menu.play': 'PLAY',
+  'menu.pickMode': 'SELECT A MODE',
   'menu.normal': 'QUICK MATCH',
   'menu.tournament': 'CHAMPIONSHIP',
   'menu.normal.line1': '•  Vs the AI: the computer is your rival',
-  'menu.normal.line2': '•  Vs a friend, on the same computer',
+  'menu.normal.line2': '•  Pick your team, difficulty and power-ups',
   'menu.tournament.line1': '•  League: Primera or B Nacional',
   'menu.tournament.line2': '•  Cups: nations and clubs',
   'menu.bot': 'VS THE AI',

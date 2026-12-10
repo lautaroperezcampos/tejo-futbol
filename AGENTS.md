@@ -68,7 +68,7 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   canal (`CHANNEL`).
 - `src/scenes/MenuScene.js` — portada (el logo grande y JUGAR) y, al tocar JUGAR, los cuatro
   modos uno abajo del otro ocupando toda la pantalla (`layoutModes`, medidas en `MODES`):
-  Partido normal (ícono pelota; abre su página: vs IA, vs amigo), Campeonato (LIGA y COPAS;
+  Partido normal (ícono pelota; va directo a elegir equipos contra la IA), Campeonato (LIGA y COPAS;
   LIGA abre otra página con Primera y B Nacional, y COPAS otra con la copa de selecciones y
   las dos copas de clubes), Modo carrera (ícono del DT con traje, textura `coach`) y Editor
   (ícono del lápiz, textura `pencil`; abre `EditorScene`). Cada página sabe a cuál vuelve (`PAGES[...].parent`). La dificultad y
