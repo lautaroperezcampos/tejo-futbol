@@ -360,16 +360,7 @@ export default class GameScene extends Phaser.Scene {
     this.speedText = this.add.text(tagX, cy + 8, 'x1.0', { fontFamily: FONTS.title, fontSize: '20px', color: PALETTE.ink })
       .setOrigin(0.5).setDepth(9);
 
-    // The crowd thermometer, right of the score box.
-    this.makeThermo(x + boxW + 30, y + 4, 1);
     this.updateHud();
-  }
-
-  makeThermo(x, y, scale) {
-    if (!this.bot) return;
-    this.thermoPos = { x, y };
-    this.thermoScale = scale;
-    this.thermoGfx = this.add.graphics().setDepth(9);
   }
 
   // Phone: the scoreboard is a bar over the pitch. Each team's kit (with its dash ring) and
@@ -409,8 +400,6 @@ export default class GameScene extends Phaser.Scene {
     // On a phone this corner button is the pause: it opens only the pause menu (the options
     // are a button inside it), and tapping it again resumes.
     optionsButton(this, GAME_W - 44, cy, 0.7, () => this.pauseFromButton(), drawPauseIcon).setDepth(25);
-    // The crowd thermometer, at the left end of the bar, a little smaller.
-    this.makeThermo(38, top + 12, 0.78);
     this.updateHud();
   }
 
@@ -1163,35 +1152,6 @@ export default class GameScene extends Phaser.Scene {
     this.chant.playing = false;
     this.chant.nextAt = this.time.now + this.crowdHeat.replayAfter;
     stopChant();
-  }
-
-  // The thermometer next to the scoreboard (only against the bot: it's player 1's fans).
-  // It goes from cyan to yellow to red, and shakes when they're singing.
-  drawThermo(now) {
-    const g = this.thermoGfx;
-    if (!g) return;
-    const k = this.thermoScale;
-    const w = CROWD_HEAT.thermo.w * k;
-    const h = CROWD_HEAT.thermo.h * k;
-    const bulbR = CROWD_HEAT.thermo.bulbR * k;
-    const heat = this.heat.p1;
-    const { x, y } = this.thermoPos;
-    const shake = this.chant.playing && this.chant.side === 'p1' ? Math.sin(now / 40) * 2 : 0;
-    const color = heat < 0.5
-      ? Phaser.Display.Color.Interpolate.ColorWithColor(Phaser.Display.Color.ValueToColor(COLORS.cyan), Phaser.Display.Color.ValueToColor(COLORS.yellow), 100, heat * 200)
-      : Phaser.Display.Color.Interpolate.ColorWithColor(Phaser.Display.Color.ValueToColor(COLORS.yellow), Phaser.Display.Color.ValueToColor(0xff3b3b), 100, (heat - 0.5) * 200);
-    const fill = Phaser.Display.Color.GetColor(color.r, color.g, color.b);
-    g.clear();
-    g.setPosition(shake, 0);
-    g.fillStyle(COLORS.ink, 1);
-    g.fillRoundedRect(x - w / 2 - 4, y - 4, w + 8, h + 8, (w + 8) / 2);
-    g.fillCircle(x, y + h, bulbR + 4);
-    g.fillStyle(0xffffff, 0.9);
-    g.fillRoundedRect(x - w / 2, y, w, h, w / 2);
-    g.fillStyle(fill, 1);
-    const level = (h - bulbR) * heat;
-    g.fillRect(x - w / 2 + 4, y + h - level, w - 8, level);
-    g.fillCircle(x, y + h, bulbR);
   }
 
   // Final whistle of a tournament match: save the result and show it.
@@ -2067,7 +2027,6 @@ export default class GameScene extends Phaser.Scene {
     // is held (like in Haxball).
     this.rings.clear();
     this.drawDashBars(now);
-    this.drawThermo(now);
     this.touchPad?.draw(now, this.p1.dash);
     // Dash charge ring around each player: a growing arc, a pulsing yellow circle when full.
     for (const p of [this.p1, this.p2]) {

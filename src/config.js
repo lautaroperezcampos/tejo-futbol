@@ -104,7 +104,6 @@ export const CROWD_HEAT = {
   stopAt: 0.45, // the chant stops
   hardAt: 0.95, // the angrier chant (also when 4 or more goals behind)
   replayAfter: 8000, // ms before singing again if it's still hot
-  thermo: { w: 18, h: 92, bulbR: 15 }, // the thermometer next to the scoreboard
 };
 
 export const SCORE_BOX = { x: 16, y: 12, w: 132, rowH: 56, clockW: 72, kitScale: 0.3, ringR: 24 };
