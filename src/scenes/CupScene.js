@@ -76,6 +76,11 @@ export default class CupScene extends Phaser.Scene {
     return NATION_BY_ID[id];
   }
 
+  // The trophy of the champion screen.
+  trophyKey() {
+    return 'worldCup';
+  }
+
   // The name of a knockout round, by its index in cup.rounds.
   roundTitle(index) {
     return roundName(this.cup.rounds[index].length * 2);
@@ -450,7 +455,8 @@ export default class CupScene extends Phaser.Scene {
     const won = c.champion === c.userId;
     const burst = this.add2(this.add.image(CX, 390, 'burst').setScale(3.2).setAlpha(won ? 1 : 0.35));
     this.tweens.add({ targets: burst, angle: 360, duration: 16000, repeat: -1 });
-    this.add2(this.add.image(CX, 390, 'trophy').setScale(0.95));
+    const trophy = this.add2(this.add.image(CX, 390, this.trophyKey()));
+    trophy.setScale(285 / trophy.height);
     this.add2(this.icon(CX + 120, 455, champion.id, 0.42).setAngle(8));
 
     if (won) {

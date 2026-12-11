@@ -15,9 +15,10 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
   ascensos, descensos y lo que pide la directiva (ver "Modo carrera").
 - **Liga Argentina:** elegís uno de los 30 equipos y jugás un torneo de dos zonas con playoffs (ver abajo).
 - **B Nacional:** 36 equipos, dos zonas de 18 y dos ascensos (ver "B Nacional").
-- **Copas:** en Campeonato → COPAS, una lista: las de América (Copa Libertad y Copa
-  Sudamérica), las de Europa (Copa de Campeones y Copa Europa), la Copa del Mundo y la Copa
-  personalizada (ver "Copas de clubes", "Copas de Europa", "Copa de naciones" y "Copa
+- **Copas:** en Campeonato → COPAS hay cuatro botones: COPAS DE AMÉRICA (abre Copa Libertad y
+  Copa Sudamérica), COPAS DE EUROPA (Copa de Campeones y Copa Europa), la Copa del Mundo y la
+  Copa personalizada. Cada copa tiene su trofeo, parecido al original, en el menú y al salir
+  campeón (ver "Copas de clubes", "Copas de Europa", "Copa de naciones" y "Copa
   personalizada").
 - **Editor:** cambiar sigla, nombre y camisetas de cualquier club y crear clubes propios
   (ver "Editor").

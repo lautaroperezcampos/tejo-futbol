@@ -69,7 +69,7 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
 - `src/scenes/MenuScene.js` — portada (el logo grande y JUGAR) y, al tocar JUGAR, los cuatro
   modos uno abajo del otro ocupando toda la pantalla (`layoutModes`, medidas en `MODES`):
   Partido normal (ícono pelota; va directo a elegir equipos contra la IA), Campeonato (LIGA y COPAS;
-  LIGA abre otra página con Primera y B Nacional, y COPAS una lista con las dos copas de América, las dos de Europa, la Copa del Mundo y la personalizada), Modo carrera (ícono del DT con traje, textura `coach`) y Editor
+  LIGA abre otra página con Primera y B Nacional, y COPAS con cuatro botones: COPAS DE AMÉRICA y COPAS DE EUROPA, que abren cada una su página con sus dos copas, la Copa del Mundo y la personalizada; cada copa tiene su trofeo en : , , , , ), Modo carrera (ícono del DT con traje, textura `coach`) y Editor
   (ícono del lápiz, textura `pencil`; abre `EditorScene`). Cada página sabe a cuál vuelve (`PAGES[...].parent`). La dificultad y
   los power-ups se eligen en la pantalla "antes de jugar" (`src/setupPanel.js`, clase
   `SetupPanel`, usada por `TeamSelectScene` y `NationSelectScene`).

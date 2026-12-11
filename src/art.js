@@ -29,6 +29,10 @@ export function makeTextures(scene) {
   canvasTexture(tex, 'pencil', 160, 160, drawPencilBadge);
   canvasTexture(tex, 'standings', 180, 160, drawStandings);
   canvasTexture(tex, 'worldCup', 140, 190, drawWorldCup);
+  canvasTexture(tex, 'libCup', 140, 190, drawLibCup);
+  canvasTexture(tex, 'sudCup', 140, 190, drawSudCup);
+  canvasTexture(tex, 'uclCup', 180, 190, drawUclCup);
+  canvasTexture(tex, 'uelCup', 140, 190, drawUelCup);
   canvasTexture(tex, 'chili', 56, 72, drawChili);
   canvasTexture(tex, 'ice', 64 * S, 64 * S, (ctx) => drawIce(ctx, 64 * S));
   canvasTexture(tex, 'soap', 64 * S, 64 * S, (ctx) => drawSoap(ctx, 64 * S));
@@ -1329,4 +1333,250 @@ export function drawBurst(ctx, size) {
   star((c - 6) * 0.6, (c - 6) * 0.32, 11);
   ctx.fillStyle = '#fff6b0';
   ctx.fill();
+}
+
+// ---------- the trophies of the continental cups (menu rows), each one shaped a bit like
+// the real one so they don't all look the same ----------
+
+function silverGradient(ctx, cx, half) {
+  const g = ctx.createLinearGradient(cx - half, 0, cx + half, 0);
+  g.addColorStop(0, '#8e99a8');
+  g.addColorStop(0.45, '#f5f8fc');
+  g.addColorStop(1, '#7d8898');
+  return g;
+}
+
+function goldGradient(ctx, cx, half) {
+  const g = ctx.createLinearGradient(cx - half, 0, cx + half, 0);
+  g.addColorStop(0, '#e0a325');
+  g.addColorStop(0.45, '#ffe066');
+  g.addColorStop(1, '#c98a12');
+  return g;
+}
+
+function fillStroke(ctx, fill, width = 6) {
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+
+function trophyStyle(ctx) {
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = C.ink;
+}
+
+// Copa Libertad: a silver cup with a player on top, on a tall wooden base covered in
+// little plaques.
+function drawLibCup(ctx, w, h) {
+  const cx = w / 2;
+  trophyStyle(ctx);
+  const silver = silverGradient(ctx, cx, 36);
+  // Wooden base with two rows of little plaques.
+  ctx.beginPath();
+  ctx.moveTo(cx - 50, h - 8);
+  ctx.lineTo(cx - 44, h - 58);
+  ctx.lineTo(cx + 44, h - 58);
+  ctx.lineTo(cx + 50, h - 8);
+  ctx.closePath();
+  const wood = ctx.createLinearGradient(cx - 50, 0, cx + 50, 0);
+  wood.addColorStop(0, '#5a2f14');
+  wood.addColorStop(0.5, '#8f5026');
+  wood.addColorStop(1, '#4a260f');
+  fillStroke(ctx, wood);
+  ctx.lineWidth = 2;
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 5; col++) {
+      const x = cx - 40 + col * 16.5;
+      const y = h - 50 + row * 19;
+      ctx.fillStyle = '#e3e7ee';
+      ctx.fillRect(x, y, 12, 12);
+      ctx.strokeRect(x, y, 12, 12);
+    }
+  }
+  // Handles, behind the urn.
+  ctx.lineWidth = 6;
+  for (const dir of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + dir * 26, 66);
+    ctx.bezierCurveTo(cx + dir * 50, 64, cx + dir * 50, 100, cx + dir * 24, 112);
+    ctx.strokeStyle = C.ink;
+    ctx.lineWidth = 10;
+    ctx.stroke();
+    ctx.strokeStyle = '#c9d0da';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  }
+  ctx.strokeStyle = C.ink;
+  // The urn: a foot, a round body and a rim.
+  ctx.beginPath();
+  ctx.moveTo(cx - 20, h - 58);
+  ctx.lineTo(cx - 8, h - 74);
+  ctx.bezierCurveTo(cx - 40, h - 80, cx - 40, 78, cx - 28, 62);
+  ctx.lineTo(cx + 28, 62);
+  ctx.bezierCurveTo(cx + 40, 78, cx + 40, h - 80, cx + 8, h - 74);
+  ctx.lineTo(cx + 20, h - 58);
+  ctx.closePath();
+  fillStroke(ctx, silver);
+  ctx.beginPath();
+  ctx.ellipse(cx, 62, 30, 7, 0, 0, Math.PI * 2);
+  fillStroke(ctx, silver, 5);
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(cx - 14, 76);
+  ctx.quadraticCurveTo(cx - 22, 96, cx - 12, 114);
+  ctx.stroke();
+  ctx.strokeStyle = C.ink;
+  // The player on the lid, kicking a ball.
+  ctx.beginPath();
+  ctx.moveTo(cx - 8, 58);
+  ctx.lineTo(cx - 4, 40);
+  ctx.lineTo(cx - 12, 32);
+  ctx.lineTo(cx - 2, 28);
+  ctx.lineTo(cx + 10, 22);
+  ctx.lineTo(cx + 6, 36);
+  ctx.lineTo(cx + 16, 50);
+  ctx.lineTo(cx + 8, 54);
+  ctx.lineTo(cx + 2, 44);
+  ctx.lineTo(cx + 2, 58);
+  ctx.closePath();
+  fillStroke(ctx, silver, 4);
+  circle(ctx, cx + 1, 18, 8);
+  fillStroke(ctx, silver, 4);
+  circle(ctx, cx + 22, 52, 6);
+  fillStroke(ctx, '#ffffff', 3.5);
+}
+
+// Copa Sudamérica: a tall, thin silver vase with a gold band, on a black base.
+function drawSudCup(ctx, w, h) {
+  const cx = w / 2;
+  trophyStyle(ctx);
+  const silver = silverGradient(ctx, cx, 34);
+  ctx.beginPath();
+  ctx.moveTo(cx - 38, h - 8);
+  ctx.lineTo(cx - 32, h - 40);
+  ctx.lineTo(cx + 32, h - 40);
+  ctx.lineTo(cx + 38, h - 8);
+  ctx.closePath();
+  fillStroke(ctx, '#2b2b33');
+  ctx.fillStyle = goldGradient(ctx, cx, 32);
+  ctx.fillRect(cx - 34, h - 30, 68, 8);
+  ctx.lineWidth = 3;
+  ctx.strokeRect(cx - 34, h - 30, 68, 8);
+  // Thin vase: a narrow stem that opens into a tall cup.
+  ctx.beginPath();
+  ctx.moveTo(cx - 18, h - 40);
+  ctx.lineTo(cx - 8, h - 70);
+  ctx.bezierCurveTo(cx - 34, h - 90, cx - 30, 50, cx - 22, 18);
+  ctx.lineTo(cx + 22, 18);
+  ctx.bezierCurveTo(cx + 30, 50, cx + 34, h - 90, cx + 8, h - 70);
+  ctx.lineTo(cx + 18, h - 40);
+  ctx.closePath();
+  fillStroke(ctx, silver);
+  ctx.beginPath();
+  ctx.ellipse(cx, 18, 24, 6, 0, 0, Math.PI * 2);
+  fillStroke(ctx, silver, 5);
+  // Gold band and two small handles.
+  ctx.fillStyle = goldGradient(ctx, cx, 30);
+  ctx.beginPath();
+  ctx.rect(cx - 29, 70, 58, 12);
+  fillStroke(ctx, goldGradient(ctx, cx, 30), 4);
+  ctx.lineWidth = 6;
+  for (const dir of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + dir * 24, 34);
+    ctx.bezierCurveTo(cx + dir * 46, 36, cx + dir * 46, 74, cx + dir * 28, 92);
+    ctx.stroke();
+  }
+}
+
+// Copa de Campeones: the silver cup with the two huge "ears".
+function drawUclCup(ctx, w, h) {
+  const cx = w / 2;
+  trophyStyle(ctx);
+  const silver = silverGradient(ctx, cx, 44);
+  // The ears, behind the body.
+  for (const dir of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + dir * 22, 26);
+    ctx.bezierCurveTo(cx + dir * 78, 10, cx + dir * 80, 96, cx + dir * 24, 112);
+    ctx.bezierCurveTo(cx + dir * 58, 92, cx + dir * 58, 36, cx + dir * 22, 40);
+    ctx.closePath();
+    fillStroke(ctx, silver, 5);
+  }
+  // Base.
+  ctx.beginPath();
+  ctx.moveTo(cx - 36, h - 8);
+  ctx.lineTo(cx - 28, h - 34);
+  ctx.lineTo(cx + 28, h - 34);
+  ctx.lineTo(cx + 36, h - 8);
+  ctx.closePath();
+  fillStroke(ctx, silver);
+  // Body: a big rounded cup on a short stem.
+  ctx.beginPath();
+  ctx.moveTo(cx - 12, h - 34);
+  ctx.lineTo(cx - 8, h - 56);
+  ctx.bezierCurveTo(cx - 44, h - 66, cx - 40, 30, cx - 28, 18);
+  ctx.lineTo(cx + 28, 18);
+  ctx.bezierCurveTo(cx + 40, 30, cx + 44, h - 66, cx + 8, h - 56);
+  ctx.lineTo(cx + 12, h - 34);
+  ctx.closePath();
+  fillStroke(ctx, silver);
+  ctx.beginPath();
+  ctx.ellipse(cx, 18, 30, 7, 0, 0, Math.PI * 2);
+  fillStroke(ctx, silver, 5);
+  // A shine down the body.
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(cx - 16, 36);
+  ctx.quadraticCurveTo(cx - 24, 70, cx - 12, 104);
+  ctx.stroke();
+}
+
+// Copa Europa: a wide silver cup with no handles, flared like a bowl, on a tall foot.
+function drawUelCup(ctx, w, h) {
+  const cx = w / 2;
+  trophyStyle(ctx);
+  const silver = silverGradient(ctx, cx, 50);
+  // Foot: a wide round step and a column.
+  ctx.beginPath();
+  ctx.moveTo(cx - 44, h - 8);
+  ctx.lineTo(cx - 36, h - 30);
+  ctx.lineTo(cx + 36, h - 30);
+  ctx.lineTo(cx + 44, h - 8);
+  ctx.closePath();
+  fillStroke(ctx, silver);
+  ctx.beginPath();
+  ctx.moveTo(cx - 20, h - 30);
+  ctx.lineTo(cx - 12, h - 76);
+  ctx.lineTo(cx + 12, h - 76);
+  ctx.lineTo(cx + 20, h - 30);
+  ctx.closePath();
+  fillStroke(ctx, silver);
+  // Knot in the column.
+  ctx.beginPath();
+  ctx.ellipse(cx, h - 66, 20, 8, 0, 0, Math.PI * 2);
+  fillStroke(ctx, goldGradient(ctx, cx, 20), 4);
+  // The bowl: wide mouth, rounded bottom.
+  ctx.beginPath();
+  ctx.moveTo(cx - 14, h - 76);
+  ctx.bezierCurveTo(cx - 60, h - 90, cx - 64, 56, cx - 56, 30);
+  ctx.lineTo(cx + 56, 30);
+  ctx.bezierCurveTo(cx + 64, 56, cx + 60, h - 90, cx + 14, h - 76);
+  ctx.closePath();
+  fillStroke(ctx, silver);
+  ctx.beginPath();
+  ctx.ellipse(cx, 30, 57, 11, 0, 0, Math.PI * 2);
+  fillStroke(ctx, silver, 5);
+  // The engraved band around the bowl.
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx - 54, 56);
+  ctx.quadraticCurveTo(cx, 66, cx + 54, 56);
+  ctx.moveTo(cx - 50, 72);
+  ctx.quadraticCurveTo(cx, 82, cx + 50, 72);
+  ctx.stroke();
 }

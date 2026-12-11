@@ -52,6 +52,10 @@ export default class ClubCupScene extends CupScene {
     return { ...data, kind: this.kind, storage: this.storage };
   }
 
+  trophyKey() {
+    return `${this.kind}Cup`;
+  }
+
   title() {
     return t(`clubCup.${this.kind}`);
   }
