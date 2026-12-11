@@ -9,13 +9,16 @@
 //     promotion; 2nd to 8th of each zone play the "reducido" (single matches), which the
 //     final's loser joins in the quarter-finals, for the second one. The last 2 of each
 //     zone go down.
-//   'world' (another country's league, league.country: src/league/worldTeams.js): a single
-//     table, everyone against everyone once; the first is the champion.
+//   'world' (another country's league, league.country: src/league/worldTeams.js), with that
+//     country's system (league.system, see WORLD_RULES in src/config.js). Its tournaments
+//     are league.phases ({ key, from, to } over the matchdays; the Colombian groups also
+//     have `groups`), their champions go in league.titles and any final ties in
+//     league.rounds. Leagues saved before the systems ('single') are one table, once.
 // A league is saved under league.storage (each league keeps its own).
 import { TEAMS, TEAM_BY_ID, CLASSICS } from './teams.js';
 import { B_TEAMS, B_CLASSICS } from './teamsB.js';
 import { WORLD_LEAGUE_BY_ID } from './worldTeams.js';
-import { BOT_LEVELS, BALL, LEAGUE, LEAGUE_B } from '../config.js';
+import { BOT_LEVELS, BALL, LEAGUE, LEAGUE_B, WORLD_RULES } from '../config.js';
 
 export const LEAGUE_KEYS = {
   primera: 'tejo-futbol-liga-v2',
@@ -48,9 +51,11 @@ export const MATCH_SECONDS = 90;
 export function newLeague(userId, difficulty = 'medium', hazards = false, { format = 'primera', teams = null, storage = null, country = null } = {}) {
   if (format === 'world') {
     const ids = teams ?? WORLD_LEAGUE_BY_ID[country].teams;
+    const { system } = WORLD_RULES[country];
+    const { schedule, phases } = worldSchedule(system, ids);
     return {
-      format, country, storage: storage ?? worldLeagueKey(country),
-      userId, difficulty, hazards, zones: { A: [...ids], B: [] }, round: 0, schedule: singleRoundRobin(ids),
+      format, country, system, storage: storage ?? worldLeagueKey(country),
+      userId, difficulty, hazards, zones: { A: [...ids], B: [] }, round: 0, schedule, phases, titles: {},
       results: [], prevPositions: null,
       stage: 'zones', rounds: [], bracketSeen: true, eliminated: false, champion: null,
       promoted: [], relegated: [], userDone: false,
@@ -172,6 +177,41 @@ function buildScheduleB(pairs) {
   return rounds;
 }
 
+// The matchdays of another country's league and its tournaments (the Colombian groups
+// are added when the first phase ends).
+function worldSchedule(system, ids) {
+  const phase = (key, from, rounds) => ({ key, from, to: from + rounds.length });
+  if (system === 'ac' || system === 'uruguay') {
+    const make = system === 'ac' ? doubleRoundRobin : singleRoundRobin;
+    const apertura = make(ids);
+    const clausura = make(ids);
+    return {
+      schedule: [...apertura, ...clausura],
+      phases: [phase('apertura', 0, apertura), phase('clausura', apertura.length, clausura)],
+    };
+  }
+  const regular = system === 'colombia' ? singleRoundRobin(ids) : doubleRoundRobin(ids);
+  return { schedule: regular, phases: [phase('regular', 0, regular)] };
+}
+
+export function worldSystem(league) {
+  return league.system ?? 'single';
+}
+
+export function worldRules(league) {
+  return WORLD_RULES[league.country] ?? {};
+}
+
+export function worldPhases(league) {
+  return league.phases ?? [{ key: 'regular', from: 0, to: league.schedule.length }];
+}
+
+// The tournament being played (or the last one).
+export function currentPhase(league) {
+  const phases = worldPhases(league);
+  return phases.find((p) => league.round < p.to) ?? phases[phases.length - 1];
+}
+
 // Everyone against everyone once (an even number of teams), the matchdays shuffled.
 function singleRoundRobin(ids) {
   const rounds = doubleRoundRobin(ids);
@@ -268,7 +308,9 @@ export function userZone(league) {
 export function nextUserMatch(league) {
   if (league.stage === 'done' || league.eliminated || league.userDone) return null;
   if (league.stage === 'zones') {
-    const [home, away] = league.schedule[league.round].find(([h, a]) => h === league.userId || a === league.userId);
+    const match = league.schedule[league.round].find(([h, a]) => h === league.userId || a === league.userId);
+    if (!match) return null;
+    const [home, away] = match;
     return { home, away, userIsHome: home === league.userId, knockout: false };
   }
   const m = currentPlayoffRound(league).find((x) => x.a === league.userId || x.b === league.userId);
@@ -292,10 +334,8 @@ export function recordUserMatch(league, userGoals, rivalGoals) {
   league.results.push(round);
   league.prevPositions = prev;
   league.round++;
-  if (league.round === league.schedule.length) {
-    if (isWorld(league)) finishTable(league);
-    else (isB(league) ? startPlayoffsB : startPlayoffs)(league);
-  }
+  if (isWorld(league)) advanceWorld(league);
+  else if (league.round === league.schedule.length) (isB(league) ? startPlayoffsB : startPlayoffs)(league);
   saveLeague(league);
 }
 
@@ -316,24 +356,128 @@ export function simulateUserMatch(league) {
 // Name of a playoff round (index in league.rounds) for the screens: "OCTAVOS DE FINAL",
 // or in the B "REDUCIDO · CUARTOS"...; the B's first round also has the final.
 export function playoffRoundKey(league, index) {
+  if (isWorld(league)) return `world.${league.rounds[index][0].kind}`;
   if (!isB(league)) return null;
   return ['leagueB.round1', 'leagueB.qf', 'leagueB.sf', 'leagueB.reducidoFinal'][index];
 }
 
-// The user is out (or already promoted): plays every remaining match.
+// The user is out (or already promoted): plays every remaining match, until the user has
+// one again (in Uruguay the year's best waits for the semi-final's winner).
 export function simulateToEnd(league) {
-  while (league.stage === 'playoffs') playRound(league, null);
+  while (isWorld(league) && league.stage === 'zones' && !nextUserMatch(league)) simulateRound(league);
+  while (league.stage === 'playoffs' && !nextUserMatch(league)) playRound(league, null);
   saveLeague(league);
 }
 
 function playRound(league, userResult) {
-  (isB(league) ? playPlayoffRoundB : playPlayoffRound)(league, userResult);
+  if (isWorld(league)) playWorldRound(league, userResult);
+  else (isB(league) ? playPlayoffRoundB : playPlayoffRound)(league, userResult);
 }
 
-// A single-table league ends with its last matchday: the leader is the champion.
-function finishTable(league) {
-  league.champion = standings(league, 'A')[0].id;
+// ---------- other countries' leagues ----------
+
+// A tournament's table: the matches of its matchdays (index in worldPhases) among its
+// clubs (ids: one of the Colombian groups).
+export function phaseStandings(league, index, ids = null) {
+  const { from, to } = worldPhases(league)[index];
+  return sortedRows(ids ?? league.zones.A, league.results.slice(from, to));
+}
+
+// The whole year's table (Uruguay's "tabla anual"): every matchday played.
+export function annualStandings(league) {
+  return sortedRows(league.zones.A, league.results);
+}
+
+// The table that says where each club finished: the year's, or Colombia's first phase.
+export function mainStandings(league) {
+  return worldSystem(league) === 'colombia' ? phaseStandings(league, 0) : annualStandings(league);
+}
+
+// After each matchday: when a tournament ends, its champion, and what comes next.
+function advanceWorld(league) {
+  const phases = worldPhases(league);
+  const index = phases.findIndex((p) => p.to === league.round);
+  if (index < 0) return;
+  const phase = phases[index];
+  const table = phase.groups ? null : phaseStandings(league, index);
+  const system = worldSystem(league);
+  const user = league.userId;
+
+  if (system === 'single' || system === 'double') {
+    league.champion = table[0].id;
+    const { relegated = 0 } = worldRules(league);
+    league.relegated = relegated ? table.slice(-relegated).map((r) => r.id) : [];
+    league.stage = 'done';
+    return;
+  }
+  if (system === 'ac' || system === 'uruguay') {
+    league.titles[phase.key] = table[0].id;
+    if (phase.key !== 'clausura') return;
+    const { apertura, clausura } = league.titles;
+    if (system === 'ac') {
+      league.champion = apertura;
+      league.champion2 = clausura;
+      league.stage = 'done';
+      return;
+    }
+    // Uruguay: a club that wins both tournaments is the champion; otherwise their
+    // champions play the semi-final, and its winner the final against the year's best.
+    league.annualLeader = annualStandings(league)[0].id;
+    if (apertura === clausura) {
+      league.champion = apertura;
+      league.stage = 'done';
+      return;
+    }
+    league.rounds = [[tie(apertura, clausura, 'semi')]];
+    league.stage = 'playoffs';
+    if (![apertura, clausura, league.annualLeader].includes(user)) league.eliminated = true;
+    return;
+  }
+  // Colombia: the first phase sends its top clubs to the two groups (1st, 4th, 5th and 8th;
+  // 2nd, 3rd, 6th and 7th), home and away on the same matchdays.
+  if (phase.key === 'regular') {
+    const top = table.slice(0, worldRules(league).qualifiers).map((r) => r.id);
+    const groups = { A: [top[0], top[3], top[4], top[7]], B: [top[1], top[2], top[5], top[6]] };
+    const a = doubleRoundRobin(groups.A);
+    const b = doubleRoundRobin(groups.B);
+    const from = league.schedule.length;
+    league.schedule.push(...a.map((matches, r) => [...matches, ...b[r]]));
+    league.phases = [...phases, { key: 'groups', from, to: league.schedule.length, groups }];
+    if (!top.includes(user)) league.eliminated = true;
+    return;
+  }
+  const winners = ['A', 'B'].map((g) => phaseStandings(league, index, phase.groups[g])[0].id);
+  league.rounds = [[tie(winners[0], winners[1], 'final')]];
+  league.stage = 'playoffs';
+  if (!winners.includes(user)) league.eliminated = true;
+}
+
+// The ties after the tables: Uruguay's semi-final and final, Colombia's final.
+function playWorldRound(league, userResult) {
+  const round = currentPlayoffRound(league);
+  for (const m of round) playTie(league, m, userResult);
+  const m = round[0];
+  const user = league.userId;
+  if ((m.a === user || m.b === user) && m.winner !== user && !(m.kind === 'semi' && league.annualLeader === user)) {
+    league.eliminated = true;
+  }
+  if (m.kind === 'semi' && m.winner !== league.annualLeader) {
+    league.rounds.push([tie(m.winner, league.annualLeader, 'final')]);
+    if (league.annualLeader === user || m.winner === user) league.eliminated = false;
+    return;
+  }
+  league.champion = m.winner;
   league.stage = 'done';
+}
+
+// With the user out of it, a matchday of the tables played by the computer.
+function simulateRound(league) {
+  league.prevPositions = positionsById(league);
+  league.results.push(league.schedule[league.round].map(([home, away]) => ({
+    home, away, ...simulateMatch(TEAM_BY_ID[home], TEAM_BY_ID[away]),
+  })));
+  league.round++;
+  advanceWorld(league);
 }
 
 const tie = (a, b, kind = null) => ({ a, b, ag: null, bg: null, winner: null, pens: false, kind });
@@ -495,6 +639,14 @@ export function standings(league, zone) {
   return list;
 }
 
+// A sorted table of some clubs from some matchdays.
+function sortedRows(ids, rounds) {
+  const rows = rowsFrom(ids, rounds);
+  const list = ids.map((id) => rows[id]);
+  sortRows(list);
+  return list;
+}
+
 // Points, then goal difference, then goals scored, then code.
 function sortRows(list) {
   list.sort((x, y) => y.pts - x.pts || y.dg - x.dg || y.gf - x.gf
@@ -503,14 +655,20 @@ function sortRows(list) {
 }
 
 function tableRows(league) {
-  const rows = Object.fromEntries([...league.zones.A, ...league.zones.B].map((id) => [id, {
+  return rowsFrom([...league.zones.A, ...league.zones.B], league.results);
+}
+
+// Played, won, drawn, lost, goals and points of some clubs (matches with others are left out).
+function rowsFrom(ids, rounds) {
+  const rows = Object.fromEntries(ids.map((id) => [id, {
     id, pj: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0, dg: 0, pts: 0,
   }]));
 
-  for (const round of league.results) {
+  for (const round of rounds) {
     for (const { home, away, hg, ag } of round) {
       const h = rows[home];
       const a = rows[away];
+      if (!h || !a) continue;
       h.pj++; a.pj++;
       h.gf += hg; h.gc += ag;
       a.gf += ag; a.gc += hg;
@@ -525,6 +683,12 @@ function tableRows(league) {
 }
 
 function positionsById(league) {
+  if (isWorld(league)) {
+    const index = worldPhases(league).indexOf(currentPhase(league));
+    const phase = worldPhases(league)[index];
+    const tables = phase.groups ? Object.values(phase.groups).map((ids) => phaseStandings(league, index, ids)) : [phaseStandings(league, index)];
+    return Object.fromEntries(tables.flat().map((r) => [r.id, r.pos]));
+  }
   return Object.fromEntries(['A', 'B'].flatMap((zone) => standings(league, zone)).map((r) => [r.id, r.pos]));
 }
 

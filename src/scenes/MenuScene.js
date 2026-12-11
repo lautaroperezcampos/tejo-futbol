@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { GAME_W, COLORS, PALETTE, FONTS } from '../config.js';
+import { GAME_W, COLORS, PALETTE, FONTS, WORLD_RULES } from '../config.js';
 import { makeTextures, SPRITE_SCALE } from '../art.js';
 import {
   titleText, uiText, ribbon, goTo, wipeIn, playMenuMusic, optionsButton, openOptions, menuBackground,
@@ -8,6 +8,7 @@ import {
 import { unlockAudio, sfx } from '../sound.js';
 import {
   loadLeague, totalRounds, isFinished as isLeagueFinished, currentPlayoffRound, LEAGUE_KEYS, playoffRoundKey, worldLeagueKey,
+  isWorld, currentPhase,
 } from '../league/league.js';
 import { WORLD_LEAGUES, WORLD_LEAGUE_BY_ID } from '../league/worldTeams.js';
 import { NATION_BY_ID } from '../cup/nations.js';
@@ -281,7 +282,7 @@ export default class MenuScene extends Phaser.Scene {
   makeWorldLeagueCard(key) {
     const league = WORLD_LEAGUE_BY_ID[countryOf(key)];
     const saved = loadLeague(worldLeagueKey(league.id));
-    const status = this.leagueStatus(saved, t('menu.world.sub', { n: league.teams.length }));
+    const status = this.leagueStatus(saved, t(`world.short.${WORLD_RULES[league.id].system}`, { n: league.teams.length }));
     return this.leagueRow(key, league.nation, NATION_BY_ID[league.nation].short, status);
   }
 
@@ -289,6 +290,12 @@ export default class MenuScene extends Phaser.Scene {
   // league, or what the league is like.
   leagueStatus(saved, idle) {
     if (!saved || isLeagueFinished(saved)) return idle;
+    if (saved.stage === 'zones' && isWorld(saved)) {
+      // Each tournament of another country's league counts its own matchdays.
+      const phase = currentPhase(saved);
+      const line = t('menu.league.continue', { round: saved.round - phase.from + 1, total: phase.to - phase.from });
+      return phase.key === 'regular' ? line : `${t(`world.phase.${phase.key}`)} · ${line}`;
+    }
     if (saved.stage === 'zones') return t('menu.league.continue', { round: saved.round + 1, total: totalRounds(saved) });
     const roundKey = playoffRoundKey(saved, saved.rounds.length - 1);
     return roundKey ? t(roundKey) : roundName(currentPlayoffRound(saved).length * 2);

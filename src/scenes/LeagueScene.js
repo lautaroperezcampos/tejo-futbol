@@ -7,7 +7,7 @@ import { TEAM_BY_ID, pickKits } from '../league/teams.js';
 import {
   loadLeague, saveLeague, clearLeague, standings, nextUserMatch, isFinished, totalRounds, recordUserMatch, simulateToEnd,
   currentPlayoffRound, isClassicRound, userZone, isB, LEAGUE_KEYS, simulateUserMatch, playoffRoundKey, isClassicMatch,
-  isWorld, purposeFor,
+  isWorld, purposeFor, worldPhases, currentPhase, worldSystem, worldRules, phaseStandings, annualStandings, mainStandings,
 } from '../league/league.js';
 import { NATION_BY_ID } from '../cup/nations.js';
 import { WORLD_LEAGUE_BY_ID } from '../league/worldTeams.js';
@@ -160,7 +160,16 @@ export default class LeagueScene extends Phaser.Scene {
   availableViews() {
     const l = this.league;
     if (this.world) {
-      const views = l.results.length ? ['zoneA', 'results'] : ['zoneA'];
+      // The tournament being played first, then the earlier ones; the year's table in
+      // Uruguay; the final ties and the results.
+      const phases = worldPhases(l);
+      const current = phases.indexOf(currentPhase(l));
+      const order = [current, ...phases.map((p, i) => i).filter((i) => i !== current && phases[i].from <= l.round).reverse()];
+      const views = [];
+      if (l.rounds.length) views.push('bracket');
+      for (const i of order) views.push(...(phases[i].groups ? ['wgA', 'wgB'] : [`wt${i}`]));
+      if (worldSystem(l) === 'uruguay' && phases[1].from < l.round) views.push('annual');
+      if (l.results.length) views.push('results');
       return l.stage === 'done' ? ['final', ...views] : views;
     }
     const mine = `zone${userZone(l)}`;
@@ -196,6 +205,11 @@ export default class LeagueScene extends Phaser.Scene {
     else if (this.awaitingBracket()) subtitle = t('league.zonesOver', { team: this.user.short, level });
     else if (this.league.stage === 'playoffs') {
       subtitle = t('league.stage', { stage: this.playoffName(this.league.rounds.length - 1), team: this.user.short, level });
+    } else if (this.world) {
+      const phase = currentPhase(this.league);
+      const n = Math.min(this.league.round - phase.from + 1, phase.to - phase.from);
+      subtitle = t('league.round', { round: n, total: phase.to - phase.from, team: this.user.short, level });
+      if (phase.key !== 'regular') subtitle = `${t(`world.phase.${phase.key}`)}  ·  ${subtitle}`;
     } else subtitle = t('league.round', { round, total: totalRounds(this.league), team: this.user.short, level });
     uiText(this, CX, 120, subtitle, 20, PALETTE.yellow);
   }
@@ -270,7 +284,11 @@ export default class LeagueScene extends Phaser.Scene {
       }
       let label = t('cup.simulate');
       if (awaiting) label = t('league.seeBracket');
-      else if (m) label = m.knockout ? t('cup.play') : t('league.play', { n: l.round + 1 });
+      else if (m) {
+        // The other countries' leagues count the matchdays of each tournament.
+        const n = this.world ? l.round - currentPhase(l).from + 1 : l.round + 1;
+        label = m.knockout ? t('cup.play') : t('league.play', { n });
+      }
       this.mainBtn = button(this, m ? 680 : 600, btnY, m ? 230 : 330, 66, label, () => this.mainAction(), m ? 20 : 24);
       footer.push([this.mainBtn, () => this.mainAction()]);
     } else {
@@ -307,13 +325,25 @@ export default class LeagueScene extends Phaser.Scene {
   updateViewButton() {
     const next = this.views[(this.views.indexOf(this.view) + 1) % this.views.length];
     // A single-table league has no zones: its table is just "the table".
-    this.viewBtn.container.list[1].setText(t(this.world && next === 'zoneA' ? 'league.tableBtn' : VIEW_LABEL[next]));
+    this.viewBtn.container.list[1].setText(this.viewLabel(next));
+  }
+
+  viewLabel(view) {
+    if (view.startsWith('wt')) {
+      const { key } = worldPhases(this.league)[Number(view.slice(2))];
+      return t(key === 'regular' ? 'league.tableBtn' : `world.phase.${key}`);
+    }
+    if (view.startsWith('wg')) return t('world.groupBtn', { g: view.slice(2) });
+    if (view === 'annual') return t('world.annualBtn');
+    if (view === 'bracket' && this.world) return t('world.playoffsBtn');
+    return t(VIEW_LABEL[view]);
   }
 
   render() {
     this.content.removeAll(true);
     if (this.view === 'zoneA') this.renderTable('A');
     else if (this.view === 'zoneB') this.renderTable('B');
+    else if (this.view.startsWith('wt') || this.view.startsWith('wg') || this.view === 'annual') this.renderWorldTable(this.view);
     else if (this.view === 'bracket') this.renderBracket();
     else if (this.view === 'results') this.renderResults();
     else this.renderFinal();
@@ -454,15 +484,18 @@ export default class LeagueScene extends Phaser.Scene {
 
   // One zone's table. Marks on the left: in Primera green for the playoffs; in the B gold
   // for the final, green for the reducido and red for the relegation places.
-  renderTable(zone) {
+  // opts (the other countries' leagues): title, rows, legend, mark(i, count), cut (where the
+  // white line goes, or null) and prev (whether to show the ▲ ▼).
+  renderTable(zone, opts = {}) {
     const add = (obj) => this.content.add(obj);
-    add(uiText(this, CX, 156, t(this.world ? 'league.table' : `league.zone${zone}`), 24));
+    add(uiText(this, CX, 156, opts.title ?? t(`league.zone${zone}`), 24));
     const g = this.add.graphics();
     add(g);
     const x0 = 30;
     const w = GAME_W - 60;
-    const rows = standings(this.league, zone);
-    const prev = this.league.prevPositions;
+    const rows = opts.rows ?? standings(this.league, zone);
+    const prev = opts.prev === false ? null : this.league.prevPositions;
+    const cut = 'cut' in opts ? opts.cut : this.b ? LEAGUE_B.reducidoTo : LEAGUE.qualifiers;
     const ROW_H = Math.min(ROW_MAX, Math.floor((BODY_BOTTOM - 40 - TABLE_TOP) / (rows.length + 1)));
 
     g.fillStyle(COLORS.ink, 0.92);
@@ -484,12 +517,12 @@ export default class LeagueScene extends Phaser.Scene {
       if (isUser) g.fillStyle(COLORS.yellow, 1);
       else g.fillStyle(i % 2 ? 0x2a1a5c : 0x24164f, 1);
       g.fillRect(x0, y, w, ROW_H);
-      const mark = this.rowMark(i, rows.length);
+      const mark = opts.mark ? opts.mark(i, rows.length) : this.rowMark(i, rows.length);
       if (mark) {
         g.fillStyle(mark, 1);
         g.fillRect(x0, y, 6, ROW_H);
       }
-      if (!this.world && i === (this.b ? LEAGUE_B.reducidoTo : LEAGUE.qualifiers)) {
+      if (i === cut) {
         g.fillStyle(0xffffff, 0.6);
         g.fillRect(x0, y - 1, w, 2);
       }
@@ -510,7 +543,73 @@ export default class LeagueScene extends Phaser.Scene {
         add(this.add.text(cx, cy, String(stats[k]), style).setOrigin(0.5));
       });
     });
-    add(uiText(this, CX, TABLE_TOP + ROW_H * (rows.length + 1) + 26, t(this.world ? 'league.worldLegend' : this.b ? 'leagueB.legend' : 'league.legend'), 15, '#bfb3ff'));
+    add(uiText(this, CX, TABLE_TOP + ROW_H * (rows.length + 1) + 26, opts.legend ?? t(this.b ? 'leagueB.legend' : 'league.legend'), 15, '#bfb3ff'));
+  }
+
+  // A table of another country's league: a tournament (wt + its index), one of Colombia's
+  // groups (wgA / wgB) or Uruguay's year table (annual), with that system's marks.
+  renderWorldTable(view) {
+    const l = this.league;
+    const phases = worldPhases(l);
+    const system = worldSystem(l);
+    const gold = (i) => (i === 0 ? COLORS.yellow : null);
+    if (view === 'annual') {
+      this.renderTable('A', {
+        title: t('world.annual'), rows: annualStandings(l), legend: t('world.legend.annual'), cut: 1, prev: false,
+        mark: (i) => (i === 0 ? 0x3dd68c : null),
+      });
+      return;
+    }
+    if (view.startsWith('wg')) {
+      const index = phases.findIndex((p) => p.groups);
+      const g = view.slice(2);
+      this.renderTable('A', {
+        title: t('world.group', { g }), rows: phaseStandings(l, index, phases[index].groups[g]),
+        legend: t('world.legend.colGroups'), cut: 1, mark: gold, prev: currentPhase(l) === phases[index],
+      });
+      return;
+    }
+    const index = Number(view.slice(2));
+    const phase = phases[index];
+    const opts = {
+      title: t(phase.key === 'regular' ? 'league.table' : `world.phase.${phase.key}`),
+      rows: phaseStandings(l, index), cut: null, mark: gold, prev: currentPhase(l) === phase,
+      legend: t('league.worldLegend'),
+    };
+    const rules = worldRules(l);
+    if (system === 'double') {
+      const n = rules.relegated;
+      opts.mark = (i, count) => {
+        if (i === 0) return COLORS.yellow;
+        if (i >= count - n) return 0xff4757;
+        if (rules.playoff && i === count - n - 1) return 0xff9f1a;
+        return null;
+      };
+      opts.legend = rules.playoff
+        ? t('world.legend.doublePlayoff', { n, pos: opts.rows.length - n })
+        : t('world.legend.double', { n });
+    } else if (system === 'ac') opts.legend = t('world.legend.ac');
+    else if (system === 'uruguay') opts.legend = t('world.legend.uru');
+    else if (system === 'colombia') {
+      opts.cut = rules.qualifiers;
+      opts.mark = (i) => (i < rules.qualifiers ? 0x3dd68c : null);
+      opts.legend = t('world.legend.colRegular');
+    }
+    this.renderTable('A', opts);
+  }
+
+  // The final ties of another country's league, one under the other.
+  renderWorldPlayoffs() {
+    const l = this.league;
+    const add = (obj) => this.content.add(obj);
+    l.rounds.forEach((round, i) => {
+      const y = TABLE_TOP + i * 170;
+      add(uiText(this, CX, y - 22, this.playoffName(i), 24, PALETTE.yellow));
+      this.drawTie(CX - 180, y + 62, 360, round[0], false, i);
+    });
+    if (l.annualLeader && l.rounds.length === 1 && l.stage === 'playoffs') {
+      add(uiText(this, CX, TABLE_TOP + 200, t('world.annualLeader', { team: TEAM_BY_ID[l.annualLeader].short }), 19, '#bfb3ff'));
+    }
   }
 
   rowMark(i, count) {
@@ -538,6 +637,10 @@ export default class LeagueScene extends Phaser.Scene {
 
   // The whole bracket: four ties on each side, closing in on the final in the middle.
   renderBracket() {
+    if (this.world) {
+      this.renderWorldPlayoffs();
+      return;
+    }
     if (this.b) {
       this.renderPlayoffsB();
       return;
@@ -575,7 +678,7 @@ export default class LeagueScene extends Phaser.Scene {
     const l = this.league;
     const champion = TEAM_BY_ID[l.champion];
     // In the B, both promotions count as winning.
-    const won = this.b ? l.promoted.includes(l.userId) : l.champion === l.userId;
+    const won = userWonLeague(l);
 
     const burst = this.add.image(CX, 400, 'burst').setScale(3.2).setAlpha(won ? 1 : 0.35);
     add(burst);
@@ -584,7 +687,7 @@ export default class LeagueScene extends Phaser.Scene {
     add(this.add.image(CX + 105, 450, kitTexture(this, champion.home, '10')).setScale(0.75));
 
     if (won) {
-      const mine = standings(l, userZone(l)).find((r) => r.id === l.userId);
+      const mine = (this.world ? mainStandings(l) : standings(l, userZone(l))).find((r) => r.id === l.userId);
       const title = !this.b ? t('common.champion') : t(l.champion === l.userId ? 'leagueB.champion' : 'leagueB.promoted');
       const heading = titleText(this, CX, 640, title, this.b ? 72 : 100);
       if (heading.width > GAME_W - 60) heading.setScale((GAME_W - 60) / heading.width);
@@ -594,7 +697,14 @@ export default class LeagueScene extends Phaser.Scene {
       sfx.win();
       this.time.addEvent({ delay: 700, repeat: 4, callback: () => this.confetti() });
     } else {
-      add(titleText(this, CX, 640, t('common.championOf', { team: champion.short }), champion.short.length > 9 ? 52 : 64));
+      // Paraguay crowns two champions: the Apertura's and the Clausura's.
+      const two = l.champion2 && l.champion2 !== l.champion;
+      const heading = two
+        ? t('world.championsAC', { a: champion.short, c: TEAM_BY_ID[l.champion2].short })
+        : t('common.championOf', { team: champion.short });
+      const text = titleText(this, CX, 640, heading, two ? 44 : champion.short.length > 9 ? 52 : 64);
+      if (text.width > GAME_W - 40) text.setScale((GAME_W - 40) / text.width);
+      add(text);
       add(ribbon(this, CX, 735, this.userFinish(), 560, 56));
       add(uiText(this, CX, 820, t('common.nextTime'), 24, PALETTE.yellow));
     }
@@ -604,7 +714,16 @@ export default class LeagueScene extends Phaser.Scene {
   userFinish() {
     const l = this.league;
     if (this.b && l.relegated.includes(l.userId)) return t('leagueB.relegated');
-    if (this.world) return t('league.finishedPos', { pos: standings(l, 'A').find((r) => r.id === l.userId).pos });
+    if (this.world) {
+      if (l.relegated.includes(l.userId)) return t('leagueB.relegated');
+      const lost = l.rounds.findIndex((r) => (r[0].a === l.userId || r[0].b === l.userId) && r[0].winner !== l.userId);
+      if (lost >= 0 && !l.rounds.slice(lost + 1).some((r) => r[0].a === l.userId || r[0].b === l.userId)) {
+        return t('league.outIn', { round: this.playoffName(lost) });
+      }
+      const groups = worldPhases(l).find((p) => p.groups);
+      if (groups && [...groups.groups.A, ...groups.groups.B].includes(l.userId)) return t('world.outGroups');
+      return t('league.finishedPos', { pos: mainStandings(l).find((r) => r.id === l.userId).pos });
+    }
     let last = null;
     for (const r of l.rounds) if (r.some((m) => m.a === l.userId || m.b === l.userId)) last = r;
     if (!last) {
@@ -634,5 +753,6 @@ export default class LeagueScene extends Phaser.Scene {
 
 // The tournament is over and the user's team won it (in the B, got promoted).
 function userWonLeague(league) {
+  if (isWorld(league)) return league.champion === league.userId || league.champion2 === league.userId;
   return isB(league) ? league.promoted.includes(league.userId) : league.champion === league.userId;
 }

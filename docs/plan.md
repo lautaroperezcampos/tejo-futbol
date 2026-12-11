@@ -112,7 +112,9 @@
   de posiciones (liga) y copa del mundo (copa de selecciones).
 - [x] 44. En prueba: ligas de otros países (Brasil, Uruguay, Colombia, Chile, Paraguay,
   Inglaterra, España, Italia, Alemania y Francia), una tabla a una rueda; en LIGA, una lista
-  con la bandera de cada país.
+  con la bandera de cada país. Después, cada una con su sistema real (dos ruedas con
+  descensos, Apertura y Clausura, semifinal y final en Uruguay, cuadrangulares en Colombia)
+  y todos sus clubes en el partido normal y el editor.
 
 ## Modo carrera (por hacer)
 Sos el DT: elegís un club (Primera, B o uno propio) y jugás temporada tras temporada. Se

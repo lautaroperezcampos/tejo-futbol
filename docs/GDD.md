@@ -87,9 +87,23 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
   Francia (las 5 grandes de Europa).
 - Sin nombres reales: cada club va con una sigla, su ciudad y sus colores, como los argentinos.
   Las de Sudamérica usan los clubes de las copas de clubes y suman los que faltan.
-- Formato: **una sola tabla, todos contra todos a una rueda** (Brasil, Inglaterra, España e
-  Italia, 20 clubes y 19 fechas; Alemania y Francia 18; Uruguay, Colombia y Chile 16;
-  Paraguay 12). El primero sale campeón. Como en la B, hay botón SIMULAR.
+- Cada una con **su sistema real** (`WORLD_RULES` en `src/config.js`):
+  - **Inglaterra, España e Italia:** 20 clubes a dos ruedas (38 fechas); el primero es
+    campeón y descienden 3.
+  - **Alemania y Francia:** 18 a dos ruedas (34 fechas); descienden 2 y el 16º juega la
+    promoción (marcado en naranja).
+  - **Brasil:** 20 a dos ruedas; descienden 4. **Chile:** 16 a dos ruedas (30 fechas);
+    descienden 2.
+  - **Paraguay:** Apertura y Clausura, cada uno a dos ruedas (22 fechas): un campeón por
+    torneo.
+  - **Uruguay:** Apertura y Clausura a una rueda (15 fechas cada uno). Si un club gana los
+    dos, es campeón; si no, sus campeones juegan la semifinal y el ganador la final contra
+    el mejor de la tabla anual (si es el mismo, sale campeón directo). Sin el Intermedio.
+  - **Colombia:** todos contra todos a una rueda; los 8 primeros van a dos cuadrangulares
+    de ida y vuelta (1º, 4º, 5º y 8º; 2º, 3º, 6º y 7º) y los ganadores juegan la final a
+    partido único (gol de oro).
+  - Las finales se juegan a partido único con gol de oro, como los playoffs argentinos.
+- Como son muchas fechas, hay botón SIMULAR, como en la B.
 - Cada una se guarda aparte: tener una empezada no toca las demás.
 
 ## Editor

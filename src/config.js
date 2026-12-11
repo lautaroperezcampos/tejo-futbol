@@ -226,6 +226,28 @@ export const LEAGUE = {
 // B Nacional: two zones of 18, home and away, plus one interzonal matchday of classics
 // (src/league/league.js). The zone winners play the final for the first promotion; 2nd to
 // 8th of each zone (and the final's loser) play the "reducido" for the second one.
+// The other countries' leagues (src/league/worldTeams.js), each with its own system:
+//   double    everyone against everyone home and away; the first is the champion and the
+//             last `relegated` go down (`playoff`: the place just above plays a promotion tie)
+//   ac        Apertura and Clausura, each home and away: a champion for each
+//   uruguay   Apertura and Clausura, each single; their champions play a semi-final and the
+//             winner the final against the best of the whole year's table (if one club wins
+//             both, it's the champion)
+//   colombia  everyone against everyone once; the top `qualifiers` go to two groups of 4
+//             (home and away, the "cuadrangulares") and the group winners play the final
+export const WORLD_RULES = {
+  bra: { system: 'double', relegated: 4 },
+  uru: { system: 'uruguay' },
+  col: { system: 'colombia', qualifiers: 8 },
+  chi: { system: 'double', relegated: 2 },
+  par: { system: 'ac' },
+  eng: { system: 'double', relegated: 3 },
+  esp: { system: 'double', relegated: 3 },
+  ita: { system: 'double', relegated: 3 },
+  ger: { system: 'double', relegated: 2, playoff: true },
+  fra: { system: 'double', relegated: 2, playoff: true },
+};
+
 export const LEAGUE_B = {
   reducidoTo: 8, // last zone position in the reducido
   relegated: 2, // per zone

@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { GAME_W, GAME_H, COLORS, PALETTE, WIN_GOALS, FRIENDLY_LENGTHS, PITCHES } from '../config.js';
+import { GAME_W, GAME_H, COLORS, PALETTE, WIN_GOALS, FRIENDLY_LENGTHS, PITCHES, WORLD_RULES } from '../config.js';
 import { makeTextures, kitTexture } from '../art.js';
 import {
   titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton, sportsCard, levelBadge, levelOf, starsOf, menuBackground,
@@ -235,7 +235,7 @@ export default class TeamSelectScene extends Phaser.Scene {
       }[this.purpose] ?? 'team.sub.league';
       const n = this.purpose === 'leagueWorld' ? this.teams.length : 0;
       this.subTxt.setText(this.purpose === 'leagueWorld'
-        ? t('team.sub.world', { n })
+        ? t(`world.short.${WORLD_RULES[this.country].system}`, { n })
         : t(sub, { cup: t(`clubCup.${this.purpose}`) }));
       return;
     }

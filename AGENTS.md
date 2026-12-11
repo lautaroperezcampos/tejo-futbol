@@ -141,8 +141,10 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
 - `src/league/teamsB.js` — los 36 de la B Nacional (`B_TEAMS`) y sus clásicos (`B_CLASSICS`).
 - `src/league/worldTeams.js` — las ligas de otros países (`WORLD_LEAGUES`: id, selección
   de la bandera y clubes) y sus clubes nuevos (`WORLD_CLUBS`; las de Sudamérica también usan
-  los de `src/cup/clubs.js`). En `league.js` son el formato `'world'` (una tabla a una rueda,
-  `league.country`), guardadas en `worldLeagueKey(id)`; `purposeFor(storage)` dice qué
+  los de `src/cup/clubs.js`). En `league.js` son el formato `'world'` (`league.country`), con el sistema
+  de cada país (`WORLD_RULES` de `src/config.js`): sus torneos en `league.phases`,
+  `advanceWorld` pasa de uno a otro y arma los cuadrangulares o las finales
+  (`league.rounds`); guardadas en `worldLeagueKey(id)`; `purposeFor(storage)` dice qué
   selector abre cada liga. En el menú, la página LIGA es una lista (`PAGES.leagues.list`).
 - `src/league/clubEdits.js` — lo que cambia el editor (sigla, nombre, camisetas) y los clubes
   propios (`CUSTOM_CLUBS`), en localStorage (`tejo-futbol-editor-v1`); se aplica al arrancar.
