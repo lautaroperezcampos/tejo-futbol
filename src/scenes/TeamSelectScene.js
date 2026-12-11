@@ -3,7 +3,7 @@ import { GAME_W, GAME_H, COLORS, PALETTE, WIN_GOALS, FRIENDLY_LENGTHS, PITCHES }
 import { makeTextures, kitTexture } from '../art.js';
 import {
   titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton, sportsCard, levelBadge, levelOf, starsOf, menuBackground,
-  backButton, tabBar, SHOW_KEY_HINTS,
+  backButton, tabBar, groupStepper, SHOW_KEY_HINTS,
 } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { TEAMS, CUSTOM_CLUBS, TEAM_BY_ID, pickKits } from '../league/teams.js';
@@ -11,6 +11,8 @@ import { B_TEAMS } from '../league/teamsB.js';
 import { newLeague, saveLeague, LEAGUE_KEYS, worldLeagueKey } from '../league/league.js';
 import { WORLD_LEAGUE_BY_ID } from '../league/worldTeams.js';
 import { NATION_BY_ID } from '../cup/nations.js';
+import { flagTexture } from '../cup/flags.js';
+import { allClubGroups, groupLabel } from '../league/clubGroups.js';
 import { newClubCup, saveClubCup } from '../cup/clubCup.js';
 import { cupClubs, COUNTRIES } from '../cup/clubs.js';
 import SetupPanel from '../setupPanel.js';
@@ -78,7 +80,8 @@ export default class TeamSelectScene extends Phaser.Scene {
     if (this.purpose === 'league') return [primera];
     if (this.purpose === 'career') return [primera, b, ...mine];
     if (this.purpose === 'leagueB') return [b];
-    return [primera, b, ...mine];
+    // A normal match: every club of the game.
+    return allClubGroups();
   }
 
   get teams() {
@@ -195,9 +198,16 @@ export default class TeamSelectScene extends Phaser.Scene {
     this.tabParts?.forEach((part) => part.destroy());
     this.tabParts = [];
     if (this.groups.length < 2) return;
+    // Every league of the game: too many for tabs, an arrow on each side instead.
+    if (this.groups.length > 10) {
+      const group = this.groups[this.groupIndex];
+      const flag = group.flag ? flagTexture(this, group.flag) : null;
+      this.tabParts = groupStepper(this, CX, STRIP.tabsY, groupLabel(group), flag, this.groupIndex, this.groups.length, (i) => this.setGroup(i)).parts;
+      return;
+    }
     // Many tabs (the club cups' countries) get small ones, so they fit in a row.
     const small = this.groups.length > 4 ? { w: 72, h: 52, gap: 6, fontSize: 20 } : {};
-    const labels = this.groups.map((g) => g.text ?? t(g.label));
+    const labels = this.groups.map((g) => groupLabel(g));
     const tabs = tabBar(this, CX, STRIP.tabsY, labels, this.groupIndex, (i) => this.setGroup(i), small);
     this.tabParts = tabs.parts;
   }

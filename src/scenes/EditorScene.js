@@ -5,11 +5,13 @@ import {
 import { makeTextures, kitTexture } from '../art.js';
 import {
   titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton, menuBackground, backButton,
-  tabBar, pressFeedback, SHOW_FOCUS,
+  tabBar, groupStepper, pressFeedback, SHOW_FOCUS,
 } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { TEAMS, CUSTOM_CLUBS } from '../league/teams.js';
 import { B_TEAMS } from '../league/teamsB.js';
+import { allClubGroups, groupLabel } from '../league/clubGroups.js';
+import { flagTexture } from '../cup/flags.js';
 import {
   saveClub, resetClub, isEdited, createCustomClub, deleteCustomClub, rememberOriginal,
 } from '../league/clubEdits.js';
@@ -63,13 +65,9 @@ export default class EditorScene extends Phaser.Scene {
     this.armed = null; // a button waiting for its second press ("¿seguro?")
   }
 
+  // Every club: Primera, B, each other country's league and the user's own (last).
   get groups() {
-    const groups = [
-      { label: 'team.group.primera', teams: TEAMS },
-      { label: 'team.group.b', teams: B_TEAMS },
-    ];
-    if (CUSTOM_CLUBS.length) groups.push({ label: 'team.group.custom', teams: CUSTOM_CLUBS });
-    return groups;
+    return allClubGroups();
   }
 
   get teams() {
@@ -208,7 +206,10 @@ export default class EditorScene extends Phaser.Scene {
       this.stripParts.push(thumb, zone);
       return { thumb, frame, img };
     });
-    const tabs = tabBar(this, CX, TABS_Y, this.groups.map((g) => t(g.label)), this.groupIndex, (i) => this.switchGroup(i));
+    // Too many groups for tabs: the group's flag and name between two arrows.
+    const group = this.groups[this.groupIndex];
+    const flag = group.flag ? flagTexture(this, group.flag) : null;
+    const tabs = groupStepper(this, CX, TABS_Y, groupLabel(group), flag, this.groupIndex, this.groups.length, (i) => this.switchGroup(i));
     this.stripParts.push(...tabs.parts);
   }
 

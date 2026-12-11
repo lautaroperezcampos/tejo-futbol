@@ -541,6 +541,62 @@ export function tabBar(scene, cx, y, labels, index, onPick, { w = 220, h = 58, g
   return { parts, set };
 }
 
+// When there are too many groups for tabs (every league of the game): one yellow pill with
+// the group's flag and name, and an arrow on each side to go to the previous or next one.
+// flagKey: a texture, or null. Returns { parts }.
+export function groupStepper(scene, cx, y, label, flagKey, index, count, onPick) {
+  const W = 440;
+  const H = 62;
+  const R = 30;
+  const parts = [];
+  const bg = scene.add.graphics();
+  bg.fillStyle(COLORS.ink, 1);
+  bg.fillRoundedRect(-W / 2, -H / 2 + 5, W, H, 18);
+  bg.fillStyle(COLORS.yellow, 1);
+  bg.fillRoundedRect(-W / 2, -H / 2, W, H, 18);
+  bg.fillStyle(0xffffff, 0.25);
+  bg.fillRoundedRect(-W / 2 + 8, -H / 2 + 5, W - 16, H * 0.3, 10);
+  bg.lineStyle(5, COLORS.ink, 1);
+  bg.strokeRoundedRect(-W / 2, -H / 2, W, H, 18);
+  const text = scene.add.text(0, 0, label, { fontFamily: FONTS.title, fontSize: '28px', color: PALETTE.ink }).setOrigin(0.5);
+  const pill = [bg, text];
+  if (flagKey) {
+    const flag = scene.add.image(0, 0, flagKey);
+    flag.setScale(36 / flag.height);
+    const gap = 14;
+    const total = flag.displayWidth + gap + text.width;
+    flag.setX(-total / 2 + flag.displayWidth / 2);
+    text.setX(-total / 2 + flag.displayWidth + gap + text.width / 2);
+    pill.push(flag);
+  }
+  const counter = scene.add.text(W / 2 - 16, H / 2 - 12, `${index + 1}/${count}`, {
+    fontFamily: FONTS.ui, fontStyle: '900', fontSize: '13px', color: PALETTE.ink,
+  }).setOrigin(1, 0.5);
+  pill.push(counter);
+  parts.push(scene.add.container(cx, y, pill));
+
+  for (const dir of [-1, 1]) {
+    const x = cx + dir * (W / 2 + R + 14);
+    const g = scene.add.graphics();
+    g.fillStyle(COLORS.ink, 1);
+    g.fillCircle(0, 4, R);
+    g.fillStyle(COLORS.purple, 1);
+    g.fillCircle(0, 0, R);
+    g.lineStyle(5, COLORS.ink, 1);
+    g.strokeCircle(0, 0, R);
+    g.fillStyle(0xffffff, 1);
+    g.fillTriangle(dir * 11, 0, -dir * 7, -11, -dir * 7, 11);
+    const button = scene.add.container(x, y, [g]);
+    const zone = scene.add.zone(x, y, R * 2 + 16, R * 2 + 16).setInteractive({ useHandCursor: true });
+    zone.on('pointerdown', () => {
+      pressFeedback(button);
+      onPick((index + dir + count) % count);
+    });
+    parts.push(button, zone);
+  }
+  return { parts };
+}
+
 // Round "OPCIONES" button with a gear: a click (or the O key) opens the options panel,
 // or runs `onOpen` instead. It also handles the M key, which mutes or unmutes everything;
 // while muted a little red speaker badge shows on the gear.

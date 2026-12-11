@@ -146,7 +146,9 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   selector abre cada liga. En el menú, la página LIGA es una lista (`PAGES.leagues.list`).
 - `src/league/clubEdits.js` — lo que cambia el editor (sigla, nombre, camisetas) y los clubes
   propios (`CUSTOM_CLUBS`), en localStorage (`tejo-futbol-editor-v1`); se aplica al arrancar.
-- `src/scenes/EditorScene.js` — el editor: pestañas Primera / B / Mis clubes, cuatro filas
+- `src/scenes/EditorScene.js` — el editor: todos los clubes (Primera, B, las ligas de otros países y
+  Mis clubes, de `allClubGroups` en `src/league/clubGroups.js`, elegidos con `groupStepper`
+  de `src/ui.js`: bandera y nombre entre dos flechas), cuatro filas
   (sigla, nombre, y una por camiseta con su diseño y sus dos colores; los textos se escriben
   en un cuadro HTML que en el celu abre el teclado, los colores se eligen en una paleta de
   cuadraditos) y botones para crear, restaurar y borrar clubes.
