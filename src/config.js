@@ -187,7 +187,13 @@ export const COLORS = Object.fromEntries(
 export const FONTS = {
   title: '"Bungee", "Arial Black", sans-serif',
   ui: '"Rubik", "Arial", sans-serif',
+  number: '"Lilita One", "Bungee", sans-serif', // the number on the kits
 };
+
+// The number on the kits (menus, tables, end card; on the pitch the eyes go there instead),
+// as fractions of the player's radius: Lilita One in white with a thick black outline and
+// a soft black shadow down and to the right.
+export const KIT_NUMBER = { size: 0.8, stroke: 0.13, shadowX: 0.05, shadowY: 0.07, shadowBlur: 0.05 };
 
 // Phone version (src/mobile.js), in game units (the screen is 820 wide). The match shows
 // only the pitch (crop), under a scoreboard bar, and leaves at least minBand at the

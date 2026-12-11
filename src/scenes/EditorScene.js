@@ -295,6 +295,7 @@ export default class EditorScene extends Phaser.Scene {
 
   change(field, dir) {
     const kit = this.club[field.kit];
+    delete kit.image; // a hand-drawn kit becomes a pattern one once it's changed
     if (field.part === 'pattern') {
       const list = EDITOR.patterns;
       kit.pattern = list[(Math.max(0, list.indexOf(kit.pattern)) + dir + list.length) % list.length];
@@ -396,6 +397,7 @@ export default class EditorScene extends Phaser.Scene {
 
   pickColor(index) {
     const { field } = this.palette;
+    delete this.club[field.kit].image;
     this.club[field.kit].colors[field.part] = EDITOR.colors[index];
     this.closePalette(true);
     sfx.confirm();

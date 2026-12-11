@@ -41,6 +41,13 @@ export function applyClubEdits() {
     if (!club) continue;
     originals[id] ??= copy(club);
     apply(club, fields);
+    // A kit saved untouched before the club got a hand-drawn one keeps the drawing.
+    for (const side of ['home', 'away']) {
+      const kit = club[side];
+      const original = originals[id][side];
+      if (original?.image && !kit.image && kit.pattern === original.pattern
+        && kit.colors.join() === original.colors.join()) kit.image = original.image;
+    }
   }
   for (const club of edits.custom) addCustom(club);
 }

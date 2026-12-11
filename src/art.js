@@ -2,8 +2,9 @@
 // Phaser textures. No image files needed.
 import {
   GAME_W, GAME_H, FIELD, CORNER_R, MID_Y, CENTER_X, GOAL_W, GOAL_DEPTH,
-  MOUTH_L, MOUTH_R, POST_R, PLAYER_R, KIT_MENU_R, BALL_R, PALETTE as C, FONTS,
+  MOUTH_L, MOUTH_R, POST_R, PLAYER_R, KIT_MENU_R, KIT_NUMBER, BALL_R, PALETTE as C, FONTS,
 } from './config.js';
+import { kitImage } from './kitImages.js';
 
 // Sprites are drawn at 2x and shown at half scale so they stay sharp.
 export const SPRITE_SCALE = 0.5;
@@ -47,7 +48,8 @@ export function makeTextures(scene) {
 // Player texture for a team kit, built the first time it's needed. Returns its key.
 // radius: KIT_MENU_R for menus and the scoreboard; the match players use PLAYER_R.
 export function kitTexture(scene, kit, number, radius = KIT_MENU_R) {
-  const key = `kit-${kit.pattern}-${kit.colors.join('-')}-${number}${radius === KIT_MENU_R ? '' : `-r${radius}`}`;
+  const look = kitImage(kit) ? `img-${kit.image}` : `${kit.pattern}-${kit.colors.join('-')}`;
+  const key = `kit-${look}-${number}${radius === KIT_MENU_R ? '' : `-r${radius}`}`;
   if (!scene.textures.exists(key)) {
     const size = (radius + 5) * 2 * S;
     canvasTexture(scene.textures, key, size, size, (ctx) => drawPlayer(ctx, size, kit, number, radius));
@@ -368,9 +370,45 @@ function drawMenuBg(ctx, w, h) {
 
 // ---------- sprites ----------
 
+// The kit number (KIT_NUMBER): white Lilita One, black outline and a soft shadow. R is
+// the player's outer radius in texture pixels.
+function drawKitNumber(ctx, c, R, number) {
+  if (!number) return;
+  const n = KIT_NUMBER;
+  ctx.save();
+  ctx.font = `${Math.round(R * n.size)}px ${FONTS.number}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = R * n.stroke;
+  ctx.strokeStyle = '#000000';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+  ctx.shadowOffsetX = R * n.shadowX;
+  ctx.shadowOffsetY = R * n.shadowY;
+  ctx.shadowBlur = R * n.shadowBlur;
+  ctx.strokeText(number, c, c);
+  ctx.shadowColor = 'transparent';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(number, c, c);
+  ctx.restore();
+}
+
 function drawPlayer(ctx, size, kit, number, radius = PLAYER_R) {
   const c = size / 2;
   const r = radius * S - 2 * S;
+
+  // A kit drawn by hand (src/kitImages.js): its visible part fills the player, outline
+  // included, and only the number goes on top.
+  const drawing = kitImage(kit);
+  if (drawing) {
+    const { img, box } = drawing;
+    const scale = (radius * S * 2) / Math.max(box.w, box.h);
+    const w = box.w * scale;
+    const h = box.h * scale;
+    ctx.drawImage(img, box.x, box.y, box.w, box.h, c - w / 2, c - h / 2, w, h);
+    drawKitNumber(ctx, c, radius * S, number);
+    return;
+  }
 
   ctx.save();
   circle(ctx, c, c, r);
@@ -394,15 +432,7 @@ function drawPlayer(ctx, size, kit, number, radius = PLAYER_R) {
   ctx.fill();
   ctx.restore();
 
-  ctx.font = `${17 * S}px ${FONTS.title}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = 5 * S;
-  ctx.strokeStyle = C.ink;
-  ctx.strokeText(number, c, c + 1 * S);
-  ctx.fillStyle = C.white;
-  ctx.fillText(number, c, c + 1 * S);
+  drawKitNumber(ctx, c, radius * S, number);
 
   circle(ctx, c, c, r);
   ctx.lineWidth = 4 * S;

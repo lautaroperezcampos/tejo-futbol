@@ -3,6 +3,7 @@ import * as Phaser from 'phaser';
 import '@fontsource/bungee/400.css';
 import '@fontsource/rubik/700.css';
 import '@fontsource/rubik/900.css';
+import '@fontsource/lilita-one/400.css';
 import { GAME_W, BOT_LEVELS } from './config.js';
 import { TEAM_BY_ID } from './league/teams.js';
 import { trailerLeague } from './league/league.js';
@@ -24,6 +25,7 @@ import NationSelectScene from './scenes/NationSelectScene.js';
 import CupDrawScene from './scenes/CupDrawScene.js';
 import EditorScene from './scenes/EditorScene.js';
 import { loadFlagImages } from './cup/flagImages.js';
+import { loadKitImages } from './kitImages.js';
 
 // Phaser draws text and textures onto canvases, so the web fonts must be ready first.
 // If they can't load (offline), start anyway with the fallback fonts.
@@ -32,6 +34,7 @@ async function loadFonts() {
     document.fonts.load('40px "Bungee"'),
     document.fonts.load('700 20px "Rubik"'),
     document.fonts.load('900 20px "Rubik"'),
+    document.fonts.load('40px "Lilita One"'),
   ]);
   const timeout = new Promise((resolve) => setTimeout(resolve, 3000));
   await Promise.race([fonts, timeout]).catch(() => {});
@@ -55,7 +58,7 @@ backupSaves();
 applyClubEdits();
 applyTrailerLink();
 setupMobilePage();
-Promise.all([loadFonts(), loadTranslations(), loadFlagImages()]).then(startGame);
+Promise.all([loadFonts(), loadTranslations(), loadFlagImages(), loadKitImages()]).then(startGame);
 
 function startGame() {
   const game = new Phaser.Game({

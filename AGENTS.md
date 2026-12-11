@@ -175,6 +175,14 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   `kitTexture(scene, kit, número, radio)` dibuja la camiseta: en la cancha con `PLAYER_R`; en
   menús, tablas y marcador con `KIT_MENU_R` (el tamaño para el que están armadas esas
   pantallas), así agrandar a los jugadores no desarma ningún menú.
+- `src/kitImages.js` — camisetas dibujadas a mano: un PNG por camiseta en `public/kits/` (512 x 512,
+  fondo transparente, el jugador redondo visto desde arriba con su contorno, brillo y
+  sombreado, **sin número**). Se usan con `image: 'nombre-del-archivo'` en el kit
+  (`src/league/teams.js`, por ejemplo RIV); el `pattern` y los `colors` quedan de respaldo y
+  para el choque de camisetas. Se cargan antes de arrancar el juego. El número de los menús lo
+  escribe el juego encima (Lilita One con contorno y sombra, `KIT_NUMBER` en `src/config.js`).
+  Si el editor cambia el diseño o un color de esa camiseta, deja de usar el dibujo; RESTAURAR
+  lo devuelve.
 - `src/gamepads.js` — joystick (Gamepad API); `padMenu()` lo conecta a los menús.
 - `src/mobile.js` — versión celular: `MOBILE` (pantalla táctil, o `?celular` / `?pc` en el
   link), lado de los controles (`touchInverted`), `vibrate()` y ajustes de la página.

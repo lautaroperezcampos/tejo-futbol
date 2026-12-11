@@ -20,8 +20,8 @@ import { INTL_CLUBS } from '../cup/clubs.js';
 
 export const TEAMS = [
   { id: 'river', short: 'RIV', name: 'RIV', city: 'Buenos Aires', strength: 0.95,
-    home: { pattern: 'sash', colors: ['#ffffff', '#e30613'] },
-    away: { pattern: 'sash', colors: ['#1d1d1d', '#e30613'] } },
+    home: { pattern: 'sash', colors: ['#ffffff', '#e30613'], image: 'riv-titular' },
+    away: { pattern: 'sash', colors: ['#7b2a96', '#e30613'], image: 'riv-suplente' } },
   { id: 'boca', short: 'BOC', name: 'BOC', city: 'Buenos Aires', strength: 0.95,
     home: { pattern: 'band', colors: ['#0b3d91', '#f7c600'] },
     away: { pattern: 'band', colors: ['#f7c600', '#0b3d91'] } },
