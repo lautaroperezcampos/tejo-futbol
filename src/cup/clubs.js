@@ -3,8 +3,8 @@
 // The Argentine entries are Primera clubs (src/league/teams.js).
 //
 // LIB_GROUPS / LIB_PRELIM: foreign clubs straight into the groups of the big cup ("Copa
-// Gloria Eterna"), and those that start in its preliminary round. SUD_GROUPS: foreign clubs
-// straight into the groups of the second cup ("Copa Gran Conquista"); SUD_FIRST: the ones that
+// Libertad"), and those that start in its preliminary round. SUD_GROUPS: foreign clubs
+// straight into the groups of the second cup ("Copa Sudamérica"); SUD_FIRST: the ones that
 // first play a tie against a club of their own country (four per country, two ties each).
 // ARG_LIB / ARG_SUD: the Argentine clubs of each cup (the last ARG_LIB one starts in the
 // preliminary round). SUD_TRANSFERS: the 4 clubs of the big cup's preliminary round that go

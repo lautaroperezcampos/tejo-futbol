@@ -69,8 +69,7 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
 - `src/scenes/MenuScene.js` — portada (el logo grande y JUGAR) y, al tocar JUGAR, los cuatro
   modos uno abajo del otro ocupando toda la pantalla (`layoutModes`, medidas en `MODES`):
   Partido normal (ícono pelota; va directo a elegir equipos contra la IA), Campeonato (LIGA y COPAS;
-  LIGA abre otra página con Primera y B Nacional, y COPAS otra con la copa de selecciones y
-  las dos copas de clubes), Modo carrera (ícono del DT con traje, textura `coach`) y Editor
+  LIGA abre otra página con Primera y B Nacional, y COPAS una lista con las dos copas de América, las dos de Europa, la Copa del Mundo y la personalizada), Modo carrera (ícono del DT con traje, textura `coach`) y Editor
   (ícono del lápiz, textura `pencil`; abre `EditorScene`). Cada página sabe a cuál vuelve (`PAGES[...].parent`). La dificultad y
   los power-ups se eligen en la pantalla "antes de jugar" (`src/setupPanel.js`, clase
   `SetupPanel`, usada por `TeamSelectScene` y `NationSelectScene`).
@@ -94,7 +93,7 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   Lo que cambia entre copas (lógica, guardado, nombre, bandera o camiseta) está en sus
   métodos de arriba; `ClubCupScene` los cambia para las copas de clubes.
 - `src/scenes/ClubCupScene.js` — las dos copas de clubes (`data.kind`: `'lib'`, Copa
-  Gloria Eterna, o `'sud'`, Copa Gran Conquista), con la pantalla de `CupScene` y camisetas.
+  Libertad, o `'sud'`, Copa Sudamérica), con la pantalla de `CupScene` y camisetas.
   Con `data.storage` es la copa del modo carrera (`inCareer`: vuelve a `Career` y no se abandona).
 - `src/career/career.js` — modo carrera: temporadas (liga del club en `LEAGUE_KEYS.career`,
   copa en `CAREER_CUP`), la otra división simulada (`simulateSeason` de `league.js`),
@@ -127,10 +126,22 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   colores, fuerza) y quién entra en cada fase; también los argentinos de cada copa.
   `cupClubs(kind)` son todos los de una copa: los únicos que ofrece `TeamSelectScene` para
   esa copa, con una pestaña por país (`COUNTRIES`).
-- `src/cup/clubCup.js` — copas de clubes: fase previa (solo la Gloria Eterna), 8 grupos de 4
+- `src/cup/clubCup.js` — copas de clubes: fase previa (solo la Libertad), 8 grupos de 4
   a ida y vuelta, octavos a final; cada una se guarda en su clave (`CLUB_CUP_KEYS`). Se
   juega con uno de los clubes de la copa; si el suyo arranca en la fase previa, la juega. Los
-  clubes extranjeros están en `TEAM_BY_ID`. **Sin nombres reales de torneos**: "Copa Gloria Eterna" y "Copa Gran Conquista".
+  clubes extranjeros están en `TEAM_BY_ID`. **Sin nombres reales de torneos**: "Copa Libertad" y "Copa Sudamérica".
+- `src/cup/tournament.js` — las copas de Europa (`'ucl'` Copa de Campeones, `'uel'` Copa
+  Europa: fase liga de 36 a 8 fechas, playoff y llaves; los clubes salen de `euroCupClubs`,
+  con los lugares de `spots` en `WORLD_RULES` y `EURO_CUP` de `src/config.js`) y la copa
+  personalizada (`'custom'`: grupos, eliminación o liga, con clubes o selecciones). Se
+  guardan en `TOURNAMENT_KEYS`. Los clubes del resto de Europa están en
+  `src/league/worldTeams.js` (`EURO_REST_BY_COUNTRY`, bandera en `EURO_NATION`).
+- `src/scenes/TournamentScene.js` — la pantalla de esas copas: la de `CupScene` más la
+  tabla de la fase liga (en páginas de 18). Si el usuario no juega una ronda (top 8 en el
+  playoff), el botón dice SEGUIR y la juega sin él (`simulateRound`).
+- `src/scenes/CustomCupScene.js` — arma la copa personalizada: el panel de "antes de
+  jugar" (`SetupPanel` con `title` y `playLabel`) con el formato y una grilla para elegir
+  los equipos (el primero es el del usuario; AL AZAR completa).
 - Partidos de torneo: `GameScene` recibe `data.match` con `record(userGoals, rivalGoals)`
   y `back` (a dónde vuelve), así sirve igual para la liga y la copa; `knockout: true`
   activa el gol de oro.

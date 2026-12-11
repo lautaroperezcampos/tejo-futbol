@@ -5,11 +5,11 @@
 // clubs go up and down on both sides.
 //   Primera: the playoff finalists and the next best of the whole table (CAREER.libPlaces
 //     in all, the last one through the preliminary round) go to next season's Copa Gloria
-//     Eterna; the next CAREER.sudPlaces to the Copa Gran Conquista. The last
+//     Eterna; the next CAREER.sudPlaces to the Copa Sudamérica. The last
 //     CAREER.relegatedFromA of the whole table go down to the B.
 //   B Nacional: the two promoted clubs go up. If the user's club goes down from the B, the
 //     career is over.
-//   Winning the Gran Conquista also gives a place in next season's Gloria Eterna.
+//   Winning the Sudamérica also gives a place in next season's Libertad.
 // Every season the board sets an objective, by how strong the club is in its division;
 // meeting it (and winning things) gives prestige. Missing it CAREER.firedAfter times in a
 // row gets the coach sacked. At the end of each season other clubs make offers (better
@@ -268,7 +268,7 @@ function startCup(career, kind) {
 }
 
 // The cup is over: how far the club got, a trophy and prestige if it won it, and winning
-// the Gran Conquista gives a place in next season's Gloria Eterna.
+// the Sudamérica gives a place in next season's Libertad.
 function finishCup(career, cup) {
   const user = career.userId;
   const entry = career.history[career.history.length - 1];

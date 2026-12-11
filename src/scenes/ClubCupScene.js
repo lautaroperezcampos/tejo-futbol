@@ -15,7 +15,7 @@ const FLAG_TEXTURE_H = FLAG_H * 2;
 const KIT_GROW = 1.25;
 
 // The two club cups (src/cup/clubCup.js): the same screen as the nations cup, with kits
-// instead of flags. data.kind: 'lib' (Copa Continental) | 'sud' (Copa del Sur).
+// instead of flags. data.kind: 'lib' (Copa Libertad) | 'sud' (Copa Sudamérica).
 export default class ClubCupScene extends CupScene {
   constructor() {
     super('ClubCup');

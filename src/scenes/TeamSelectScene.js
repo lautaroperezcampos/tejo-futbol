@@ -15,6 +15,8 @@ import { flagTexture } from '../cup/flags.js';
 import { allClubGroups, groupLabel } from '../league/clubGroups.js';
 import { newClubCup, saveClubCup } from '../cup/clubCup.js';
 import { cupClubs, COUNTRIES } from '../cup/clubs.js';
+import { newTournament, saveTournament, euroCupClubs, EURO_KINDS } from '../cup/tournament.js';
+import { EURO_NATION } from '../league/worldTeams.js';
 import SetupPanel from '../setupPanel.js';
 import { newCareer } from '../career/career.js';
 import { padMenu } from '../gamepads.js';
@@ -56,6 +58,7 @@ export default class TeamSelectScene extends Phaser.Scene {
     this.country = data.country ?? null;
     this.friendly = { mode: data.mode, level: data.level };
     this.picks = [];
+    this.euroGroups = null;
     this.setup = null;
     this.index = 0;
     this.groupIndex = 0;
@@ -69,6 +72,15 @@ export default class TeamSelectScene extends Phaser.Scene {
       return COUNTRIES
         .map((code) => ({ text: code, teams: clubs.filter((club) => (club.country ?? 'ARG') === code) }))
         .filter((group) => group.teams.length);
+    }
+    if (EURO_KINDS.includes(this.purpose)) {
+      // Who qualifies reads the saved leagues: worked out once.
+      if (this.euroGroups) return this.euroGroups;
+      const clubs = euroCupClubs(this.purpose).map((id) => TEAM_BY_ID[id]);
+      this.euroGroups = Object.entries(EURO_NATION)
+        .map(([code, nation]) => ({ nation, flag: nation, teams: clubs.filter((club) => club.country === code) }))
+        .filter((group) => group.teams.length);
+      return this.euroGroups;
     }
     if (this.purpose === 'leagueWorld') {
       const league = WORLD_LEAGUE_BY_ID[this.country];
@@ -231,7 +243,7 @@ export default class TeamSelectScene extends Phaser.Scene {
     if (this.purpose !== 'friendly') {
       this.titleTxt.setText(t('team.title.league'));
       const sub = {
-        leagueB: 'team.sub.leagueB', lib: 'team.sub.clubCup', sud: 'team.sub.clubCup', career: 'team.sub.career',
+        leagueB: 'team.sub.leagueB', lib: 'team.sub.clubCup', sud: 'team.sub.clubCup', ucl: 'team.sub.clubCup', uel: 'team.sub.clubCup', career: 'team.sub.career',
       }[this.purpose] ?? 'team.sub.league';
       const n = this.purpose === 'leagueWorld' ? this.teams.length : 0;
       this.subTxt.setText(this.purpose === 'leagueWorld'
@@ -356,6 +368,21 @@ export default class TeamSelectScene extends Phaser.Scene {
         onStart: ({ difficulty, hazards }) => {
           saveClubCup(newClubCup(kind, team.id, { difficulty, hazards }));
           goTo(this, 'ClubCup', { kind });
+        },
+      });
+      return;
+    }
+
+    if (EURO_KINDS.includes(this.purpose)) {
+      const team = this.teams[index];
+      const kind = this.purpose;
+      this.openSetup({
+        icons: [{ texture: kitTexture(this, team.home, '10'), scale: 0.55 }],
+        subtitle: t('team.euroCupSetup', { team: team.short, cup: t(`clubCup.${kind}`) }),
+        difficulty: 'medium',
+        onStart: ({ difficulty, hazards }) => {
+          saveTournament(newTournament({ kind, userId: team.id, difficulty, hazards }));
+          goTo(this, 'Tournament', { kind });
         },
       });
       return;

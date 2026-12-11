@@ -235,17 +235,41 @@ export const LEAGUE = {
 //             both, it's the champion)
 //   colombia  everyone against everyone once; the top `qualifiers` go to two groups of 4
 //             (home and away, the "cuadrangulares") and the group winners play the final
+// spots: how many clubs go to each continental cup, from the top of the year's table
+// (lib / sud: Copa Libertad and Copa Sudamérica; ucl / uel: Copa de Campeones and Copa
+// Europa). The European cups take their clubs from these leagues (src/cup/tournament.js).
 export const WORLD_RULES = {
-  bra: { system: 'double', relegated: 4 },
-  uru: { system: 'uruguay' },
-  col: { system: 'colombia', qualifiers: 8 },
-  chi: { system: 'double', relegated: 2 },
-  par: { system: 'ac' },
-  eng: { system: 'double', relegated: 3 },
-  esp: { system: 'double', relegated: 3 },
-  ita: { system: 'double', relegated: 3 },
-  ger: { system: 'double', relegated: 2, playoff: true },
-  fra: { system: 'double', relegated: 2, playoff: true },
+  bra: { system: 'double', relegated: 4, spots: { lib: 6, sud: 6 } },
+  uru: { system: 'uruguay', spots: { lib: 4, sud: 4 } },
+  col: { system: 'colombia', qualifiers: 8, spots: { lib: 4, sud: 4 } },
+  chi: { system: 'double', relegated: 2, spots: { lib: 4, sud: 4 } },
+  par: { system: 'ac', spots: { lib: 4, sud: 4 } },
+  eng: { system: 'double', relegated: 3, spots: { ucl: 4, uel: 2 } },
+  esp: { system: 'double', relegated: 3, spots: { ucl: 4, uel: 2 } },
+  ita: { system: 'double', relegated: 3, spots: { ucl: 4, uel: 2 } },
+  ger: { system: 'double', relegated: 2, playoff: true, spots: { ucl: 4, uel: 2 } },
+  fra: { system: 'double', relegated: 2, playoff: true, spots: { ucl: 3, uel: 2 } },
+};
+
+// The European cups (src/cup/tournament.js): 36 clubs in a league phase of 8 matchdays
+// (8 different rivals each); the top 8 go to the round of 16, 9th to 24th play a playoff
+// round for the other 8 places. rest: how many clubs each country without a league in the
+// game sends (the strongest; the Copa Europa takes the ones after the Copa de Campeones').
+export const EURO_CUP = {
+  teams: 36,
+  matchdays: 8,
+  direct: 8,
+  playoff: 24,
+  rest: {
+    ucl: { POR: 3, NED: 3, BEL: 2, TUR: 2, AUT: 1, SUI: 1, CRO: 1, SRB: 1, DEN: 1, SWE: 1, POL: 1 },
+    uel: { POR: 3, NED: 3, BEL: 3, TUR: 3, AUT: 2, SUI: 2, CRO: 2, SRB: 2, DEN: 2, SWE: 2, POL: 2 },
+  },
+};
+
+// The custom cup (src/scenes/CustomCupScene.js): its formats and how many teams each can have.
+export const CUSTOM_CUP = {
+  formats: ['groups', 'knockout', 'league'],
+  sizes: { groups: [8, 16, 32], knockout: [4, 8, 16, 32], league: [4, 6, 8, 10, 12, 16, 20] },
 };
 
 export const LEAGUE_B = {
@@ -257,8 +281,8 @@ export const LEAGUE_B = {
 // Career mode (src/career/career.js): cup places and relegation from the Primera's whole
 // table, what the board asks for and the prestige each result is worth.
 export const CAREER = {
-  libPlaces: 7, // Copa Gloria Eterna: the finalists and the next best (the 7th plays its preliminary round)
-  sudPlaces: 6, // Copa Gran Conquista: the next 6
+  libPlaces: 7, // Copa Libertad: the finalists and the next best (the 7th plays its preliminary round)
+  sudPlaces: 6, // Copa Sudamérica: the next 6
   relegatedFromA: 2, // the last 2 of the whole Primera table go down
   // Board objective by how the club ranks in strength within its division (1 = strongest).
   objectiveRanks: {

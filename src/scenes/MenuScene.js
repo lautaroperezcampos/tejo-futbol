@@ -15,6 +15,7 @@ import { NATION_BY_ID } from '../cup/nations.js';
 import { flagTexture } from '../cup/flags.js';
 import { loadCup, stageLabel, roundName, isFinished as isCupFinished } from '../cup/cup.js';
 import { loadClubCup, stageLabel as clubStageLabel, isFinished as isClubCupFinished } from '../cup/clubCup.js';
+import { loadTournament, stageLabel as tourStageLabel, isFinished as isTourFinished } from '../cup/tournament.js';
 import { TEAM_BY_ID } from '../league/teams.js';
 import { loadCareer } from '../career/career.js';
 import { padMenu } from '../gamepads.js';
@@ -25,8 +26,9 @@ import { t } from '../i18n.js';
 //   PARTIDO NORMAL -> straight to picking the teams (vs the AI; difficulty and power-ups
 //                     are chosen after, on the "antes de jugar" screen)
 //   CAMPEONATO     -> LIGA (its own page, a list of leagues with their flags: Primera, B
-//                     Nacional and the other countries' ones) and COPAS (its own page:
-//                     nations, Copa Gloria Eterna and Copa Gran Conquista, the club cups)
+//                     Nacional and the other countries' ones) and COPAS (its own page, a
+//                     list: the two cups of America, the two of Europe, the world cup and
+//                     the custom one)
 //   MODO CARRERA   -> the career hub (CareerScene), or picking the club for a new one
 //   EDITOR         -> rename clubs, change their colours, create your own (EditorScene)
 // Each page has a back button in the top-left corner that goes to its parent page.
@@ -45,7 +47,7 @@ const PAGES = {
   main: { title: 'menu.pickMode', keys: ['normal', 'tournament', 'career', 'editor'], parent: 'home' },
   tournament: { title: 'menu.tournament', keys: ['leagues', 'cups'], parent: 'main' },
   leagues: { title: 'menu.league', keys: ['league', 'leagueB', ...WORLD_KEYS], parent: 'tournament', list: true },
-  cups: { title: 'menu.cups', keys: ['cup', 'lib', 'sud'], parent: 'tournament' },
+  cups: { title: 'menu.cups', keys: ['lib', 'sud', 'ucl', 'uel', 'cup', 'custom'], parent: 'tournament', list: true },
 };
 // Each card's page and colour; the place comes from layoutPages (it depends on how tall
 // the screen is).
@@ -60,9 +62,12 @@ const CARDS = {
   league: { page: 'leagues', color: COLORS.purple },
   leagueB: { page: 'leagues', color: COLORS.purple },
   ...Object.fromEntries(WORLD_KEYS.map((key, i) => [key, { page: 'leagues', color: i < 5 ? COLORS.p1 : COLORS.cyan }])),
-  cup: { page: 'cups', color: COLORS.cyan },
   lib: { page: 'cups', color: COLORS.p1 },
-  sud: { page: 'cups', color: COLORS.pink },
+  sud: { page: 'cups', color: COLORS.p1 },
+  ucl: { page: 'cups', color: COLORS.purple },
+  uel: { page: 'cups', color: COLORS.purple },
+  cup: { page: 'cups', color: COLORS.cyan },
+  custom: { page: 'cups', color: COLORS.pink },
 };
 // The cards that open another page of the menu.
 const PAGE_CARDS = ['tournament', 'leagues', 'cups'];
@@ -111,6 +116,9 @@ export default class MenuScene extends Phaser.Scene {
       cup: this.makeCupCard(),
       lib: this.makeClubCupCard('lib'),
       sud: this.makeClubCupCard('sud'),
+      ucl: this.makeTourCard('ucl', 'trophy'),
+      uel: this.makeTourCard('uel', 'trophy'),
+      custom: this.makeTourCard('custom', 'pencil'),
     };
     // The page's title, the back button and the options, all at the top of the screen
     // (on a phone, above the 820 x 1120 layout).
@@ -303,19 +311,25 @@ export default class MenuScene extends Phaser.Scene {
 
   // A thin row of the leagues list: the flag on the left, the name and a line under it.
   leagueRow(key, nationId, name, status) {
+    const flag = this.add.image(0, 0, flagTexture(this, nationId));
+    flag.setScale((CARDS[key].h * 0.56) / flag.height);
+    return this.listRow(key, flag, name, status);
+  }
+
+  // A row of a list page: a picture on the left (a flag, a trophy), the name and a line under it.
+  listRow(key, pic, name, status, picW = pic.displayWidth) {
     const { w, h } = CARDS[key];
     const left = -w / 2;
-    const flag = this.add.image(0, 0, flagTexture(this, nationId));
-    flag.setScale((h * 0.56) / flag.height);
-    flag.setPosition(left + 24 + flag.displayWidth / 2, 0);
-    const textX = left + 48 + flag.displayWidth;
+    pic.setPosition(left + 24 + picW / 2, 0);
+
+    const textX = left + 48 + picW;
     const title = this.cardTitle(textX, -h * 0.16, name, Math.min(30, Math.round(h * 0.4)), 0);
     const sub = uiText(this, textX + 2, h * 0.24, status, Math.min(17, Math.round(h * 0.22))).setOrigin(0, 0.5);
     const room = w / 2 - textX - 20;
     for (const txt of [title, sub]) {
       if (txt.width > room) txt.setScale(room / txt.width);
     }
-    return this.makeCard(key, [flag, title, sub], title);
+    return this.makeCard(key, [pic, title, sub], title);
   }
 
   // Campeonato's COPAS card: opens the page with the nations cup and the two club cups.
@@ -325,26 +339,39 @@ export default class MenuScene extends Phaser.Scene {
     return this.wideCard('cups', cup, t('menu.cups'), [t('menu.cups.sub')]);
   }
 
-  // kind: 'lib' (Copa Gloria Eterna) or 'sud' (Copa Gran Conquista); shows where its saved cup is.
+  // A row of the cups list with its picture (all the same width, so the names line up).
+  cupRow(key, texture, name, status) {
+    const h = CARDS[key].h * 0.8;
+    const pic = this.add.image(0, 0, texture);
+    pic.setScale(h / pic.height);
+    return this.listRow(key, pic, name, status, h * 0.8);
+  }
+
+  // kind: 'lib' (Copa Libertad) or 'sud' (Copa Sudamérica); shows where its saved cup is.
   makeClubCupCard(kind) {
-    const trophy = this.add.image(0, 0, 'trophy');
-    this.sway(trophy, 6, 1100);
     const saved = loadClubCup(kind);
     const subText = saved && !isClubCupFinished(saved)
       ? t('menu.cup.continue', { stage: clubStageLabel(saved).split(' · ')[0] })
       : t(`menu.${kind}.sub`);
-    return this.wideCard(kind, trophy, `${t('menu.clubCup.copa')} ${t(`menu.${kind}`)}`, [subText]);
+    return this.cupRow(kind, 'trophy', t(`clubCup.${kind}`), subText);
+  }
+
+  // The European cups and the custom one (src/cup/tournament.js).
+  makeTourCard(kind, texture) {
+    const saved = loadTournament(kind);
+    const subText = saved && !isTourFinished(saved)
+      ? t('menu.cup.continue', { stage: tourStageLabel(saved) })
+      : t(`menu.${kind}.sub`);
+    return this.cupRow(kind, texture, t(`clubCup.${kind}`), subText);
   }
 
   // The nations cup: the world cup trophy.
   makeCupCard() {
-    const cup = this.add.image(0, 0, 'worldCup');
-    this.sway(cup, 6, 1100);
     const saved = loadCup();
     const subText = saved && !isCupFinished(saved)
       ? t('menu.cup.continue', { stage: stageLabel(saved).split(' · ')[0] })
       : t('menu.cup.sub');
-    return this.wideCard('cup', cup, t('menu.cup'), [subText]);
+    return this.cupRow('cup', 'worldCup', t('menu.cup'), subText);
   }
 
   // active: focused (keyboard / joystick on a PC) or pressed (pressed is shown on phones too).
@@ -461,6 +488,8 @@ export default class MenuScene extends Phaser.Scene {
       goTo(this, ...(loadLeague(storage) ? ['League', { storage }] : ['TeamSelect', { purpose: 'leagueWorld', country }]));
     }
     else if (key === 'lib' || key === 'sud') goTo(this, ...(loadClubCup(key) ? ['ClubCup', { kind: key }] : ['TeamSelect', { purpose: key }]));
+    else if (key === 'ucl' || key === 'uel') goTo(this, ...(loadTournament(key) ? ['Tournament', { kind: key }] : ['TeamSelect', { purpose: key }]));
+    else if (key === 'custom') goTo(this, ...(loadTournament(key) ? ['Tournament', { kind: key }] : ['CustomCup', {}]));
     else if (key === 'normal') goTo(this, 'TeamSelect', { purpose: 'friendly', mode: 'bot', level: this.registry.get('botLevel') ?? 'medium' });
   }
 }

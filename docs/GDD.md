@@ -15,8 +15,10 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
   ascensos, descensos y lo que pide la directiva (ver "Modo carrera").
 - **Liga Argentina:** elegís uno de los 30 equipos y jugás un torneo de dos zonas con playoffs (ver abajo).
 - **B Nacional:** 36 equipos, dos zonas de 18 y dos ascensos (ver "B Nacional").
-- **Copas de clubes:** Copa Gloria Eterna y Copa Gran Conquista, con clubes de toda Sudamérica (ver
-  "Copas de clubes").
+- **Copas:** en Campeonato → COPAS, una lista: las de América (Copa Libertad y Copa
+  Sudamérica), las de Europa (Copa de Campeones y Copa Europa), la Copa del Mundo y la Copa
+  personalizada (ver "Copas de clubes", "Copas de Europa", "Copa de naciones" y "Copa
+  personalizada").
 - **Editor:** cambiar sigla, nombre y camisetas de cualquier club y crear clubes propios
   (ver "Editor").
 - **1 vs 1 local:** dos personas en el mismo teclado.
@@ -105,6 +107,12 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
   - Las finales se juegan a partido único con gol de oro, como los playoffs argentinos.
 - Como son muchas fechas, hay botón SIMULAR, como en la B.
 - Cada una se guarda aparte: tener una empezada no toca las demás.
+- **Copas internacionales:** la tabla que las decide (la única, o la anual en Uruguay y
+  Paraguay; en Colombia la del todos contra todos) marca a la derecha quién va a cada copa:
+  celeste la grande, rosa la segunda (`spots` en `WORLD_RULES`). Brasil: 6 a la Libertad y
+  6 a la Sudamérica; Uruguay, Colombia, Chile y Paraguay: 4 y 4; Inglaterra, España,
+  Italia y Alemania: 4 a la Copa de Campeones y 2 a la Copa Europa; Francia: 3 y 2. Si la
+  liga de un país europeo está terminada, sus clasificados son los que juegan esas copas.
 
 ## Editor
 - Desde el menú principal. Se elige el club con pestañas (Primera, B Nacional, Mis clubes)
@@ -123,13 +131,13 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
 - Desde el menú principal (**MODO CARRERA**). Se elige un club de Primera, de la B o uno
   propio (un club propio arranca en la B), la dificultad y si hay power-ups.
 - **Cada temporada:** primero la liga de tu división (la Primera o la B Nacional, igual que
-  en sus modos). Si el año anterior clasificaste, después jugás la **Copa Gloria Eterna** o la
-  **Copa Gran Conquista**. En la primera temporada juegan las copas los clubes que vienen por
+  en sus modos). Si el año anterior clasificaste, después jugás la **Copa Libertad** o la
+  **Copa Sudamérica**. En la primera temporada juegan las copas los clubes que vienen por
   defecto. La otra división se simula entera, así que en las dos se sube y se baja.
 - **Clasificación a las copas** (tabla general de Primera, las dos zonas juntas): los dos
-  finalistas y los siguientes mejores, 7 en total, van a la Gloria Eterna (el 7º arranca en la
-  fase previa); los 6 siguientes, a la Gran Conquista. Ganar la Gran Conquista también da lugar
-  en la Gloria Eterna del año siguiente.
+  finalistas y los siguientes mejores, 7 en total, van a la Libertad (el 7º arranca en la
+  fase previa); los 6 siguientes, a la Sudamérica. Ganar la Sudamérica también da lugar
+  en la Libertad del año siguiente.
 - **Ascensos y descensos:** suben los dos ascendidos de la B y bajan los 2 últimos de la tabla
   general de Primera. Si tu club desciende de la B, la carrera termina.
 - **Objetivo de la directiva:** al empezar cada temporada, según qué tan fuerte es tu club en
@@ -137,7 +145,7 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
   una copa"; el resto, "no descender". En la B: los 6 más fuertes, "ascender"; del 7º al 18º,
   "entrar al reducido"; el resto, "no descender".
 - **Prestigio:** cumplir el objetivo da +10 y no cumplirlo, -5 (nunca baja de 0). Salir
-  campeón de Primera suma +15, ascender +10, ganar la Gran Conquista +15 y la Gloria Eterna +25.
+  campeón de Primera suma +15, ascender +10, ganar la Sudamérica +15 y la Libertad +25.
 - **Despido:** si fallás el objetivo **dos temporadas seguidas**, la directiva te echa y tenés
   que elegir otro club entre las ofertas.
 - **Ofertas:** al terminar cada temporada te llaman 3 clubes. Cuanto más prestigio, más
@@ -200,19 +208,41 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
 
 ## Copas de clubes
 - En Campeonato → COPAS, al lado de la copa de selecciones. Nombres propios (no los reales):
-  **Copa Gloria Eterna** (la grande) y **Copa Gran Conquista** (la otra).
+  **Copa Libertad** (la grande) y **Copa Sudamérica** (la otra).
 - Se juega solo con los clubes de esa copa, de cualquier país: el selector tiene una
   pestaña por país (ARG, BRA, BOL...). Si tu club arranca en la fase previa, la jugás.
-- **Copa Gloria Eterna:** 22 extranjeros y 6 argentinos directo a los grupos; 4 lugares más
+- **Copa Libertad:** 22 extranjeros y 6 argentinos directo a los grupos; 4 lugares más
   salen de una **fase previa** a partido único entre los 8 mejores del resto (el 7.º
   argentino entre ellos).
-- **Copa Gran Conquista:** 6 brasileños y 6 argentinos directo a los grupos; los otros países
+- **Copa Sudamérica:** 6 brasileños y 6 argentinos directo a los grupos; los otros países
   juegan antes una **fase previa** de llaves entre clubes del mismo país (16 ganadores), y
-  se suman 4 que vienen de la fase previa de la Gloria Eterna.
+  se suman 4 que vienen de la fase previa de la Libertad.
 - **8 grupos de 4 a ida y vuelta** (6 fechas), sorteados por bombos y separando clubes del
   mismo país. Pasan los 2 primeros; después octavos, cuartos, semis y final a partido
   único, con gol de oro.
 - Los clubes extranjeros van con sigla, ciudad y colores, como los argentinos.
+
+## Copas de Europa
+- **Copa de Campeones** (la grande) y **Copa Europa** (la otra), nombres propios. 36 clubes
+  cada una: los de las 5 ligas de Europa según sus lugares (arriba) y los más fuertes de
+  otros 11 países (Portugal, Países Bajos, Bélgica, Turquía, Austria, Suiza, Croacia,
+  Serbia, Dinamarca, Suecia y Polonia), que están solo para las copas. La Copa Europa toma
+  los que siguen a los de la Copa de Campeones.
+- **Fase liga:** una sola tabla de 36; cada club juega 8 fechas contra 8 rivales distintos
+  (se evita cruzar clubes del mismo país). Del 1º al 8º pasan a octavos; del 9º al 24º
+  juegan el **playoff** (9º contra 24º, 10º contra 23º...) y los ganadores enfrentan a los 8
+  primeros (el 1º al ganador de 16º-17º). Después cuartos, semis y final, todo a partido
+  único con gol de oro. Si quedaste entre los 8 primeros, el playoff se juega sin vos
+  (botón SEGUIR).
+- La tabla se ve en dos páginas (1-18 y 19-36), empezando por la tuya.
+
+## Copa personalizada
+- Primero el formato: **clubes o selecciones**, **grupos** (de 4, pasan 2; 8, 16 o 32
+  equipos), **eliminación** directa (4, 8, 16 o 32) o **liga** todos contra todos (de 4 a 20,
+  el primero es campeón), **solo ida o ida y vuelta**, dificultad y power-ups.
+- Después se eligen los equipos en una grilla, liga por liga (o continente por
+  continente): el primero que tocás es el tuyo (dice VOS) y AL AZAR completa el resto.
+- Se juega en la misma pantalla que las copas de Europa y se guarda aparte.
 
 ## Copa de naciones
 - 48 selecciones elegidas por historia y presente, repartidas como un Mundial de 48:

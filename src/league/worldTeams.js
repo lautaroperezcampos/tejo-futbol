@@ -176,8 +176,88 @@ const PAR = raw('PAR', [
   ['tembetary', 'TEM', 'Ypané', 0.34, 'trim', '#d0021b', '#ffffff'],
 ]);
 
+// The rest of Europe: only the clubs that play the two European cups (src/cup/tournament.js),
+// a few per country, strongest first. They have no league of their own.
+const POR = raw('POR', [
+  ['benfica', 'BEN', 'Lisboa', 0.84, 'trim', '#e30613', '#ffffff'],
+  ['sporting', 'SCP', 'Lisboa', 0.84, 'band', '#00a650', '#ffffff'],
+  ['porto', 'FCP', 'Oporto', 0.83, 'stripes', '#0047ab', '#ffffff'],
+  ['braga', 'SCB', 'Braga', 0.74, 'trim', '#d5102b', '#ffffff'],
+  ['guimaraes', 'VSC', 'Guimarães', 0.66, 'trim', '#ffffff', '#111111'],
+  ['famalicao', 'FCF', 'Famalicão', 0.62, 'trim', '#00319c', '#ffffff'],
+]);
+const NED = raw('NED', [
+  ['psv', 'PSV', 'Eindhoven', 0.82, 'stripes', '#ed1c24', '#ffffff'],
+  ['feyenoord', 'FEY', 'Róterdam', 0.8, 'halves', '#ed1c24', '#ffffff'],
+  ['ajax', 'AJX', 'Ámsterdam', 0.8, 'band', '#ffffff', '#d2122e'],
+  ['azalkmaar', 'AZA', 'Alkmaar', 0.72, 'trim', '#db0021', '#ffffff'],
+  ['twente', 'TWE', 'Enschede', 0.68, 'trim', '#e2001a', '#ffffff'],
+  ['utrecht', 'UTR', 'Utrecht', 0.63, 'halves', '#e30613', '#ffffff'],
+]);
+const BEL = raw('BEL', [
+  ['brujas', 'CLB', 'Brujas', 0.77, 'stripes', '#0b2d6e', '#111111'],
+  ['unionsg', 'USG', 'Bruselas', 0.73, 'trim', '#ffd200', '#003da5'],
+  ['anderlecht', 'AND', 'Bruselas', 0.72, 'trim', '#4c2683', '#ffffff'],
+  ['genk', 'GNK', 'Genk', 0.68, 'trim', '#004b93', '#ffffff'],
+  ['gante', 'GNT', 'Gante', 0.65, 'trim', '#00539f', '#ffffff'],
+]);
+const TUR = raw('TUR', [
+  ['galatasaray', 'GAL', 'Estambul', 0.8, 'halves', '#a90432', '#fdb912'],
+  ['fenerbahce', 'FEN', 'Estambul', 0.79, 'stripes', '#002d72', '#ffed00'],
+  ['besiktas', 'BJK', 'Estambul', 0.74, 'stripes', '#111111', '#ffffff'],
+  ['trabzonspor', 'TRA', 'Trebisonda', 0.68, 'stripes', '#800020', '#00aeef'],
+  ['basaksehir', 'IBF', 'Estambul', 0.63, 'trim', '#f26522', '#002855'],
+]);
+const AUT = raw('AUT', [
+  ['salzburgo', 'RBS', 'Salzburgo', 0.74, 'trim', '#ffffff', '#d6001c'],
+  ['sturmgraz', 'STU', 'Graz', 0.67, 'stripes', '#111111', '#ffffff'],
+  ['rapidviena', 'RAP', 'Viena', 0.63, 'band', '#00843d', '#ffffff'],
+]);
+const SUI = raw('SUI', [
+  ['youngboys', 'YBB', 'Berna', 0.72, 'trim', '#ffd200', '#111111'],
+  ['basilea', 'BAS', 'Basilea', 0.68, 'halves', '#e2001a', '#1c3f94'],
+  ['lugano', 'LUG', 'Lugano', 0.62, 'stripes', '#111111', '#ffffff'],
+]);
+const CRO = raw('CRO', [
+  ['dinamozagreb', 'DZG', 'Zagreb', 0.72, 'trim', '#0047ab', '#ffffff'],
+  ['hajduk', 'HAJ', 'Split', 0.66, 'trim', '#ffffff', '#0047ab'],
+  ['rijeka', 'RIJ', 'Rijeka', 0.6, 'band', '#ffffff', '#0072bc'],
+]);
+const SRB = raw('SRB', [
+  ['crvenazvezda', 'CZV', 'Belgrado', 0.72, 'stripes', '#e4002b', '#ffffff'],
+  ['partizan', 'PTZ', 'Belgrado', 0.66, 'stripes', '#111111', '#ffffff'],
+  ['backatopola', 'TSC', 'Bačka Topola', 0.58, 'trim', '#0052a5', '#ffffff'],
+]);
+const DEN = raw('DEN', [
+  ['copenhague', 'FCK', 'Copenhague', 0.7, 'trim', '#ffffff', '#0a2240'],
+  ['midtjylland', 'FCM', 'Herning', 0.68, 'halves', '#111111', '#e30613'],
+  ['brondby', 'BIF', 'Brøndby', 0.62, 'trim', '#ffd700', '#0a4595'],
+]);
+const SWE = raw('SWE', [
+  ['malmo', 'MFF', 'Malmö', 0.66, 'trim', '#84c4ea', '#ffffff'],
+  ['djurgarden', 'DIF', 'Estocolmo', 0.6, 'stripes', '#0a4595', '#87ceeb'],
+  ['hammarby', 'HIF', 'Estocolmo', 0.6, 'stripes', '#00843d', '#ffffff'],
+]);
+const POL = raw('POL', [
+  ['legia', 'LEG', 'Varsovia', 0.64, 'trim', '#ffffff', '#00843d'],
+  ['lechpoznan', 'LPO', 'Poznań', 0.62, 'trim', '#1e3f99', '#ffffff'],
+  ['jagiellonia', 'JAG', 'Białystok', 0.6, 'halves', '#ffd700', '#e30613'],
+]);
+const EURO_REST = [...POR, ...NED, ...BEL, ...TUR, ...AUT, ...SUI, ...CRO, ...SRB, ...DEN, ...SWE, ...POL];
+
+// The flag (src/cup/nations.js) of each country code of the European clubs.
+export const EURO_NATION = {
+  ENG: 'inglaterra', ESP: 'espana', ITA: 'italia', GER: 'alemania', FRA: 'francia', POR: 'portugal', NED: 'paisesbajos',
+  BEL: 'belgica', TUR: 'turquia', AUT: 'austria', SUI: 'suiza', CRO: 'croacia', SRB: 'serbia', DEN: 'dinamarca',
+  SWE: 'suecia', POL: 'polonia',
+};
+// The clubs of the countries without a league in the game, by country code.
+export const EURO_REST_BY_COUNTRY = Object.fromEntries(
+  Object.keys(EURO_NATION).map((code) => [code, EURO_REST.filter((club) => club.country === code).map((club) => club.id)]),
+);
+
 // Every club added here (src/league/teams.js puts them in TEAM_BY_ID).
-export const WORLD_CLUBS = [...ENG, ...ESP, ...ITA, ...GER, ...FRA, ...BRA, ...URU, ...COL, ...CHI, ...PAR];
+export const WORLD_CLUBS = [...ENG, ...ESP, ...ITA, ...GER, ...FRA, ...BRA, ...URU, ...COL, ...CHI, ...PAR, ...EURO_REST];
 
 const ids = (list) => list.map((club) => club.id);
 

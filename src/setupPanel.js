@@ -21,9 +21,10 @@ export default class SetupPanel {
   //   onChange(row, rows): lets a row update the others
   //   onStart({ difficulty, hazards, ...extra keys }), onCancel(): Esc / B
   //   onClosed(): the panel is gone (started or cancelled)
+  //   title / playLabel: the heading and the main button's text (ANTES DE JUGAR / JUGAR)
   constructor(scene, {
     icons = [], vs = icons.length === 2, subtitle = '', extraRows = [], difficulty = null, rememberBotLevel = false,
-    onChange, onStart, onCancel, onClosed,
+    onChange, onStart, onCancel, onClosed, title = t('setup.title'), playLabel = t('setup.play'),
   }) {
     this.scene = scene;
     this.opts = { rememberBotLevel, onChange, onStart, onCancel, onClosed };
@@ -37,8 +38,10 @@ export default class SetupPanel {
     rows.push({ key: 'hazards', label: t('common.powerups'), values: [{ id: false, label: t('common.no') }, { id: true, label: t('common.yes') }], index: scene.registry.get('hazards') ? 1 : 0 });
     this.rows = rows;
 
-    const top = rows.length > 2 ? 230 : 290;
-    const height = 240 + rows.length * 90 + 110;
+    // Without icons the heading goes up and the rows with it.
+    const lift = icons.length ? 0 : 100;
+    const top = rows.length > 4 ? 150 : rows.length > 2 ? 230 : 290;
+    const height = 240 - lift + rows.length * 90 + 110;
     const dim = scene.add.rectangle(0, -GAME_H, GAME_W, GAME_H * 3, COLORS.ink, 0.78).setOrigin(0).setInteractive();
     const panel = scene.add.graphics();
     panel.fillStyle(COLORS.ink, 1);
@@ -54,21 +57,21 @@ export default class SetupPanel {
       parts.push(scene.add.image(x, top + 62, texture).setScale(scale));
     });
     if (vs && icons.length === 2) parts.push(titleText(scene, cx, top + 62, t('common.vs'), 34, PALETTE.yellow));
-    parts.push(titleText(scene, cx, top + 140, t('setup.title'), 40));
-    parts.push(uiText(scene, cx, top + 186, subtitle, 17, PALETTE.yellow));
+    parts.push(titleText(scene, cx, top + 140 - lift, title, 40));
+    parts.push(uiText(scene, cx, top + 186 - lift, subtitle, 17, PALETTE.yellow));
 
     rows.forEach((row, i) => {
-      row.btn = button(scene, cx, top + 250 + i * 90, 500, 66, '', () => {
+      row.btn = button(scene, cx, top + 250 - lift + i * 90, lift ? 560 : 500, 66, '', () => {
         this.focus(i);
         this.change(1);
       }, 22);
       row.btn.zone.on('pointerover', () => this.focus(i));
       parts.push(row.btn.container, row.btn.zone);
     });
-    const hazardsY = top + 250 + (rows.length - 1) * 90;
+    const hazardsY = top + 250 - lift + (rows.length - 1) * 90;
     parts.push(uiText(scene, cx, hazardsY + 48, t('setup.hazardsHint'), 15, PALETTE.cyan));
 
-    this.play = button(scene, cx, top + height - 60, 340, 70, t('setup.play'), () => this.start(), 30);
+    this.play = button(scene, cx, top + height - 60, lift ? 400 : 340, 70, playLabel, () => this.start(), 30);
     this.play.zone.on('pointerover', () => this.focus(rows.length));
     // On a phone no focus is shown, so the button that starts the game stands out on its own.
     if (!SHOW_FOCUS) this.play.setPrimary(true);
