@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { GAME_W, COLORS, PALETTE, FONTS, WORLD_RULES } from '../config.js';
+import { GAME_W, GAME_H, COLORS, PALETTE, FONTS, WORLD_RULES } from '../config.js';
 import { makeTextures, SPRITE_SCALE } from '../art.js';
 import {
   titleText, uiText, ribbon, goTo, wipeIn, playMenuMusic, optionsButton, openOptions, menuBackground,
@@ -36,8 +36,10 @@ const CX = GAME_W / 2;
 // The cards of a page: this wide, a bit shorter than what fits (fill) and at most maxH,
 // centred in the space under the page's title (see layoutPages).
 const CARD = { w: 700, maxH: 300, fill: 0.85, gap: 24, top: 112, bottom: 36 };
-// A page with many rows (the leagues): thinner rows, closer together.
-const LIST = { maxH: 96, fill: 1, gap: 10, top: 20 };
+// A page with many rows (the leagues): tall rows one under the other, more than fit, so
+// the page slides with a finger (or the mouse wheel). drag: how far a finger moves
+// before it's a slide and not a tap.
+const LIST = { h: 150, gap: 16, top: 20, bottom: 30, drag: 12 };
 // The other countries' leagues: a row each on the LIGA page.
 const WORLD_KEYS = WORLD_LEAGUES.map((league) => `lg-${league.id}`);
 const countryOf = (key) => key.slice(3);
@@ -128,9 +130,10 @@ export default class MenuScene extends Phaser.Scene {
     };
     // The page's title, the back button and the options, all at the top of the screen
     // (on a phone, above the 820 x 1120 layout).
-    this.pageRibbon = this.add.container(CX, view.top + 54);
-    this.backBtn = backButton(this, () => this.goBack(), 52, view.top + 52);
-    optionsButton(this, GAME_W - 52, view.top + 52);
+    this.makeListScroll(view);
+    this.pageRibbon = this.add.container(CX, view.top + 54).setDepth(10);
+    this.backBtn = backButton(this, () => this.goBack(), 52, view.top + 52).setDepth(10);
+    optionsButton(this, GAME_W - 52, view.top + 52).setDepth(10);
 
     // Key hints, on the cover only (the other pages are full of cards).
     this.hints = [
@@ -178,13 +181,89 @@ export default class MenuScene extends Phaser.Scene {
     for (const page of Object.keys(PAGES)) {
       if (page === 'home') continue;
       const keys = PAGES[page].keys;
-      const { maxH, fill, gap, top: extra = 0 } = PAGES[page].list ? LIST : CARD;
+      if (PAGES[page].list) {
+        const first = top + LIST.top;
+        keys.forEach((key, i) => Object.assign(CARDS[key], { x: CX, y: first + LIST.h / 2 + i * (LIST.h + LIST.gap), w: CARD.w, h: LIST.h }));
+        const end = first + keys.length * (LIST.h + LIST.gap) - LIST.gap + LIST.bottom;
+        Object.assign(PAGES[page], { listTop: first, maxScroll: Math.max(0, end - view.bottom) });
+        continue;
+      }
+      const { maxH, fill, gap, top: extra = 0 } = CARD;
       const space = room - extra;
       const h = Math.min(maxH, fill * (space - gap * (keys.length - 1)) / keys.length);
       const used = h * keys.length + gap * (keys.length - 1);
       const first = top + extra + (space - used) / 2;
       keys.forEach((key, i) => Object.assign(CARDS[key], { x: CX, y: first + h / 2 + i * (h + gap), w: CARD.w, h }));
     }
+  }
+
+  // ---------- sliding lists ----------
+
+  // The pages with many rows slide: a copy of the background covers the top so the rows
+  // go under the title, a thin bar on the right shows where you are, and a finger (or the
+  // mouse wheel) moves them.
+  makeListScroll(view) {
+    const listTop = Math.min(...Object.values(PAGES).filter((p) => p.list).map((p) => p.listTop));
+    const bg = this.add.image(CX, view.top, 'menuBg').setOrigin(0.5, 0).setScale(view.h / GAME_H).setDepth(5);
+    bg.setCrop(0, 0, bg.frame.width, (listTop - 8 - view.top) / bg.scaleY);
+    this.listCover = bg.setVisible(false);
+    this.scrollBar = this.add.graphics().setDepth(6);
+    this.listScroll = 0;
+    this.drag = null;
+    this.input.on('pointerdown', (pointer) => {
+      if (!PAGES[this.page]?.list) return;
+      this.drag = { y: pointer.y, scroll: this.listScroll, moved: false };
+    });
+    this.input.on('pointermove', (pointer) => {
+      if (!this.drag || !pointer.isDown) return;
+      const dy = pointer.y - this.drag.y;
+      if (Math.abs(dy) > LIST.drag) this.drag.moved = true;
+      if (this.drag.moved) this.scrollList(this.drag.scroll - dy);
+    });
+    this.input.on('wheel', (pointer, objects, dx, dy) => {
+      if (PAGES[this.page]?.list) this.scrollList(this.listScroll + dy * 0.6);
+    });
+  }
+
+  // Slides the current list page to `value` (clamped).
+  scrollList(value) {
+    const page = PAGES[this.page];
+    if (!page?.list) return;
+    this.listScroll = Math.max(0, Math.min(page.maxScroll, value));
+    for (const key of page.keys) {
+      const { container, zone } = this.cards[key];
+      container.y = CARDS[key].y - this.listScroll;
+      zone.y = container.y;
+    }
+    this.drawScrollBar();
+  }
+
+  drawScrollBar() {
+    const page = PAGES[this.page];
+    this.scrollBar.clear();
+    if (!page?.list || !page.maxScroll) return;
+    const view = this.visibleArea();
+    const top = page.listTop;
+    const room = view.bottom - 20 - top;
+    const content = room + page.maxScroll;
+    const barH = Math.max(60, room * (room / content));
+    const y = top + (room - barH) * (this.listScroll / page.maxScroll);
+    this.scrollBar.fillStyle(COLORS.ink, 0.5);
+    this.scrollBar.fillRoundedRect(GAME_W - 18, top, 8, room, 4);
+    this.scrollBar.fillStyle(COLORS.yellow, 1);
+    this.scrollBar.fillRoundedRect(GAME_W - 18, y, 8, barH, 4);
+  }
+
+  // Keyboard / joystick: slides so the focused row is whole on screen.
+  showFocused(key) {
+    const page = PAGES[this.page];
+    if (!page?.list) return;
+    const { y, h } = CARDS[key];
+    const view = this.visibleArea();
+    const top = y - h / 2 - page.listTop;
+    const bottom = y + h / 2 + 20 - view.bottom;
+    if (top < this.listScroll) this.scrollList(top);
+    else if (bottom > this.listScroll) this.scrollList(bottom);
   }
 
   // ---------- cards ----------
@@ -196,7 +275,12 @@ export default class MenuScene extends Phaser.Scene {
     const container = this.add.container(x, y, [bg, ...children]);
     const zone = this.add.zone(x, y, w, h).setInteractive({ useHandCursor: true });
     if (SHOW_FOCUS) zone.on('pointerover', () => this.setFocus(key));
-    zone.on('pointerdown', () => this.press(key));
+    if (PAGES[CARDS[key].page]?.list) {
+      zone.on('pointerup', (pointer) => {
+        if (this.drag?.moved || pointer.worldY < PAGES[this.page].listTop - 6) return;
+        this.press(key);
+      });
+    } else zone.on('pointerdown', () => this.press(key));
     return { key, container, bg, title, zone };
   }
 
@@ -289,21 +373,32 @@ export default class MenuScene extends Phaser.Scene {
     const b = key === 'leagueB';
     const saved = loadLeague(b ? LEAGUE_KEYS.b : LEAGUE_KEYS.primera);
     const name = `${NATION_BY_ID.argentina.short} · ${t(b ? 'menu.leagueB' : 'team.group.primera')}`;
-    return this.leagueRow(key, 'argentina', name, this.leagueStatus(saved, t(b ? 'menu.leagueB.sub' : 'menu.league.sub')));
+    const about = t(b ? 'menu.leagueB.sub' : 'menu.league.sub');
+    return this.leagueRow(key, 'argentina', name, about, this.leagueProgress(saved) ?? t(b ? 'menu.leagueB.more' : 'menu.league.more'), !!this.leagueProgress(saved));
   }
 
   // Another country's league: its flag and name, and where the saved one is.
   makeWorldLeagueCard(key) {
     const league = WORLD_LEAGUE_BY_ID[countryOf(key)];
     const saved = loadLeague(worldLeagueKey(league.id));
-    const status = this.leagueStatus(saved, t(`world.short.${WORLD_RULES[league.id].system}`, { n: league.teams.length }));
-    return this.leagueRow(key, league.nation, NATION_BY_ID[league.nation].short, status);
+    const rules = WORLD_RULES[league.id];
+    const about = t(`world.short.${rules.system}`, { n: league.teams.length });
+    // The places for the continental cups, if there's no league going on.
+    const [[a, n], [b, m]] = Object.entries(rules.spots);
+    const cups = t('menu.world.cups', { n, a: t(`clubCup.${a}`), m, b: t(`clubCup.${b}`) });
+    const progress = this.leagueProgress(saved);
+    return this.leagueRow(key, league.nation, NATION_BY_ID[league.nation].short, about, progress ?? cups, !!progress);
   }
 
   // What a league row says under its name: the matchday or playoff round of the saved
   // league, or what the league is like.
   leagueStatus(saved, idle) {
-    if (!saved || isLeagueFinished(saved)) return idle;
+    return this.leagueProgress(saved) ?? idle;
+  }
+
+  // Where a saved league is ("Seguir: fecha 3 de 38", a playoff round), or null.
+  leagueProgress(saved) {
+    if (!saved || isLeagueFinished(saved)) return null;
     if (saved.stage === 'zones' && isWorld(saved)) {
       // Each tournament of another country's league counts its own matchdays.
       const phase = currentPhase(saved);
@@ -315,27 +410,23 @@ export default class MenuScene extends Phaser.Scene {
     return roundKey ? t(roundKey) : roundName(currentPlayoffRound(saved).length * 2);
   }
 
-  // A thin row of the leagues list: the flag on the left, the name and a line under it.
-  leagueRow(key, nationId, name, status) {
-    const flag = this.add.image(0, 0, flagTexture(this, nationId));
-    flag.setScale((CARDS[key].h * 0.56) / flag.height);
-    return this.listRow(key, flag, name, status);
-  }
-
-  // A row of a list page: a picture on the left (a flag, a trophy), the name and a line under it.
-  listRow(key, pic, name, status, picW = pic.displayWidth) {
+  // A row of the leagues list: the big flag on the left, the name and two lines: what the
+  // league is like and either where the saved one is (yellow) or something more about it.
+  leagueRow(key, nationId, name, about, more, going = false) {
     const { w, h } = CARDS[key];
     const left = -w / 2;
-    pic.setPosition(left + 24 + picW / 2, 0);
-
-    const textX = left + 48 + picW;
-    const title = this.cardTitle(textX, -h * 0.16, name, Math.min(30, Math.round(h * 0.4)), 0);
-    const sub = uiText(this, textX + 2, h * 0.24, status, Math.min(17, Math.round(h * 0.22))).setOrigin(0, 0.5);
-    const room = w / 2 - textX - 20;
-    for (const txt of [title, sub]) {
+    const flag = this.add.image(0, 0, flagTexture(this, nationId));
+    flag.setScale((h * 0.5) / flag.height);
+    flag.setPosition(left + 30 + flag.displayWidth / 2, 0);
+    const textX = left + 58 + flag.displayWidth;
+    const title = this.cardTitle(textX, -h * 0.22, name, 36, 0);
+    const line1 = uiText(this, textX + 2, h * 0.1, about, 20).setOrigin(0, 0.5);
+    const line2 = uiText(this, textX + 2, h * 0.3, more, 19, going ? PALETTE.yellow : '#e9e4ff').setOrigin(0, 0.5);
+    const room = w / 2 - textX - 22;
+    for (const txt of [title, line1, line2]) {
       if (txt.width > room) txt.setScale(room / txt.width);
     }
-    return this.makeCard(key, [pic, title, sub], title);
+    return this.makeCard(key, [flag, title, line1, line2], title);
   }
 
   // Campeonato's COPAS card: opens the page with the nations cup and the two club cups.
@@ -438,6 +529,11 @@ export default class MenuScene extends Phaser.Scene {
       this.pageRibbon.add(ribbon(this, 0, 0, title, Math.min(540, title.length * 24 + 80), 52));
     }
     this.backBtn.setVisible(!home);
+    this.listCover.setVisible(!!PAGES[page].list);
+    this.listScroll = 0;
+    this.drag = null;
+    this.scrollList(0);
+    if (!PAGES[page].list) this.scrollBar.clear();
 
     this.focus = null;
     // Going back focuses the card you came from.
@@ -453,6 +549,7 @@ export default class MenuScene extends Phaser.Scene {
     if (!silent) sfx.select();
     this.focus = key;
     this.registry.set('menuFocus', key);
+    this.showFocused(key);
     for (const card of Object.values(this.cards)) {
       if (CARDS[card.key].page === this.page) this.drawCard(card, card.key === key);
     }

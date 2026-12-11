@@ -14,7 +14,7 @@ import { NATION_BY_ID } from '../cup/nations.js';
 import { flagTexture } from '../cup/flags.js';
 import { allClubGroups, groupLabel } from '../league/clubGroups.js';
 import { newClubCup, saveClubCup } from '../cup/clubCup.js';
-import { cupClubs, COUNTRIES } from '../cup/clubs.js';
+import { cupClubs, COUNTRIES, COUNTRY_FLAG } from '../cup/clubs.js';
 import { newTournament, saveTournament, euroCupClubs, EURO_KINDS } from '../cup/tournament.js';
 import { EURO_NATION } from '../league/worldTeams.js';
 import SetupPanel from '../setupPanel.js';
@@ -70,7 +70,7 @@ export default class TeamSelectScene extends Phaser.Scene {
     if (this.purpose === 'lib' || this.purpose === 'sud') {
       const clubs = cupClubs(this.purpose).map((id) => TEAM_BY_ID[id]);
       return COUNTRIES
-        .map((code) => ({ text: code, teams: clubs.filter((club) => (club.country ?? 'ARG') === code) }))
+        .map((code) => ({ nation: COUNTRY_FLAG[code], flag: COUNTRY_FLAG[code], teams: clubs.filter((club) => (club.country ?? 'ARG') === code) }))
         .filter((group) => group.teams.length);
     }
     if (EURO_KINDS.includes(this.purpose)) {
@@ -211,7 +211,7 @@ export default class TeamSelectScene extends Phaser.Scene {
     this.tabParts = [];
     if (this.groups.length < 2) return;
     // Every league of the game: too many for tabs, an arrow on each side instead.
-    if (this.groups.length > 10) {
+    if (this.groups.length > 10 || this.groups.every((group) => group.flag)) {
       const group = this.groups[this.groupIndex];
       const flag = group.flag ? flagTexture(this, group.flag) : null;
       this.tabParts = groupStepper(this, CX, STRIP.tabsY, groupLabel(group), flag, this.groupIndex, this.groups.length, (i) => this.setGroup(i)).parts;

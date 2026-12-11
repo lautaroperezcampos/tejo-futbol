@@ -49,6 +49,8 @@ import qa from 'flag-icons/flags/4x3/qa.svg?url';
 import iq from 'flag-icons/flags/4x3/iq.svg?url';
 import uz from 'flag-icons/flags/4x3/uz.svg?url';
 import nz from 'flag-icons/flags/4x3/nz.svg?url';
+import bo from 'flag-icons/flags/4x3/bo.svg?url';
+import ve from 'flag-icons/flags/4x3/ve.svg?url';
 
 // Nation id (src/cup/nations.js) -> its flag file.
 const FILES = {
@@ -59,6 +61,8 @@ const FILES = {
   senegal: sn, nigeria: ng, camerun: cm, egipto: eg, ghana: gh, argelia: dz, costamarfil: ci, tunez: tn,
   japon: jp, corea: kr, iran: ir, australia: au, arabia: sa, qatar: qa, irak: iq, uzbekistan: uz,
   nzelanda: nz,
+  // Not among the 48 nations: only for their clubs in the cups of America.
+  bolivia: bo, venezuela: ve,
 };
 
 // The files are 4:3; they're drawn at this size before being cropped to the game's flags.

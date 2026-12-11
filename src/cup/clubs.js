@@ -124,6 +124,11 @@ export const SUD_GROUPS = ['saopaulo', 'gremio', 'bragantino', 'atleticomg', 'sa
 export const SUD_TRANSFERS = ['juventudlp', 'ohiggins', 'botafogo', 'carabobo'];
 
 export const COUNTRIES = ['ARG', 'BRA', 'BOL', 'CHI', 'COL', 'ECU', 'PAR', 'PER', 'URU', 'VEN'];
+// The flag of each country (src/cup/nations.js; Bolivia and Venezuela only have the flag).
+export const COUNTRY_FLAG = {
+  ARG: 'argentina', BRA: 'brasil', BOL: 'bolivia', CHI: 'chile', COL: 'colombia', ECU: 'ecuador',
+  PAR: 'paraguay', PER: 'peru', URU: 'uruguay', VEN: 'venezuela',
+};
 
 export function cupClubs(kind) {
   return kind === 'lib'

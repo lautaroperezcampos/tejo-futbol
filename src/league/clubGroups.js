@@ -22,5 +22,6 @@ export function allClubGroups() {
 // The name of a group, as shown on its tab.
 export function groupLabel(group) {
   if (group.text) return group.text;
-  return group.nation ? NATION_BY_ID[group.nation].short : t(group.label);
+  if (group.nation) return NATION_BY_ID[group.nation]?.short ?? t(`country.${group.nation}`);
+  return t(group.label);
 }

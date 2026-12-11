@@ -156,7 +156,7 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   de cada país (`WORLD_RULES` de `src/config.js`): sus torneos en `league.phases`,
   `advanceWorld` pasa de uno a otro y arma los cuadrangulares o las finales
   (`league.rounds`); guardadas en `worldLeagueKey(id)`; `purposeFor(storage)` dice qué
-  selector abre cada liga. En el menú, la página LIGA es una lista (`PAGES.leagues.list`).
+  selector abre cada liga. En el menú, la página LIGA es una lista (`PAGES.leagues.list`) de filas grandes que se desliza con el dedo o la rueda (`makeListScroll`, `scrollList`; un recorte del fondo tapa las filas bajo el título).
 - `src/league/clubEdits.js` — lo que cambia el editor (sigla, nombre, camisetas) y los clubes
   propios (`CUSTOM_CLUBS`), en localStorage (`tejo-futbol-editor-v1`); se aplica al arrancar.
 - `src/scenes/EditorScene.js` — el editor: todos los clubes (Primera, B, las ligas de otros países y

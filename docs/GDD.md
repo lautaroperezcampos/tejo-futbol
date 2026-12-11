@@ -108,6 +108,9 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
   - Las finales se juegan a partido único con gol de oro, como los playoffs argentinos.
 - Como son muchas fechas, hay botón SIMULAR, como en la B.
 - Cada una se guarda aparte: tener una empezada no toca las demás.
+- En el menú, LIGA es una lista que se desliza con el dedo: cada fila tiene la bandera, el
+  nombre, cuántos clubes y cómo se juega, y a qué copas clasifica (o por qué fecha va la
+  liga guardada).
 - **Copas internacionales:** la tabla que las decide (la única, o la anual en Uruguay y
   Paraguay; en Colombia la del todos contra todos) marca a la derecha quién va a cada copa:
   celeste la grande, rosa la segunda (`spots` en `WORLD_RULES`). Brasil: 6 a la Libertad y
@@ -210,8 +213,8 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
 ## Copas de clubes
 - En Campeonato → COPAS, al lado de la copa de selecciones. Nombres propios (no los reales):
   **Copa Libertad** (la grande) y **Copa Sudamérica** (la otra).
-- Se juega solo con los clubes de esa copa, de cualquier país: el selector tiene una
-  pestaña por país (ARG, BRA, BOL...). Si tu club arranca en la fase previa, la jugás.
+- Se juega solo con los clubes de esa copa, de cualquier país: el selector va país por país
+  con su bandera y dos flechas, como el de las copas de Europa. Si tu club arranca en la fase previa, la jugás.
 - **Copa Libertad:** 22 extranjeros y 6 argentinos directo a los grupos; 4 lugares más
   salen de una **fase previa** a partido único entre los 8 mejores del resto (el 7.º
   argentino entre ellos).
