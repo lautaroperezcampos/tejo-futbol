@@ -299,7 +299,10 @@ export default class GameScene extends Phaser.Scene {
       sizeTarget: 1,
       sizeUntil: 0, // play time until which sizeTarget lasts
     };
-    p.sprite = this.add.image(p.x, p.y, texture).setScale(SPRITE_SCALE).setDepth(4);
+    // Kits are drawn the right way up for the player at the bottom; the one at the top faces
+    // the other way, so its kit turns around (the eyes are drawn apart and stay as they are).
+    p.sprite = this.add.image(p.x, p.y, texture).setScale(SPRITE_SCALE).setDepth(4)
+      .setAngle(side === 'top' ? 180 : 0);
     return p;
   }
 

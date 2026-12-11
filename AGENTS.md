@@ -206,6 +206,8 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   escribe el juego encima (Lilita One con contorno y sombra, `KIT_NUMBER` en `src/config.js`).
   Si el editor cambia el diseño o un color de esa camiseta, deja de usar el dibujo; RESTAURAR
   lo devuelve.
+  Las camisetas se dibujan derechas para el jugador de abajo; en la cancha la del jugador de
+  arriba se gira 180° (`makePlayer`), los ojitos no.
 - `src/gamepads.js` — joystick (Gamepad API); `padMenu()` lo conecta a los menús.
 - `src/mobile.js` — versión celular: `MOBILE` (pantalla táctil, o `?celular` / `?pc` en el
   link), lado de los controles (`touchInverted`), `vibrate()` y ajustes de la página.
