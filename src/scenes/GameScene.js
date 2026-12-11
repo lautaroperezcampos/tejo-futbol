@@ -299,10 +299,8 @@ export default class GameScene extends Phaser.Scene {
       sizeTarget: 1,
       sizeUntil: 0, // play time until which sizeTarget lasts
     };
-    // Kits are drawn the right way up for the player at the bottom; the one at the top faces
-    // the other way, so its kit turns around (the eyes are drawn apart and stay as they are).
-    p.sprite = this.add.image(p.x, p.y, texture).setScale(SPRITE_SCALE).setDepth(4)
-      .setAngle(side === 'top' ? 180 : 0);
+    // The kit turns with the eyes (renderFrame): its top faces wherever the player looks.
+    p.sprite = this.add.image(p.x, p.y, texture).setScale(SPRITE_SCALE).setDepth(4);
     return p;
   }
 
@@ -2047,6 +2045,9 @@ export default class GameScene extends Phaser.Scene {
     for (const p of [this.p1, this.p2]) {
       p.squash = Math.max(0, p.squash - realDt * 5);
       p.sprite.setPosition(p.x, p.y);
+      // Kits are drawn the right way up looking up the pitch; they turn to face the ball,
+      // like the eyes (drawEyes), so the top of the drawing is always where the eyes are.
+      p.sprite.setRotation(Math.atan2(b.y - p.y, b.x - p.x) + Math.PI / 2);
       p.sprite.setScale(SPRITE_SCALE * p.size * (1 + 0.2 * p.squash), SPRITE_SCALE * p.size * (1 - 0.2 * p.squash));
       if (p.kickHeld) {
         this.rings.lineStyle(5, 0xffffff, 0.9);
