@@ -132,8 +132,17 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
 - Todo se guarda al instante en el navegador (o en el celular) y se ve en todo el juego.
 
 ## Modo carrera
-- Desde el menú principal (**MODO CARRERA**). Se elige un club de Primera, de la B o uno
-  propio (un club propio arranca en la B), la dificultad y si hay power-ups.
+- Desde el menú principal (**MODO CARRERA**). Se elige un club de Primera, de la B, uno
+  propio (un club propio arranca en la B) o de la liga de otro país, la dificultad y si hay
+  power-ups.
+- **Clubes de otros países:** juegan la liga de su país con su sistema. Los lugares de copa
+  de esa liga (los de "Copas de Europa" y de las ligas de Sudamérica) llevan a la Copa
+  Libertad / Copa Sudamérica (Sudamérica) o a la Copa de Campeones / Copa Europa (Europa),
+  que se juegan después de la liga; en la primera temporada van los clubes más fuertes.
+  Ganar la copa chica da lugar en la grande del año siguiente. Esas ligas no tienen segunda
+  división: si tu club desciende, te echan. Objetivo: los 2 más fuertes de la liga, "salir
+  campeón"; hasta la cantidad de lugares de copa, "clasificar a una copa"; el resto, "no
+  descender". Ganar la Copa de Campeones suma +30 de prestigio y la Copa Europa +18.
 - **Cada temporada:** primero la liga de tu división (la Primera o la B Nacional, igual que
   en sus modos). Si el año anterior clasificaste, después jugás la **Copa Libertad** o la
   **Copa Sudamérica**. En la primera temporada juegan las copas los clubes que vienen por
@@ -152,7 +161,7 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
   campeón de Primera suma +15, ascender +10, ganar la Sudamérica +15 y la Libertad +25.
 - **Despido:** si fallás el objetivo **dos temporadas seguidas**, la directiva te echa y tenés
   que elegir otro club entre las ofertas.
-- **Ofertas:** al terminar cada temporada te llaman 3 clubes. Cuanto más prestigio, más
+- **Ofertas:** al terminar cada temporada te llaman 3 clubes, de cualquier liga. Cuanto más prestigio, más
   fuertes pueden ser (el mejor que llama tiene una fuerza de 0,45 + 0,005 por punto de
   prestigio). Podés aceptar una o quedarte, salvo que te hayan echado. Al cambiar de club se
   arranca en su división y con su objetivo.

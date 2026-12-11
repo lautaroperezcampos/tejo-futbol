@@ -12,9 +12,14 @@ import { TEAM_BY_ID } from '../league/teams.js';
 import { NATION_BY_ID } from '../cup/nations.js';
 import { totalRounds } from '../league/league.js';
 import {
-  loadCareer, syncCareer, nextSeason, clearCareer, userDivision, careerLeague, currentEntry,
-  worldCupTier, worldCupName, CAREER_LEAGUE, CAREER_CUP, WORLD_CUP,
+  loadCareer, syncCareer, nextSeason, clearCareer, careerLeague, currentEntry,
+  worldCupTier, worldCupName, CAREER_LEAGUE, CAREER_CUP, WORLD_CUP, clubLeague, seasonCupKind, nextCupKind,
 } from '../career/career.js';
+import { WORLD_LEAGUE_BY_ID } from '../league/worldTeams.js';
+import { EURO_KINDS } from '../cup/tournament.js';
+
+// The name of another country's league ("BRASIL"), by its id.
+const countryName = (country) => NATION_BY_ID[WORLD_LEAGUE_BY_ID[country].nation].short;
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
 
@@ -95,7 +100,7 @@ export default class CareerScene extends Phaser.Scene {
     const x = CX + 90;
     titleText(this, x, CARD.y + 96, this.club.short, this.club.short.length > 8 ? 44 : 54);
     if (this.club.city) uiText(this, x, CARD.y + 146, this.club.city.toUpperCase(), 18, '#bfb3ff');
-    uiText(this, x, CARD.y + 190, t(`career.division.${userDivision(c)}`), 24, PALETTE.yellow);
+    uiText(this, x, CARD.y + 190, this.divisionOf(c.userId), 24, PALETTE.yellow);
     // Prestige, in a pill.
     const g = this.add.graphics();
     const pw = 260;
@@ -107,6 +112,29 @@ export default class CareerScene extends Phaser.Scene {
     g.lineStyle(4, COLORS.ink, 1);
     g.strokeRoundedRect(x - pw / 2, py - 22, pw, 44, 22);
     uiText(this, x, py, `${t('career.prestige')}  ${c.prestige}`, 20, PALETTE.ink).setStroke(PALETTE.ink, 0);
+  }
+
+  // "PRIMERA", "B NACIONAL" or "LIGA DE BRASIL" for a club.
+  divisionOf(id) {
+    const country = clubLeague(id);
+    if (country) return t('league.worldTitle', { country: countryName(country) });
+    return t(`career.division.${this.career.divisions.A.includes(id) ? 'A' : 'B'}`);
+  }
+
+  // A season's division, from its history entry.
+  entryDivision(e) {
+    return e.division === 'W' ? t('league.worldTitle', { country: countryName(e.country) }) : t(`career.division.${e.division}`);
+  }
+
+  // Position and title of a season: "3º en la tabla", "¡Campeón de Primera!"...
+  entryPos(e) {
+    if (e.division === 'W') return t('career.pos.W', { pos: e.position });
+    return e.division === 'A' ? t('career.pos.A', { pos: e.position }) : t('career.pos.B', { pos: e.position, zone: e.zone });
+  }
+
+  entryChampion(e) {
+    if (e.division === 'W') return t('career.res.championW', { country: countryName(e.country) });
+    return t(e.division === 'A' ? 'career.res.champion' : 'career.res.championB');
   }
 
   drawObjective() {
@@ -127,11 +155,8 @@ export default class CareerScene extends Phaser.Scene {
         : t('career.now.playoffs');
     }
     titleText(this, CX, BODY_Y + 30, text, 28);
-    const cupNext = c.phase === 'league' && (c.cups.lib.includes(c.userId) || c.cups.sud.includes(c.userId));
-    if (cupNext) {
-      const kind = c.cups.lib.includes(c.userId) ? 'lib' : 'sud';
-      uiText(this, CX, BODY_Y + 84, t('career.cupAfter', { cup: t(`clubCup.${kind}`) }), 18, PALETTE.cyan);
-    }
+    const kind = c.phase === 'league' ? seasonCupKind(c) : null;
+    if (kind) uiText(this, CX, BODY_Y + 84, t('career.cupAfter', { cup: t(`clubCup.${kind}`) }), 18, PALETTE.cyan);
   }
 
   // How the season went: the league, the board's verdict, the cup and what's next.
@@ -139,11 +164,9 @@ export default class CareerScene extends Phaser.Scene {
     const c = this.career;
     if (!entry) return;
     const lines = [];
-    const pos = entry.division === 'A'
-      ? t('career.pos.A', { pos: entry.position })
-      : t('career.pos.B', { pos: entry.position, zone: entry.zone });
+    const pos = this.entryPos(entry);
     let result = pos;
-    if (entry.champion) result = `${t(entry.division === 'A' ? 'career.res.champion' : 'career.res.championB')}  ·  ${pos}`;
+    if (entry.champion) result = `${this.entryChampion(entry)}  ·  ${pos}`;
     else if (entry.promoted) result = `${t('career.res.promoted')}  ·  ${pos}`;
     else if (entry.relegated) result = `${t('career.res.relegated')}  ·  ${pos}`;
     lines.push([result, PALETTE.white, 22]);
@@ -165,8 +188,8 @@ export default class CareerScene extends Phaser.Scene {
       lines.push([t('career.wc.done', { team: NATION_BY_ID[wc.nation].short, result }), PALETTE.yellow, 20]);
     }
     if (c.status === 'over') lines.push([t('career.over'), '#ff8a8a', 20]);
-    else if (c.nextCups && !entry.fired) {
-      const kind = c.nextCups.lib.includes(c.userId) ? 'lib' : c.nextCups.sud.includes(c.userId) ? 'sud' : null;
+    else if ((c.nextCups || c.nextAbroad) && !entry.fired) {
+      const kind = nextCupKind(c);
       lines.push([kind ? t('career.nextCup', { cup: t(`clubCup.${kind}`) }) : t('career.noCup'), PALETTE.yellow, 19]);
     }
     titleText(this, CX, BODY_Y - 14, t('career.summary', { n: entry.season }), 24);
@@ -188,7 +211,7 @@ export default class CareerScene extends Phaser.Scene {
     }
     rows.forEach((e, i) => {
       const row = uiText(this, CX, HISTORY_Y + 12 + i * 32, t('career.histRow', {
-        season: e.season, club: TEAM_BY_ID[e.club ?? c.userId]?.short ?? '', division: t(`career.division.${e.division}`), result: this.shortResult(e),
+        season: e.season, club: TEAM_BY_ID[e.club ?? c.userId]?.short ?? '', division: this.entryDivision(e), result: this.shortResult(e),
       }), 17);
       if (row.width > GAME_W - 60) row.setScale((GAME_W - 60) / row.width);
     });
@@ -196,10 +219,10 @@ export default class CareerScene extends Phaser.Scene {
 
   shortResult(e) {
     const parts = [];
-    if (e.champion) parts.push(t(e.division === 'A' ? 'career.res.champion' : 'career.res.championB'));
+    if (e.champion) parts.push(this.entryChampion(e));
     else if (e.promoted) parts.push(t('career.res.promoted'));
     else if (e.relegated) parts.push(t('career.res.relegated'));
-    else parts.push(e.division === 'A' ? t('career.pos.A', { pos: e.position }) : t('career.pos.B', { pos: e.position, zone: e.zone }));
+    else parts.push(this.entryPos(e));
     if (e.cupResult) parts.push(`${t(`clubCup.${e.cup}`)}: ${t(`career.cupRes.${e.cupResult}`)}`);
     return parts.join('  ·  ');
   }
@@ -253,7 +276,7 @@ export default class CareerScene extends Phaser.Scene {
         goTo(this, 'Career');
       }
     } else if (c.phase === 'cup') {
-      goTo(this, 'ClubCup', { kind: c.cupKind, storage: CAREER_CUP });
+      goTo(this, EURO_KINDS.includes(c.cupKind) ? 'Tournament' : 'ClubCup', { kind: c.cupKind, storage: CAREER_CUP });
     } else {
       goTo(this, 'League', { storage: CAREER_LEAGUE });
     }
@@ -299,8 +322,7 @@ export default class CareerScene extends Phaser.Scene {
       const y = modal.top + 180 + i * 112;
       const btn = button(this, CX + 40, y, 480, 92, '', () => this.takeOffer(id), 24);
       btn.container.list[1].setText(`${club.short}   ${starsOf(club.strength)}`).setX(-30);
-      const division = c.divisions.A.includes(id) ? 'A' : 'B';
-      const sub = uiText(this, -30, 30, t(`career.division.${division}`), 15, PALETTE.yellow);
+      const sub = uiText(this, -30, 30, this.divisionOf(id), 15, PALETTE.yellow);
       btn.container.add(sub);
       const kit = this.add.image(CX - 250, y, kitTexture(this, club.home, '')).setScale(0.5);
       this.addToModal(btn.container, btn.zone, kit);
@@ -337,7 +359,7 @@ export default class CareerScene extends Phaser.Scene {
       ? shown.map((tr) => t('career.cabinet.trophy', {
         season: tr.season,
         club: tr.nation ? NATION_BY_ID[tr.nation]?.short ?? '' : TEAM_BY_ID[tr.club ?? c.userId]?.short ?? '',
-        title: t(`career.trophy.${tr.kind}`),
+        title: t(`career.trophy.${tr.kind}`, { country: tr.country ? countryName(tr.country) : '' }),
       }))
       : [t('career.cabinet.none')];
     if (trophies.length > shown.length) lines.push(t('career.cabinet.more', { n: trophies.length - shown.length }));

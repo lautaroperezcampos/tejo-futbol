@@ -32,7 +32,8 @@ export default class TournamentScene extends CupScene {
   init(data) {
     super.init(data);
     this.kind = data.kind ?? this.kind ?? 'ucl';
-    this.storage = null;
+    // The career mode keeps its own cup (src/career/career.js).
+    this.storage = data.storage ?? null;
   }
 
   get logic() {
@@ -40,11 +41,11 @@ export default class TournamentScene extends CupScene {
   }
 
   loadData() {
-    return loadTournament(this.kind);
+    return loadTournament(this.kind, this.storage);
   }
 
   clearData() {
-    clearTournament(this.kind);
+    clearTournament(this.kind, this.storage);
   }
 
   picker() {
@@ -52,7 +53,7 @@ export default class TournamentScene extends CupScene {
   }
 
   sceneData(data) {
-    return { ...data, kind: this.kind };
+    return { ...data, kind: this.kind, storage: this.storage };
   }
 
   trophyKey() {

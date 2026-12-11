@@ -63,8 +63,10 @@ function roundRobin(ids, legs = 1) {
 // ---------- who plays the European cups ----------
 
 // A country's clubs, best first: the final table of its saved league if it's over (so a
-// league you play decides who goes), otherwise by strength.
-function countryOrder(leagueId) {
+// league you play decides who goes), otherwise by strength. order: given by the caller
+// (the career's league).
+function countryOrder(leagueId, order = null) {
+  if (order) return order;
   const league = WORLD_LEAGUES.find((l) => l.id === leagueId);
   const saved = loadLeague(worldLeagueKey(leagueId));
   if (saved && leagueFinished(saved)) return mainStandings(saved).map((r) => r.id);
@@ -73,11 +75,12 @@ function countryOrder(leagueId) {
 
 // The 36 clubs of a European cup: the leagues' places (WORLD_RULES spots; the Copa Europa
 // takes the ones after the Copa de Campeones') and the strongest of the other countries.
-export function euroCupClubs(kind) {
+// orders: { leagueId: [club ids, best first] } to use instead of the saved leagues.
+export function euroCupClubs(kind, orders = {}) {
   const ids = [];
   for (const [leagueId, rules] of Object.entries(WORLD_RULES)) {
     if (!rules.spots?.ucl) continue;
-    const order = countryOrder(leagueId);
+    const order = countryOrder(leagueId, orders[leagueId]);
     const from = kind === 'ucl' ? 0 : rules.spots.ucl;
     ids.push(...order.slice(from, from + rules.spots[kind]));
   }
@@ -91,13 +94,15 @@ export function euroCupClubs(kind) {
 // ---------- new cup ----------
 
 // opts: { kind, teamType, format, legs, teams (ids, the user's among them), userId,
-// difficulty, hazards }. The European cups only need kind and userId.
+// difficulty, hazards, storage (the career keeps its own) }. The European cups only need
+// kind and userId.
 export function newTournament({
   kind, userId, difficulty = 'medium', hazards = false, teamType = 'clubs', format = 'swiss', legs = 1, teams = null,
+  storage = null,
 }) {
   const ids = teams ?? euroCupClubs(kind);
   const cup = {
-    kind, storage: TOURNAMENT_KEYS[kind], teamType, format, legs, userId, difficulty, hazards,
+    kind, storage: storage ?? TOURNAMENT_KEYS[kind], teamType, format, legs, userId, difficulty, hazards,
     teams: [...ids], stage: 'league', groups: [], schedule: [], groupRound: 0, groupResults: [],
     rounds: [], prelim: [], champion: null, eliminated: false,
   };
@@ -143,9 +148,9 @@ function drawGroups(cup, ids) {
 
 // ---------- saving ----------
 
-export function loadTournament(kind) {
+export function loadTournament(kind, storage = null) {
   try {
-    const raw = localStorage.getItem(TOURNAMENT_KEYS[kind]);
+    const raw = localStorage.getItem(storage ?? TOURNAMENT_KEYS[kind]);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -154,15 +159,15 @@ export function loadTournament(kind) {
 
 export function saveTournament(cup) {
   try {
-    localStorage.setItem(TOURNAMENT_KEYS[cup.kind], JSON.stringify(cup));
+    localStorage.setItem(cup.storage ?? TOURNAMENT_KEYS[cup.kind], JSON.stringify(cup));
   } catch {
     // Private mode or storage full.
   }
 }
 
-export function clearTournament(kind) {
+export function clearTournament(kind, storage = null) {
   try {
-    localStorage.removeItem(TOURNAMENT_KEYS[kind]);
+    localStorage.removeItem(storage ?? TOURNAMENT_KEYS[kind]);
   } catch {
     // Nothing to clear.
   }

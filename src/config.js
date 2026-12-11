@@ -288,9 +288,10 @@ export const CAREER = {
   objectiveRanks: {
     A: { champion: 4, cup: 12 }, // top 4: win the league; 5th to 12th: get into a cup; the rest: stay up
     B: { promotion: 6, playoffs: 18 }, // top 6: go up; 7th to 18th: make the reducido; the rest: stay up
+    W: { champion: 2 }, // other countries: top 2 win the league; up to its cup places: get into a cup
   },
   prestige: {
-    objectiveMet: 10, objectiveFailed: -5, league: 15, promotion: 10, lib: 25, sud: 15, start: 0,
+    objectiveMet: 10, objectiveFailed: -5, league: 15, promotion: 10, lib: 25, sud: 15, ucl: 30, uel: 18, start: 0,
   },
   firedAfter: 2, // objectives missed in a row before the board sacks the coach
   // Offers from other clubs at the end of each season: the best club that calls is as

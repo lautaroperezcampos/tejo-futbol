@@ -124,6 +124,10 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
   Europa (Copa de Campeones y Copa Europa, fase liga de 36 y playoff), la Copa del Mundo y
   una copa personalizada (clubes o selecciones, grupos, eliminación o liga). Las tablas de
   las ligas marcan los lugares para cada copa.
+- [x] 46. En prueba: el modo carrera con todas las ligas y copas: se puede arrancar con
+  cualquier club (también de Brasil, Europa, etc.); cada liga con su sistema y sus lugares
+  para las copas de su continente (Libertad / Sudamérica o Copa de Campeones / Copa
+  Europa); ofertas de clubes de todos los países.
 - [x] 40. Etapa 1 — Temporadas y objetivos: la liga del club, después la Copa Libertad
   o la Sudamérica si clasificó (ganar la Sudamérica mete en la Libertad del año
   siguiente), ascensos y descensos (la otra división se simula). Al empezar cada temporada,

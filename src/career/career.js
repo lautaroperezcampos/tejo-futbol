@@ -18,6 +18,11 @@
 // Every CAREER.worldCup.every seasons the coach is called to the World Cup (the nations cup,
 // 48 teams, saved under WORLD_CUP): which nations they can pick depends on the prestige.
 // Between matchdays the club's newspaper has a headline (careerNews).
+// A club of another country's league (src/league/worldTeams.js) plays that league, with
+// its own system; its places (spots in WORLD_RULES) go to that continent's cups: the Copa
+// Libertad / Copa Sudamérica (src/cup/clubCup.js) or the Copa de Campeones / Copa Europa
+// (src/cup/tournament.js). Those leagues have no second division: going down there gets
+// the coach sacked. Offers come from clubs of every league.
 // Saved apart from everything else: it never touches the league, the cups or the editor.
 import { TEAMS, TEAM_BY_ID, CUSTOM_CLUBS } from '../league/teams.js';
 import { B_TEAMS } from '../league/teamsB.js';
@@ -33,7 +38,12 @@ import {
   newClubCup, loadClubCup, saveClubCup, clearClubCup, isFinished as cupOver,
 } from '../cup/clubCup.js';
 import { ARG_LIB, ARG_SUD } from '../cup/clubs.js';
-import { CAREER, LEAGUE_B } from '../config.js';
+import {
+  newTournament, loadTournament, saveTournament, euroCupClubs, EURO_KINDS,
+} from '../cup/tournament.js';
+import { mainStandings } from '../league/league.js';
+import { WORLD_LEAGUES, WORLD_LEAGUE_BY_ID } from '../league/worldTeams.js';
+import { CAREER, LEAGUE_B, WORLD_RULES } from '../config.js';
 
 const KEY = 'tejo-futbol-carrera-v1';
 export const CAREER_LEAGUE = LEAGUE_KEYS.career;
@@ -50,7 +60,7 @@ export function loadCareer() {
     // Careers saved by earlier versions get the fields they lack.
     return {
       prestige: CAREER.prestige.start, objective: null, failedInRow: 0, fired: false, offers: null,
-      records: emptyRecords(), worldCup: null, newsSeen: null, ...career,
+      records: emptyRecords(), worldCup: null, newsSeen: null, abroadCups: null, nextAbroad: null, ...career,
     };
   } catch {
     return null;
@@ -79,9 +89,53 @@ export function clearCareer() {
 
 // ---------- starting ----------
 
-// The clubs a career can start with: Primera, B and the user's own.
+// The clubs a career can start with: Primera, B, the user's own and every other league's.
 export function careerClubs() {
-  return [...TEAMS, ...B_TEAMS, ...CUSTOM_CLUBS];
+  return [...TEAMS, ...B_TEAMS, ...CUSTOM_CLUBS, ...WORLD_LEAGUES.flatMap((l) => l.teams.map((id) => TEAM_BY_ID[id]))];
+}
+
+// The other country's league a club plays in (its id in WORLD_LEAGUES), or null for the
+// Argentine ones.
+export function clubLeague(id) {
+  return WORLD_LEAGUES.find((league) => league.teams.includes(id))?.id ?? null;
+}
+
+// A league's continental places from its table (ids, best first): { lib, sud } or { ucl, uel }.
+function placesFrom(country, order) {
+  const places = {};
+  let from = 0;
+  for (const [kind, n] of Object.entries(WORLD_RULES[country].spots)) {
+    places[kind] = order.slice(from, from + n);
+    from += n;
+  }
+  return places;
+}
+
+// Before a season has been played there: the strongest clubs take the places.
+function placesByStrength(country) {
+  const order = [...WORLD_LEAGUE_BY_ID[country].teams].sort((x, y) => TEAM_BY_ID[y].strength - TEAM_BY_ID[x].strength);
+  return { country, order, places: placesFrom(country, order) };
+}
+
+// The cup the user's club plays this season after the league (places won last season), or null.
+export function seasonCupKind(career) {
+  const user = career.userId;
+  if (clubLeague(user)) {
+    const places = career.abroadCups?.places ?? {};
+    return Object.keys(places).find((kind) => places[kind].includes(user)) ?? null;
+  }
+  return career.cups.lib.includes(user) ? 'lib' : career.cups.sud.includes(user) ? 'sud' : null;
+}
+
+// The cup the club has won a place in for next season, or null.
+export function nextCupKind(career) {
+  const user = career.userId;
+  if (clubLeague(user)) {
+    const places = career.nextAbroad?.country === clubLeague(user) ? career.nextAbroad.places : {};
+    return Object.keys(places).find((kind) => places[kind].includes(user)) ?? null;
+  }
+  if (!career.nextCups) return null;
+  return career.nextCups.lib.includes(user) ? 'lib' : career.nextCups.sud.includes(user) ? 'sud' : null;
 }
 
 // A club of the user's own starts in the B, in place of its weakest club.
@@ -98,22 +152,31 @@ export function newCareer(userId, difficulty = 'medium', hazards = false) {
     cups: { lib: [...ARG_LIB], sud: [...ARG_SUD] }, nextCups: null,
     phase: 'league', cupKind: null, history: [], trophies: [], status: 'playing',
     prestige: CAREER.prestige.start, objective: null, failedInRow: 0, fired: false, offers: null,
-    records: emptyRecords(), worldCup: null, newsSeen: null,
+    records: emptyRecords(), worldCup: null, newsSeen: null, abroadCups: null, nextAbroad: null,
   };
   startSeason(career);
   return career;
 }
 
+// 'A' (Primera), 'B' (B Nacional) or 'W' (another country's league).
 export function userDivision(career) {
+  if (clubLeague(career.userId)) return 'W';
   return career.divisions.A.includes(career.userId) ? 'A' : 'B';
 }
 
 function startSeason(career) {
   const division = userDivision(career);
   for (const kind of ['lib', 'sud']) clearClubCup(kind, CAREER_CUP);
-  saveLeague(newLeague(career.userId, career.difficulty, career.hazards, {
-    format: division === 'A' ? 'primera' : 'b', teams: career.divisions[division], storage: CAREER_LEAGUE,
-  }));
+  if (division === 'W') {
+    const country = clubLeague(career.userId);
+    // The places of this season's cups: last season's table, if it was this league.
+    if (career.abroadCups?.country !== country) career.abroadCups = placesByStrength(country);
+    saveLeague(newLeague(career.userId, career.difficulty, career.hazards, { format: 'world', country, storage: CAREER_LEAGUE }));
+  } else {
+    saveLeague(newLeague(career.userId, career.difficulty, career.hazards, {
+      format: division === 'A' ? 'primera' : 'b', teams: career.divisions[division], storage: CAREER_LEAGUE,
+    }));
+  }
   career.phase = 'league';
   career.cupKind = null;
   career.objective = boardObjective(career);
@@ -126,6 +189,16 @@ function startSeason(career) {
 // It depends on where the club ranks in strength within its division.
 export function boardObjective(career) {
   const division = userDivision(career);
+  if (division === 'W') {
+    // Another country: by its strength among that league's clubs.
+    const country = clubLeague(career.userId);
+    const rank = [...WORLD_LEAGUE_BY_ID[country].teams]
+      .sort((x, y) => TEAM_BY_ID[y].strength - TEAM_BY_ID[x].strength)
+      .indexOf(career.userId) + 1;
+    const places = Object.values(WORLD_RULES[country].spots).reduce((a, b) => a + b, 0);
+    if (rank <= CAREER.objectiveRanks.W.champion) return 'champion';
+    return rank <= places ? 'cup' : 'stay';
+  }
   const rank = [...career.divisions[division]]
     .sort((x, y) => TEAM_BY_ID[y].strength - TEAM_BY_ID[x].strength)
     .indexOf(career.userId) + 1;
@@ -160,7 +233,8 @@ export function careerLeague() {
 }
 
 export function careerCup(career) {
-  return career.cupKind ? loadClubCup(career.cupKind, CAREER_CUP) : null;
+  if (!career.cupKind) return null;
+  return EURO_KINDS.includes(career.cupKind) ? loadTournament(career.cupKind, CAREER_CUP) : loadClubCup(career.cupKind, CAREER_CUP);
 }
 
 // Moves the career on when its league or its cup has ended (CareerScene calls it every
@@ -194,6 +268,10 @@ export function syncCareer(career) {
 // season's cup if the club is in one.
 function finishLeague(career, league) {
   const division = userDivision(career);
+  if (division === 'W') {
+    finishWorldLeague(career, league);
+    return;
+  }
   const primera = division === 'A' ? league : simulateSeason('primera', career.divisions.A);
   const b = division === 'B' ? league : simulateSeason('b', career.divisions.B);
 
@@ -258,13 +336,49 @@ function finishLeague(career, league) {
   saveCareer(career);
 }
 
+// Another country's league is over: its places for next season's cups, the trophy and
+// the board's verdict (going down there gets the coach sacked: there's no B to go to).
+function finishWorldLeague(career, league) {
+  const user = career.userId;
+  const country = clubLeague(user);
+  const order = mainStandings(league).map((r) => r.id);
+  const places = placesFrom(country, order);
+  addRecords(career, leagueMatches(league));
+  const entry = {
+    season: career.season, club: user, division: 'W', country, objective: career.objective, cup: null, cupResult: null,
+    position: order.indexOf(user) + 1, champion: league.champion === user || league.champion2 === user,
+    promoted: false, relegated: (league.relegated ?? []).includes(user), playoffs: false, nextCup: null,
+  };
+  entry.nextCup = Object.keys(places).find((kind) => places[kind].includes(user)) ?? null;
+  if (entry.champion) career.trophies.push({ season: career.season, kind: 'league', country, club: user });
+  const p = CAREER.prestige;
+  entry.objectiveMet = objectiveMet(career.objective, entry);
+  let points = entry.objectiveMet ? p.objectiveMet : p.objectiveFailed;
+  if (entry.champion) points += p.league;
+  entry.prestige = points;
+  addPrestige(career, points);
+  career.failedInRow = entry.objectiveMet ? 0 : career.failedInRow + 1;
+  career.history.push(entry);
+  career.nextAbroad = { country, order, places };
+  const kind = seasonCupKind(career);
+  if (kind) startCup(career, kind);
+  else endSeason(career);
+  saveCareer(career);
+}
+
 function startCup(career, kind) {
   career.phase = 'cup';
   career.cupKind = kind;
   career.history[career.history.length - 1].cup = kind;
-  saveClubCup(newClubCup(kind, career.userId, {
-    difficulty: career.difficulty, hazards: career.hazards, argentine: career.cups[kind], storage: CAREER_CUP,
-  }));
+  const settings = { difficulty: career.difficulty, hazards: career.hazards, storage: CAREER_CUP };
+  if (EURO_KINDS.includes(kind)) {
+    // The European cups take this league's clubs from the career's table.
+    const { country, order } = career.abroadCups;
+    saveTournament(newTournament({ kind, userId: career.userId, teams: euroCupClubs(kind, { [country]: order }), ...settings }));
+    return;
+  }
+  const argentine = userDivision(career) === 'W' ? null : career.cups[kind];
+  saveClubCup(newClubCup(kind, career.userId, { ...settings, argentine }));
 }
 
 // The cup is over: how far the club got, a trophy and prestige if it won it, and winning
@@ -279,9 +393,13 @@ function finishCup(career, cup) {
     const points = CAREER.prestige[cup.kind];
     entry.prestige += points;
     addPrestige(career, points);
-    if (cup.kind === 'sud' && !career.nextCups.lib.includes(user)) {
-      career.nextCups.lib.push(user);
-      career.nextCups.sud = career.nextCups.sud.filter((id) => id !== user);
+    // Winning the second cup gives a place in next season's big one.
+    const abroad = career.nextAbroad?.country === clubLeague(user) ? career.nextAbroad.places : null;
+    const [big, second] = abroad ? Object.keys(abroad) : ['lib', 'sud'];
+    const places = abroad ?? career.nextCups;
+    if (places && cup.kind === second && !places[big].includes(user)) {
+      places[big].push(user);
+      places[second] = places[second].filter((id) => id !== user);
     }
   }
   endSeason(career);
@@ -292,7 +410,7 @@ function finishCup(career, cup) {
 function endSeason(career) {
   career.phase = 'summary';
   const entry = currentEntry(career);
-  if (career.failedInRow >= CAREER.firedAfter) {
+  if (career.failedInRow >= CAREER.firedAfter || (entry.division === 'W' && entry.relegated)) {
     entry.fired = true;
     career.fired = true;
   }
@@ -417,7 +535,7 @@ function lastUserMatch(league) {
 export function makeOffers(career) {
   const { count, pool, baseStrength, perPrestige } = CAREER.offers;
   const top = baseStrength + perPrestige * career.prestige;
-  const clubs = [...career.divisions.A, ...career.divisions.B]
+  const clubs = [...career.divisions.A, ...career.divisions.B, ...WORLD_LEAGUES.flatMap((l) => l.teams)]
     .filter((id) => id !== career.userId && TEAM_BY_ID[id])
     .sort((x, y) => TEAM_BY_ID[y].strength - TEAM_BY_ID[x].strength);
   let candidates = clubs.filter((id) => TEAM_BY_ID[id].strength <= top).slice(0, pool);
@@ -505,7 +623,12 @@ function addRecords(career, matches) {
 function cupResult(cup) {
   if (cup.champion === cup.userId) return 'champion';
   const rounds = cup.rounds.filter((r) => r.some((m) => m.a === cup.userId || m.b === cup.userId));
-  if (rounds.length) return ['r16', 'quarters', 'semis', 'final'][rounds.length - 1];
+  if (rounds.length) {
+    const last = rounds[rounds.length - 1];
+    if (cup.playoffFirst && last === cup.rounds[0]) return 'playoff';
+    return { 1: 'final', 2: 'semis', 4: 'quarters', 8: 'r16' }[last.length];
+  }
+  if (cup.format === 'swiss') return 'leaguePhase';
   return cup.groups.some((g) => g.teams.includes(cup.userId)) ? 'groups' : 'prelim';
 }
 
@@ -525,6 +648,9 @@ export function nextSeason(career, newClub = null) {
   career.season++;
   career.cups = career.nextCups ?? career.cups;
   career.nextCups = null;
+  // Another country's places carry over (startSeason works them out again for a new country).
+  if (career.nextAbroad) career.abroadCups = career.nextAbroad;
+  career.nextAbroad = null;
   startSeason(career);
 }
 

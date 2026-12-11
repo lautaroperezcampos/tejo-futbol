@@ -90,7 +90,8 @@ export default class TeamSelectScene extends Phaser.Scene {
     const b = { label: 'team.group.b', teams: B_TEAMS };
     const mine = CUSTOM_CLUBS.length ? [{ label: 'team.group.custom', teams: CUSTOM_CLUBS }] : [];
     if (this.purpose === 'league') return [primera];
-    if (this.purpose === 'career') return [primera, b, ...mine];
+    // The career: every club of every league (and the user's own).
+    if (this.purpose === 'career') return allClubGroups();
     if (this.purpose === 'leagueB') return [b];
     // A normal match: every club of the game.
     return allClubGroups();

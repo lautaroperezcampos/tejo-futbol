@@ -95,7 +95,10 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
 - `src/scenes/ClubCupScene.js` — las dos copas de clubes (`data.kind`: `'lib'`, Copa
   Libertad, o `'sud'`, Copa Sudamérica), con la pantalla de `CupScene` y camisetas.
   Con `data.storage` es la copa del modo carrera (`inCareer`: vuelve a `Career` y no se abandona).
-- `src/career/career.js` — modo carrera: temporadas (liga del club en `LEAGUE_KEYS.career`,
+- `src/career/career.js` — modo carrera (con clubes de cualquier liga: `clubLeague`, división
+  `'W'`, copas de su continente con `seasonCupKind` / `nextCupKind`; las de Europa se
+  guardan con `tournament.js` en `CAREER_CUP` y se abren en `TournamentScene` con `storage`):
+  temporadas (liga del club en `LEAGUE_KEYS.career`,
   copa en `CAREER_CUP`), la otra división simulada (`simulateSeason` de `league.js`),
   ascensos, descensos, clasificación a copas (`combinedStandings`), objetivo de la directiva
   y prestigio, despido (`firedAfter` objetivos fallados seguidos), ofertas de otros clubes
