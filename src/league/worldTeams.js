@@ -1,0 +1,216 @@
+// The leagues of other countries: the five big ones of Europe and the South American ones
+// whose clubs always go to the big continental cup. Each is a single table, everyone
+// against everyone once (league.format 'world' in league.js).
+// Like the Argentine clubs (src/league/teams.js), no real names: a three-letter code, the
+// city and the kit colours. The South American leagues reuse the clubs of the club cups
+// (src/cup/clubs.js) and add the rest here.
+// strength (0..1) works like in the Argentine leagues: it drives the bot and the
+// simulated matches.
+
+// [id, code, city, strength, pattern, colour 1, colour 2]; the away kit swaps the colours
+// (on a plain "trim" pattern).
+const raw = (country, rows) => rows.map(([id, short, city, strength, pattern, a, b]) => ({
+  id, short, city, country, strength,
+  home: { pattern, colors: [a, b] },
+  away: { pattern: 'trim', colors: [b, a] },
+}));
+
+const ENG = raw('ENG', [
+  ['mancity', 'MCI', 'Mánchester', 0.95, 'trim', '#6cabdd', '#ffffff'],
+  ['liverpool', 'LIV', 'Liverpool', 0.94, 'trim', '#c8102e', '#ffffff'],
+  ['arsenal', 'ARS', 'Londres', 0.93, 'trim', '#ef0107', '#ffffff'],
+  ['chelsea', 'CHE', 'Londres', 0.88, 'trim', '#034694', '#ffffff'],
+  ['manutd', 'MUN', 'Mánchester', 0.84, 'trim', '#da291c', '#ffffff'],
+  ['newcastle', 'NEW', 'Newcastle', 0.82, 'stripes', '#111111', '#ffffff'],
+  ['tottenham', 'TOT', 'Londres', 0.82, 'trim', '#ffffff', '#132257'],
+  ['astonvilla', 'AVL', 'Birmingham', 0.8, 'trim', '#670e36', '#95bfe5'],
+  ['brighton', 'BHA', 'Brighton', 0.74, 'stripes', '#0057b8', '#ffffff'],
+  ['nottingham', 'NFO', 'Nottingham', 0.7, 'trim', '#dd0000', '#ffffff'],
+  ['crystalpalace', 'CRY', 'Londres', 0.7, 'halves', '#1b458f', '#c4122e'],
+  ['bournemouth', 'BOU', 'Bournemouth', 0.7, 'stripes', '#da291c', '#111111'],
+  ['westham', 'WHU', 'Londres', 0.72, 'trim', '#7a263a', '#1bb1e7'],
+  ['fulham', 'FUL', 'Londres', 0.68, 'trim', '#ffffff', '#111111'],
+  ['brentford', 'BRE', 'Londres', 0.68, 'stripes', '#e30613', '#ffffff'],
+  ['everton', 'EVE', 'Liverpool', 0.68, 'trim', '#003399', '#ffffff'],
+  ['wolves', 'WOL', 'Wolverhampton', 0.66, 'trim', '#fdb913', '#231f20'],
+  ['leeds', 'LEE', 'Leeds', 0.62, 'trim', '#ffffff', '#1d428a'],
+  ['sunderland', 'SUN', 'Sunderland', 0.6, 'stripes', '#eb172b', '#ffffff'],
+  ['burnley', 'BUR', 'Burnley', 0.58, 'trim', '#6c1d45', '#99d6ea'],
+]);
+
+const ESP = raw('ESP', [
+  ['realmadrid', 'RMA', 'Madrid', 0.96, 'trim', '#ffffff', '#febe10'],
+  ['barcelona', 'BAR', 'Barcelona', 0.95, 'stripes', '#a50044', '#004d98'],
+  ['atletico', 'ATM', 'Madrid', 0.88, 'stripes', '#cb3524', '#ffffff'],
+  ['athletic', 'ATH', 'Bilbao', 0.8, 'stripes', '#ee2523', '#ffffff'],
+  ['villarreal', 'VIL', 'Villarreal', 0.8, 'trim', '#ffe667', '#005187'],
+  ['realsociedad', 'RSO', 'San Sebastián', 0.76, 'stripes', '#0067b1', '#ffffff'],
+  ['betis', 'BET', 'Sevilla', 0.76, 'stripes', '#0bb363', '#ffffff'],
+  ['sevilla', 'SEV', 'Sevilla', 0.72, 'trim', '#ffffff', '#d8031c'],
+  ['valencia', 'VAL', 'Valencia', 0.68, 'trim', '#ffffff', '#111111'],
+  ['celta', 'CEL', 'Vigo', 0.68, 'trim', '#8ac3ee', '#ffffff'],
+  ['girona', 'GIR', 'Girona', 0.66, 'stripes', '#cd2534', '#ffffff'],
+  ['osasuna', 'OSA', 'Pamplona', 0.64, 'trim', '#d91a21', '#0a346f'],
+  ['rayo', 'RAY', 'Madrid', 0.64, 'sash', '#ffffff', '#e53027'],
+  ['getafe', 'GET', 'Getafe', 0.62, 'trim', '#005999', '#ffffff'],
+  ['mallorca', 'MLL', 'Palma', 0.62, 'trim', '#e20613', '#111111'],
+  ['espanyol', 'ESY', 'Barcelona', 0.62, 'stripes', '#007fc8', '#ffffff'],
+  ['alaves', 'ALA', 'Vitoria', 0.6, 'stripes', '#0761af', '#ffffff'],
+  ['levante', 'LEV', 'Valencia', 0.58, 'halves', '#b4053f', '#004d98'],
+  ['elche', 'ELC', 'Elche', 0.58, 'band', '#ffffff', '#05642c'],
+  ['oviedo', 'OVI', 'Oviedo', 0.56, 'trim', '#0047ab', '#ffffff'],
+]);
+
+const ITA = raw('ITA', [
+  ['inter', 'INT', 'Milán', 0.92, 'stripes', '#0068a8', '#111111'],
+  ['napoli', 'NAP', 'Nápoles', 0.9, 'trim', '#12a0d7', '#ffffff'],
+  ['milan', 'MIL', 'Milán', 0.88, 'stripes', '#fb090b', '#111111'],
+  ['juventus', 'JUV', 'Turín', 0.88, 'stripes', '#ffffff', '#111111'],
+  ['atalanta', 'ATA', 'Bérgamo', 0.84, 'stripes', '#1e71b8', '#111111'],
+  ['roma', 'ROM', 'Roma', 0.84, 'trim', '#8e1f2f', '#f0bc42'],
+  ['lazio', 'LAZ', 'Roma', 0.8, 'trim', '#87d8f7', '#ffffff'],
+  ['fiorentina', 'FIO', 'Florencia', 0.78, 'trim', '#482e92', '#ffffff'],
+  ['bologna', 'BOL', 'Bolonia', 0.78, 'halves', '#1a2f48', '#a21c26'],
+  ['como', 'COM', 'Como', 0.74, 'trim', '#1c5aa8', '#ffffff'],
+  ['torino', 'TOR', 'Turín', 0.7, 'trim', '#881f19', '#ffffff'],
+  ['udinese', 'UDI', 'Udine', 0.66, 'stripes', '#ffffff', '#111111'],
+  ['genoa', 'GEN', 'Génova', 0.64, 'halves', '#ad1919', '#002c5f'],
+  ['sassuolo', 'SAS', 'Sassuolo', 0.64, 'stripes', '#00a752', '#111111'],
+  ['cagliari', 'CAG', 'Cagliari', 0.62, 'halves', '#a8072a', '#002350'],
+  ['parma', 'PRM', 'Parma', 0.62, 'trim', '#ffffff', '#ffd200'],
+  ['lecce', 'LEC', 'Lecce', 0.6, 'stripes', '#ffed00', '#d3181d'],
+  ['verona', 'VER', 'Verona', 0.6, 'trim', '#ffd200', '#002e6d'],
+  ['cremonese', 'CRE', 'Cremona', 0.58, 'stripes', '#9b1b30', '#a8a9ad'],
+  ['pisa', 'PIS', 'Pisa', 0.58, 'stripes', '#0b2a63', '#111111'],
+]);
+
+const GER = raw('GER', [
+  ['bayern', 'FCB', 'Múnich', 0.96, 'trim', '#dc052d', '#ffffff'],
+  ['leverkusen', 'B04', 'Leverkusen', 0.88, 'trim', '#e32221', '#111111'],
+  ['dortmund', 'BVB', 'Dortmund', 0.88, 'trim', '#fde100', '#111111'],
+  ['leipzig', 'RBL', 'Leipzig', 0.84, 'trim', '#ffffff', '#dd0741'],
+  ['stuttgart', 'VFB', 'Stuttgart', 0.8, 'band', '#ffffff', '#e32219'],
+  ['frankfurt', 'SGE', 'Fráncfort', 0.8, 'trim', '#111111', '#e1000f'],
+  ['hoffenheim', 'TSG', 'Sinsheim', 0.74, 'trim', '#1c63b7', '#ffffff'],
+  ['freiburg', 'SCF', 'Friburgo', 0.74, 'trim', '#111111', '#e2001a'],
+  ['wolfsburg', 'WOB', 'Wolfsburgo', 0.7, 'trim', '#65b32e', '#ffffff'],
+  ['gladbach', 'BMG', 'Mönchengladbach', 0.7, 'trim', '#ffffff', '#1e8c45'],
+  ['unionberlin', 'FCU', 'Berlín', 0.68, 'trim', '#eb1923', '#ffffff'],
+  ['werder', 'SVW', 'Bremen', 0.68, 'trim', '#1d9053', '#ffffff'],
+  ['mainz', 'M05', 'Maguncia', 0.68, 'trim', '#c3141e', '#ffffff'],
+  ['augsburg', 'FCA', 'Augsburgo', 0.64, 'trim', '#ffffff', '#ba3733'],
+  ['hamburg', 'HSV', 'Hamburgo', 0.64, 'trim', '#ffffff', '#0a3f86'],
+  ['koln', 'KOE', 'Colonia', 0.62, 'trim', '#ffffff', '#ed1c24'],
+  ['heidenheim', 'HDH', 'Heidenheim', 0.6, 'trim', '#e30613', '#003b79'],
+  ['stpauli', 'STP', 'Hamburgo', 0.6, 'trim', '#6a4a3a', '#ffffff'],
+]);
+
+const FRA = raw('FRA', [
+  ['psg', 'PSG', 'París', 0.95, 'band', '#004170', '#da291c'],
+  ['marseille', 'OLM', 'Marsella', 0.84, 'trim', '#ffffff', '#2faee0'],
+  ['monaco', 'ASM', 'Mónaco', 0.82, 'halves', '#e51b22', '#ffffff'],
+  ['lille', 'LOS', 'Lille', 0.8, 'trim', '#e01e13', '#20325f'],
+  ['lyon', 'OLY', 'Lyon', 0.8, 'trim', '#ffffff', '#da0812'],
+  ['nice', 'NIZ', 'Niza', 0.76, 'stripes', '#c8102e', '#111111'],
+  ['lens', 'RCL', 'Lens', 0.76, 'stripes', '#ffe600', '#e30613'],
+  ['rennes', 'REN', 'Rennes', 0.74, 'trim', '#e13327', '#111111'],
+  ['strasbourg', 'RCS', 'Estrasburgo', 0.72, 'trim', '#009fe3', '#ffffff'],
+  ['nantes', 'NAN', 'Nantes', 0.66, 'trim', '#fcd405', '#00843d'],
+  ['toulouse', 'TFC', 'Toulouse', 0.66, 'trim', '#6a2c91', '#ffffff'],
+  ['brest', 'STB', 'Brest', 0.64, 'trim', '#e30613', '#ffffff'],
+  ['lorient', 'FCL', 'Lorient', 0.6, 'trim', '#f47920', '#111111'],
+  ['parisfc', 'PFC', 'París', 0.6, 'trim', '#0b2a63', '#ffffff'],
+  ['auxerre', 'AJA', 'Auxerre', 0.6, 'trim', '#ffffff', '#0b3d91'],
+  ['angers', 'SCO', 'Angers', 0.58, 'stripes', '#ffffff', '#111111'],
+  ['lehavre', 'HAC', 'El Havre', 0.58, 'halves', '#6cc4ee', '#0b2a63'],
+  ['metz', 'FCM', 'Metz', 0.58, 'trim', '#7a1230', '#ffffff'],
+]);
+
+// The South American leagues: the clubs that aren't in the club cups.
+const BRA = raw('BRA', [
+  ['internacional', 'SCI', 'Porto Alegre', 0.74, 'trim', '#d0021b', '#ffffff'],
+  ['athleticopr', 'CAP', 'Curitiba', 0.66, 'stripes', '#d0021b', '#111111'],
+  ['fortaleza', 'FOR', 'Fortaleza', 0.64, 'stripes', '#0b3d91', '#d0021b'],
+  ['vitoria', 'VIT', 'Salvador', 0.6, 'stripes', '#d0021b', '#111111'],
+  ['ceara', 'CEA', 'Fortaleza', 0.6, 'stripes', '#111111', '#ffffff'],
+  ['juventude', 'JUE', 'Caxias do Sul', 0.56, 'stripes', '#0a7a3b', '#ffffff'],
+]);
+
+const URU = raw('URU', [
+  ['danubio', 'DAN', 'Montevideo', 0.45, 'band', '#ffffff', '#111111'],
+  ['wanderers', 'MWA', 'Montevideo', 0.42, 'stripes', '#111111', '#ffffff'],
+  ['cerrouy', 'CER', 'Montevideo', 0.4, 'trim', '#6cc4ee', '#ffffff'],
+  ['riverplateuy', 'RPM', 'Montevideo', 0.4, 'band', '#ffffff', '#d0021b'],
+  ['fenix', 'FEN', 'Montevideo', 0.38, 'trim', '#6a2c91', '#ffffff'],
+  ['plazacolonia', 'PCO', 'Colonia', 0.38, 'stripes', '#ffffff', '#0a7a3b'],
+  ['progreso', 'PRO', 'Montevideo', 0.38, 'stripes', '#d0021b', '#f7c600'],
+  ['cerrolargo', 'CLA', 'Melo', 0.36, 'trim', '#0b3d91', '#ffffff'],
+]);
+
+const COL = raw('COL', [
+  ['oncecaldas', 'OCA', 'Manizales', 0.52, 'trim', '#ffffff', '#111111'],
+  ['deportivocali', 'DCA', 'Cali', 0.52, 'trim', '#0a7a3b', '#ffffff'],
+  ['pereira', 'DPE', 'Pereira', 0.48, 'trim', '#f7c600', '#d0021b'],
+  ['aguilas', 'AGD', 'Rionegro', 0.45, 'trim', '#d0021b', '#111111'],
+  ['fortalezaco', 'FCF', 'Bogotá', 0.45, 'trim', '#ff7a1a', '#111111'],
+  ['pasto', 'DPA', 'Pasto', 0.42, 'trim', '#d0021b', '#0b3d91'],
+  ['envigado', 'ENV', 'Envigado', 0.4, 'trim', '#ff7a1a', '#0a7a3b'],
+  ['llaneros', 'LLA', 'Villavicencio', 0.4, 'trim', '#0a7a3b', '#f7c600'],
+]);
+
+const CHI = raw('CHI', [
+  ['colocolo', 'CCO', 'Santiago', 0.6, 'trim', '#ffffff', '#111111'],
+  ['uespanola', 'UES', 'Santiago', 0.45, 'trim', '#d0021b', '#f7c600'],
+  ['evertoncl', 'EVR', 'Viña del Mar', 0.45, 'trim', '#0b3d91', '#f7c600'],
+  ['nublense', 'NUB', 'Chillán', 0.42, 'trim', '#d0021b', '#ffffff'],
+  ['laserena', 'DLS', 'La Serena', 0.42, 'trim', '#d0021b', '#111111'],
+  ['ulacalera', 'ULC', 'La Calera', 0.4, 'trim', '#d0021b', '#ffffff'],
+  ['iquique', 'DIQ', 'Iquique', 0.4, 'trim', '#6cc4ee', '#ffffff'],
+  ['limache', 'DLI', 'Limache', 0.38, 'trim', '#ffffff', '#0b3d91'],
+]);
+
+const PAR = raw('PAR', [
+  ['sportivoluqueno', 'SLU', 'Luque', 0.4, 'trim', '#f7c600', '#0b3d91'],
+  ['tacuary', 'TCY', 'Asunción', 0.36, 'stripes', '#111111', '#ffffff'],
+  ['ameliano', 'SAM', 'Asunción', 0.36, 'trim', '#0b3d91', '#ffffff'],
+  ['tembetary', 'TEM', 'Ypané', 0.34, 'trim', '#d0021b', '#ffffff'],
+]);
+
+// Every club added here (src/league/teams.js puts them in TEAM_BY_ID).
+export const WORLD_CLUBS = [...ENG, ...ESP, ...ITA, ...GER, ...FRA, ...BRA, ...URU, ...COL, ...CHI, ...PAR];
+
+const ids = (list) => list.map((club) => club.id);
+
+// The leagues, in the order of the menu. nation: the flag and the country's name
+// (src/cup/nations.js). teams: the clubs, by id (the South American ones also have the
+// club cups' clubs of their country).
+export const WORLD_LEAGUES = [
+  {
+    id: 'bra', nation: 'brasil',
+    teams: ['flamengo', 'palmeiras', 'botafogo', 'corinthians', 'cruzeiro', 'fluminense', 'saopaulo', 'atleticomg', 'gremio',
+      'santos', 'bahia', 'bragantino', 'vasco', 'mirassol', ...ids(BRA)],
+  },
+  {
+    id: 'uru', nation: 'uruguay',
+    teams: ['nacionaluy', 'penarol', 'defensor', 'liverpooluy', 'mctorque', 'bostonriver', 'juventudlp', 'racinguy', ...ids(URU)],
+  },
+  {
+    id: 'col', nation: 'colombia',
+    teams: ['nacionalco', 'junior', 'america', 'millonarios', 'santafe', 'medellin', 'tolima', 'bucaramanga', ...ids(COL)],
+  },
+  {
+    id: 'chi', nation: 'chile',
+    teams: ['ucatolica', 'udechile', 'coquimbo', 'ohiggins', 'huachipato', 'audax', 'palestino', 'cobresal', ...ids(CHI)],
+  },
+  {
+    id: 'par', nation: 'paraguay',
+    teams: ['olimpia', 'libertad', 'cerro', 'nacionalpy', 'guarani', 'trinidense', 'dosdemayo', 'recoleta', ...ids(PAR)],
+  },
+  { id: 'eng', nation: 'inglaterra', teams: ids(ENG) },
+  { id: 'esp', nation: 'espana', teams: ids(ESP) },
+  { id: 'ita', nation: 'italia', teams: ids(ITA) },
+  { id: 'ger', nation: 'alemania', teams: ids(GER) },
+  { id: 'fra', nation: 'francia', teams: ids(FRA) },
+];
+
+export const WORLD_LEAGUE_BY_ID = Object.fromEntries(WORLD_LEAGUES.map((league) => [league.id, league]));

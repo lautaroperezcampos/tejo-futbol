@@ -7,7 +7,11 @@ import { TEAM_BY_ID, pickKits } from '../league/teams.js';
 import {
   loadLeague, saveLeague, clearLeague, standings, nextUserMatch, isFinished, totalRounds, recordUserMatch, simulateToEnd,
   currentPlayoffRound, isClassicRound, userZone, isB, LEAGUE_KEYS, simulateUserMatch, playoffRoundKey, isClassicMatch,
+  isWorld, purposeFor,
 } from '../league/league.js';
+import { NATION_BY_ID } from '../cup/nations.js';
+import { WORLD_LEAGUE_BY_ID } from '../league/worldTeams.js';
+import { flagTexture } from '../cup/flags.js';
 import { roundName } from '../cup/cup.js';
 import { drawBracket, drawTie, drawMatchList } from '../bracketView.js';
 import { loadCareer, saveCareer, careerNews } from '../career/career.js';
@@ -26,8 +30,9 @@ const VIEW_LABEL = {
 };
 
 // League hub: the two zone tables, last round's results, the playoffs, next match and
-// the final screen. The same screen runs the Primera and the B Nacional (league.format;
-// data.storage says which saved league it is).
+// the final screen. The same screen runs the Primera, the B Nacional and the other
+// countries' leagues, a single table (league.format; data.storage says which saved league
+// it is).
 export default class LeagueScene extends Phaser.Scene {
   constructor() {
     super('League');
@@ -48,10 +53,11 @@ export default class LeagueScene extends Phaser.Scene {
     playMenuMusic(this, { champion: !!this.league && userWonLeague(this.league) });
     if (!this.league) {
       if (this.career) this.scene.start('Career');
-      else this.scene.start('TeamSelect', { purpose: this.storage === LEAGUE_KEYS.b ? 'leagueB' : 'league' });
+      else this.scene.start('TeamSelect', purposeFor(this.storage));
       return;
     }
     this.b = isB(this.league);
+    this.world = isWorld(this.league);
     this.user = TEAM_BY_ID[this.league.userId];
     this.modal = null;
 
@@ -153,6 +159,10 @@ export default class LeagueScene extends Phaser.Scene {
   // Which screens make sense right now, the most useful first.
   availableViews() {
     const l = this.league;
+    if (this.world) {
+      const views = l.results.length ? ['zoneA', 'results'] : ['zoneA'];
+      return l.stage === 'done' ? ['final', ...views] : views;
+    }
     const mine = `zone${userZone(l)}`;
     const other = mine === 'zoneA' ? 'zoneB' : 'zoneA';
     if (this.awaitingBracket()) return [mine, other, 'results'];
@@ -171,7 +181,14 @@ export default class LeagueScene extends Phaser.Scene {
 
   drawHeader() {
     const round = Math.min(this.league.round + 1, totalRounds(this.league));
-    ribbon(this, CX, 58, t(this.b ? 'leagueB.title' : 'league.title'), 380, 54);
+    if (this.world) {
+      // Another country's league: its name with the flag.
+      const nation = NATION_BY_ID[WORLD_LEAGUE_BY_ID[this.league.country].nation];
+      const title = t('league.worldTitle', { country: nation.short });
+      const w = Math.max(380, title.length * 22 + 110);
+      ribbon(this, CX + 26, 58, title, w, 54);
+      this.add.image(CX + 26 - w / 2 - 30, 58, flagTexture(this, nation.id)).setScale(0.36).setDepth(1);
+    } else ribbon(this, CX, 58, t(this.b ? 'leagueB.title' : 'league.title'), 380, 54);
     const level = levelLabel(this.league.difficulty ?? 'medium')
       + (this.league.hazards ? `  ·  ${t('common.powerups')}` : '');
     let subtitle;
@@ -238,7 +255,7 @@ export default class LeagueScene extends Phaser.Scene {
       footer.push([this.viewBtn, () => this.toggleView()]);
       this.mainBtn = button(this, CX + 110, btnY, 360, 66, t(this.career ? 'career.continue' : 'league.new'), () => this.mainAction(), 26);
       footer.push([this.mainBtn, () => this.mainAction()]);
-    } else if (this.b) {
+    } else if (this.b || this.world) {
       // Long seasons: the user can also let the computer play their match. A career's
       // league isn't abandoned from here (that's the career hub's button).
       this.viewBtn = button(this, this.career ? 200 : 105, btnY, 175, 66, '', () => this.toggleView(), 17);
@@ -289,7 +306,8 @@ export default class LeagueScene extends Phaser.Scene {
   // The view button shows where it takes you next.
   updateViewButton() {
     const next = this.views[(this.views.indexOf(this.view) + 1) % this.views.length];
-    this.viewBtn.container.list[1].setText(t(VIEW_LABEL[next]));
+    // A single-table league has no zones: its table is just "the table".
+    this.viewBtn.container.list[1].setText(t(this.world && next === 'zoneA' ? 'league.tableBtn' : VIEW_LABEL[next]));
   }
 
   render() {
@@ -429,7 +447,7 @@ export default class LeagueScene extends Phaser.Scene {
   confirmReset() {
     clearLeague(this.storage);
     sfx.confirm();
-    goTo(this, 'TeamSelect', { purpose: this.b ? 'leagueB' : 'league' });
+    goTo(this, 'TeamSelect', purposeFor(this.storage));
   }
 
   // ---------- views ----------
@@ -438,7 +456,7 @@ export default class LeagueScene extends Phaser.Scene {
   // for the final, green for the reducido and red for the relegation places.
   renderTable(zone) {
     const add = (obj) => this.content.add(obj);
-    add(uiText(this, CX, 156, t(`league.zone${zone}`), 24));
+    add(uiText(this, CX, 156, t(this.world ? 'league.table' : `league.zone${zone}`), 24));
     const g = this.add.graphics();
     add(g);
     const x0 = 30;
@@ -471,7 +489,7 @@ export default class LeagueScene extends Phaser.Scene {
         g.fillStyle(mark, 1);
         g.fillRect(x0, y, 6, ROW_H);
       }
-      if (i === (this.b ? LEAGUE_B.reducidoTo : LEAGUE.qualifiers)) {
+      if (!this.world && i === (this.b ? LEAGUE_B.reducidoTo : LEAGUE.qualifiers)) {
         g.fillStyle(0xffffff, 0.6);
         g.fillRect(x0, y - 1, w, 2);
       }
@@ -492,10 +510,11 @@ export default class LeagueScene extends Phaser.Scene {
         add(this.add.text(cx, cy, String(stats[k]), style).setOrigin(0.5));
       });
     });
-    add(uiText(this, CX, TABLE_TOP + ROW_H * (rows.length + 1) + 26, t(this.b ? 'leagueB.legend' : 'league.legend'), 15, '#bfb3ff'));
+    add(uiText(this, CX, TABLE_TOP + ROW_H * (rows.length + 1) + 26, t(this.world ? 'league.worldLegend' : this.b ? 'leagueB.legend' : 'league.legend'), 15, '#bfb3ff'));
   }
 
   rowMark(i, count) {
+    if (this.world) return i === 0 ? COLORS.yellow : null;
     if (!this.b) return i < LEAGUE.qualifiers ? 0x3dd68c : null;
     if (i === 0) return COLORS.yellow;
     if (i < LEAGUE_B.reducidoTo) return 0x3dd68c;
@@ -585,6 +604,7 @@ export default class LeagueScene extends Phaser.Scene {
   userFinish() {
     const l = this.league;
     if (this.b && l.relegated.includes(l.userId)) return t('leagueB.relegated');
+    if (this.world) return t('league.finishedPos', { pos: standings(l, 'A').find((r) => r.id === l.userId).pos });
     let last = null;
     for (const r of l.rounds) if (r.some((m) => m.a === l.userId || m.b === l.userId)) last = r;
     if (!last) {

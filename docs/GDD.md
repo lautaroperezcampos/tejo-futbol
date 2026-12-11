@@ -80,6 +80,18 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
   por vos. Si ascendés como campeón, el resto del reducido se simula.
 - La tabla marca en dorado la final, en verde el reducido y en rojo el descenso.
 
+## Ligas de otros países
+- En CAMPEONATO → LIGA se elige la liga en una lista con la bandera de cada país: Argentina
+  (Primera y B Nacional), Brasil, Uruguay, Colombia, Chile y Paraguay (las de Sudamérica
+  cuyos clubes van siempre a la copa grande) e Inglaterra, España, Italia, Alemania y
+  Francia (las 5 grandes de Europa).
+- Sin nombres reales: cada club va con una sigla, su ciudad y sus colores, como los argentinos.
+  Las de Sudamérica usan los clubes de las copas de clubes y suman los que faltan.
+- Formato: **una sola tabla, todos contra todos a una rueda** (Brasil, Inglaterra, España e
+  Italia, 20 clubes y 19 fechas; Alemania y Francia 18; Uruguay, Colombia y Chile 16;
+  Paraguay 12). El primero sale campeón. Como en la B, hay botón SIMULAR.
+- Cada una se guarda aparte: tener una empezada no toca las demás.
+
 ## Editor
 - Desde el menú principal. Se elige el club con pestañas (Primera, B Nacional, Mis clubes)
   y la tira de camisetas, y se cambian: **nombre** (una sigla como RIV o hasta 14 letras, por ejemplo LOS PIBES FC), **ciudad** (hasta 20) y, de

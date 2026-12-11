@@ -8,7 +8,9 @@ import {
 import { sfx, unlockAudio } from '../sound.js';
 import { TEAMS, CUSTOM_CLUBS, TEAM_BY_ID, pickKits } from '../league/teams.js';
 import { B_TEAMS } from '../league/teamsB.js';
-import { newLeague, saveLeague, LEAGUE_KEYS } from '../league/league.js';
+import { newLeague, saveLeague, LEAGUE_KEYS, worldLeagueKey } from '../league/league.js';
+import { WORLD_LEAGUE_BY_ID } from '../league/worldTeams.js';
+import { NATION_BY_ID } from '../cup/nations.js';
 import { newClubCup, saveClubCup } from '../cup/clubCup.js';
 import { cupClubs, COUNTRIES } from '../cup/clubs.js';
 import SetupPanel from '../setupPanel.js';
@@ -23,9 +25,9 @@ const STRIP = { top: 794, perRow: 10, step: 68, rowGap: 64, thumbScale: 0.36, ta
 // The button that picks the club: big, and it breathes a little so it's easy to spot.
 const CHOOSE = { y: 1030, w: 540, h: 86, font: 32, pulse: 1.04 };
 
-// One line under the stars, by how strong the club is.
-function tagline(strength) {
-  if (strength >= 0.9) return t('team.tag1');
+// One line under the stars, by how strong the club is (the giants abroad aren't Argentine).
+function tagline(strength, country = 'ARG') {
+  if (strength >= 0.9) return t(country === 'ARG' ? 'team.tag1' : 'team.tag1Abroad');
   if (strength >= 0.75) return t('team.tag2');
   if (strength >= 0.55) return t('team.tag3');
   return t('team.tag4');
@@ -43,11 +45,13 @@ export default class TeamSelectScene extends Phaser.Scene {
     super('TeamSelect');
   }
 
-  // data.purpose: 'league' (Primera, the default) | 'leagueB' | 'lib' | 'sud' (the club cups,
-  // src/cup/clubCup.js) | 'friendly';
+  // data.purpose: 'league' (Primera, the default) | 'leagueB' | 'leagueWorld' (another
+  // country's league, data.country) | 'lib' | 'sud' (the club cups, src/cup/clubCup.js) |
+  // 'friendly';
   // friendlies also get data.mode ('pvp' | 'bot') and data.level (bot difficulty).
   init(data) {
     this.purpose = data.purpose ?? 'league';
+    this.country = data.country ?? null;
     this.friendly = { mode: data.mode, level: data.level };
     this.picks = [];
     this.setup = null;
@@ -63,6 +67,10 @@ export default class TeamSelectScene extends Phaser.Scene {
       return COUNTRIES
         .map((code) => ({ text: code, teams: clubs.filter((club) => (club.country ?? 'ARG') === code) }))
         .filter((group) => group.teams.length);
+    }
+    if (this.purpose === 'leagueWorld') {
+      const league = WORLD_LEAGUE_BY_ID[this.country];
+      return [{ text: NATION_BY_ID[league.nation].short, teams: league.teams.map((id) => TEAM_BY_ID[id]) }];
     }
     const primera = { label: 'team.group.primera', teams: TEAMS };
     const b = { label: 'team.group.b', teams: B_TEAMS };
@@ -215,7 +223,10 @@ export default class TeamSelectScene extends Phaser.Scene {
       const sub = {
         leagueB: 'team.sub.leagueB', lib: 'team.sub.clubCup', sud: 'team.sub.clubCup', career: 'team.sub.career',
       }[this.purpose] ?? 'team.sub.league';
-      this.subTxt.setText(t(sub, { cup: t(`clubCup.${this.purpose}`) }));
+      const n = this.purpose === 'leagueWorld' ? this.teams.length : 0;
+      this.subTxt.setText(this.purpose === 'leagueWorld'
+        ? t('team.sub.world', { n })
+        : t(sub, { cup: t(`clubCup.${this.purpose}`) }));
       return;
     }
     const vsBot = this.friendly.mode === 'bot';
@@ -261,7 +272,8 @@ export default class TeamSelectScene extends Phaser.Scene {
     const name = team.short.toUpperCase();
     this.nameText.setText(name).setFontSize(name.length > 12 ? 42 : 50);
     this.starsText.setText(starsOf(team.strength));
-    this.tagText.setText(team.city ? `${team.city.toUpperCase()}  ·  ${tagline(team.strength)}` : tagline(team.strength));
+    const line = tagline(team.strength, team.country);
+    this.tagText.setText(team.city ? `${team.city.toUpperCase()}  ·  ${line}` : line);
     this.badge.setLevel(levelOf(team.strength));
     this.chooseBtn.container.list[1].setText(t('common.choose', { team: team.short }));
 
@@ -346,6 +358,11 @@ export default class TeamSelectScene extends Phaser.Scene {
         subtitle: t('team.leagueSetup', { team: team.short }),
         difficulty: 'medium',
         onStart: ({ difficulty, hazards }) => {
+          if (this.purpose === 'leagueWorld') {
+            saveLeague(newLeague(team.id, difficulty, hazards, { format: 'world', country: this.country }));
+            goTo(this, 'League', { view: 'table', storage: worldLeagueKey(this.country) });
+            return;
+          }
           const format = this.purpose === 'leagueB' ? 'b' : 'primera';
           saveLeague(newLeague(team.id, difficulty, hazards, { format }));
           goTo(this, 'League', { view: 'table', storage: format === 'b' ? LEAGUE_KEYS.b : LEAGUE_KEYS.primera });

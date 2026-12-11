@@ -9,9 +9,12 @@
 //     promotion; 2nd to 8th of each zone play the "reducido" (single matches), which the
 //     final's loser joins in the quarter-finals, for the second one. The last 2 of each
 //     zone go down.
-// A league is saved under league.storage (the Primera and the B each keep their own).
+//   'world' (another country's league, league.country: src/league/worldTeams.js): a single
+//     table, everyone against everyone once; the first is the champion.
+// A league is saved under league.storage (each league keeps its own).
 import { TEAMS, TEAM_BY_ID, CLASSICS } from './teams.js';
 import { B_TEAMS, B_CLASSICS } from './teamsB.js';
+import { WORLD_LEAGUE_BY_ID } from './worldTeams.js';
 import { BOT_LEVELS, BALL, LEAGUE, LEAGUE_B } from '../config.js';
 
 export const LEAGUE_KEYS = {
@@ -19,6 +22,19 @@ export const LEAGUE_KEYS = {
   b: 'tejo-futbol-liga-b-v1',
   career: 'tejo-futbol-carrera-liga-v1', // the career mode's season (src/career/career.js)
 };
+// Where another country's league is saved.
+export function worldLeagueKey(country) {
+  return `tejo-futbol-liga-${country}-v1`;
+}
+
+// Which picker starts the league saved under a storage key (after abandoning it, or if
+// there's none): { purpose, country } for TeamSelectScene.
+export function purposeFor(storage) {
+  if (storage === LEAGUE_KEYS.b) return { purpose: 'leagueB' };
+  const country = Object.keys(WORLD_LEAGUE_BY_ID).find((id) => worldLeagueKey(id) === storage);
+  return country ? { purpose: 'leagueWorld', country } : { purpose: 'league' };
+}
+
 // Where simulateSeason keeps its league while it plays it (removed right after).
 const SIM_KEY = 'tejo-futbol-carrera-simulada';
 const STORAGE_KEY = LEAGUE_KEYS.primera;
@@ -27,9 +43,19 @@ export const MATCH_SECONDS = 90;
 // ---------- creation and saving ----------
 
 // difficulty: 'veryEasy' | 'easy' | 'medium' | 'hard' (see botConfigFor). hazards: ice & soap on/off.
-// format: 'primera' | 'b'. teams: the clubs taking part (ids), by default all of that
-// division. storage: where it's saved.
-export function newLeague(userId, difficulty = 'medium', hazards = false, { format = 'primera', teams = null, storage = null } = {}) {
+// format: 'primera' | 'b' | 'world' (with country). teams: the clubs taking part (ids), by
+// default all of that division. storage: where it's saved.
+export function newLeague(userId, difficulty = 'medium', hazards = false, { format = 'primera', teams = null, storage = null, country = null } = {}) {
+  if (format === 'world') {
+    const ids = teams ?? WORLD_LEAGUE_BY_ID[country].teams;
+    return {
+      format, country, storage: storage ?? worldLeagueKey(country),
+      userId, difficulty, hazards, zones: { A: [...ids], B: [] }, round: 0, schedule: singleRoundRobin(ids),
+      results: [], prevPositions: null,
+      stage: 'zones', rounds: [], bracketSeen: true, eliminated: false, champion: null,
+      promoted: [], relegated: [], userDone: false,
+    };
+  }
   const b = format === 'b';
   const ids = teams ?? (b ? B_TEAMS : TEAMS).map((t) => t.id);
   const { zones, pairs } = drawZones(ids, b ? B_CLASSICS : CLASSICS);
@@ -49,6 +75,11 @@ export function isClassicMatch(a, b) {
 
 export function isB(league) {
   return league.format === 'b';
+}
+
+// Another country's league: one table, no playoffs.
+export function isWorld(league) {
+  return league.format === 'world';
 }
 
 // The user's results in trailerLeague, repeated: a good campaign, not a perfect one.
@@ -141,6 +172,12 @@ function buildScheduleB(pairs) {
   return rounds;
 }
 
+// Everyone against everyone once (an even number of teams), the matchdays shuffled.
+function singleRoundRobin(ids) {
+  const rounds = doubleRoundRobin(ids);
+  return shuffle(rounds.slice(0, rounds.length / 2));
+}
+
 // Circle method for an even number of teams, twice: the return leg swaps the homes.
 function doubleRoundRobin(ids) {
   const list = shuffle([...ids]);
@@ -218,6 +255,7 @@ export function currentPlayoffRound(league) {
 
 // Whether the matchday about to be played is the classics one.
 export function isClassicRound(league) {
+  if (isWorld(league)) return false;
   return league.stage === 'zones' && league.round === (isB(league) ? LEAGUE_B : LEAGUE).classicRound - 1;
 }
 
@@ -254,7 +292,10 @@ export function recordUserMatch(league, userGoals, rivalGoals) {
   league.results.push(round);
   league.prevPositions = prev;
   league.round++;
-  if (league.round === league.schedule.length) (isB(league) ? startPlayoffsB : startPlayoffs)(league);
+  if (league.round === league.schedule.length) {
+    if (isWorld(league)) finishTable(league);
+    else (isB(league) ? startPlayoffsB : startPlayoffs)(league);
+  }
   saveLeague(league);
 }
 
@@ -287,6 +328,12 @@ export function simulateToEnd(league) {
 
 function playRound(league, userResult) {
   (isB(league) ? playPlayoffRoundB : playPlayoffRound)(league, userResult);
+}
+
+// A single-table league ends with its last matchday: the leader is the champion.
+function finishTable(league) {
+  league.champion = standings(league, 'A')[0].id;
+  league.stage = 'done';
 }
 
 const tie = (a, b, kind = null) => ({ a, b, ag: null, bg: null, winner: null, pens: false, kind });

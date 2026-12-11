@@ -7,8 +7,11 @@ import {
 } from '../ui.js';
 import { unlockAudio, sfx } from '../sound.js';
 import {
-  loadLeague, totalRounds, isFinished as isLeagueFinished, currentPlayoffRound, LEAGUE_KEYS, playoffRoundKey,
+  loadLeague, totalRounds, isFinished as isLeagueFinished, currentPlayoffRound, LEAGUE_KEYS, playoffRoundKey, worldLeagueKey,
 } from '../league/league.js';
+import { WORLD_LEAGUES, WORLD_LEAGUE_BY_ID } from '../league/worldTeams.js';
+import { NATION_BY_ID } from '../cup/nations.js';
+import { flagTexture } from '../cup/flags.js';
 import { loadCup, stageLabel, roundName, isFinished as isCupFinished } from '../cup/cup.js';
 import { loadClubCup, stageLabel as clubStageLabel, isFinished as isClubCupFinished } from '../cup/clubCup.js';
 import { TEAM_BY_ID } from '../league/teams.js';
@@ -20,7 +23,8 @@ import { t } from '../i18n.js';
 // cards one under the other, as wide as the screen, with its title on top:
 //   PARTIDO NORMAL -> straight to picking the teams (vs the AI; difficulty and power-ups
 //                     are chosen after, on the "antes de jugar" screen)
-//   CAMPEONATO     -> LIGA (its own page: Primera or B Nacional) and COPAS (its own page:
+//   CAMPEONATO     -> LIGA (its own page, a list of leagues with their flags: Primera, B
+//                     Nacional and the other countries' ones) and COPAS (its own page:
 //                     nations, Copa Gloria Eterna and Copa Gran Conquista, the club cups)
 //   MODO CARRERA   -> the career hub (CareerScene), or picking the club for a new one
 //   EDITOR         -> rename clubs, change their colours, create your own (EditorScene)
@@ -29,12 +33,17 @@ const CX = GAME_W / 2;
 // The cards of a page: this wide, a bit shorter than what fits (fill) and at most maxH,
 // centred in the space under the page's title (see layoutPages).
 const CARD = { w: 700, maxH: 300, fill: 0.85, gap: 24, top: 112, bottom: 36 };
+// A page with many rows (the leagues): thinner rows, closer together.
+const LIST = { maxH: 96, fill: 1, gap: 10, top: 20 };
+// The other countries' leagues: a row each on the LIGA page.
+const WORLD_KEYS = WORLD_LEAGUES.map((league) => `lg-${league.id}`);
+const countryOf = (key) => key.slice(3);
 const PLAY = { w: 520, h: 150 };
 const PAGES = {
   home: { keys: ['play'] },
   main: { title: 'menu.pickMode', keys: ['normal', 'tournament', 'career', 'editor'], parent: 'home' },
   tournament: { title: 'menu.tournament', keys: ['leagues', 'cups'], parent: 'main' },
-  leagues: { title: 'menu.league', keys: ['league', 'leagueB'], parent: 'tournament' },
+  leagues: { title: 'menu.league', keys: ['league', 'leagueB', ...WORLD_KEYS], parent: 'tournament', list: true },
   cups: { title: 'menu.cups', keys: ['cup', 'lib', 'sud'], parent: 'tournament' },
 };
 // Each card's page and colour; the place comes from layoutPages (it depends on how tall
@@ -48,7 +57,8 @@ const CARDS = {
   leagues: { page: 'tournament', color: COLORS.purple },
   cups: { page: 'tournament', color: COLORS.cyan },
   league: { page: 'leagues', color: COLORS.purple },
-  leagueB: { page: 'leagues', color: COLORS.p1 },
+  leagueB: { page: 'leagues', color: COLORS.purple },
+  ...Object.fromEntries(WORLD_KEYS.map((key, i) => [key, { page: 'leagues', color: i < 5 ? COLORS.p1 : COLORS.cyan }])),
   cup: { page: 'cups', color: COLORS.cyan },
   lib: { page: 'cups', color: COLORS.p1 },
   sud: { page: 'cups', color: COLORS.pink },
@@ -95,6 +105,7 @@ export default class MenuScene extends Phaser.Scene {
       leagues: this.makeLeaguesCard(),
       league: this.makeLeagueCard('league'),
       leagueB: this.makeLeagueCard('leagueB'),
+      ...Object.fromEntries(WORLD_KEYS.map((key) => [key, this.makeWorldLeagueCard(key)])),
       cups: this.makeCupsCard(),
       cup: this.makeCupCard(),
       lib: this.makeClubCupCard('lib'),
@@ -152,10 +163,12 @@ export default class MenuScene extends Phaser.Scene {
     for (const page of Object.keys(PAGES)) {
       if (page === 'home') continue;
       const keys = PAGES[page].keys;
-      const h = Math.min(CARD.maxH, CARD.fill * (room - CARD.gap * (keys.length - 1)) / keys.length);
-      const used = h * keys.length + CARD.gap * (keys.length - 1);
-      const first = top + (room - used) / 2;
-      keys.forEach((key, i) => Object.assign(CARDS[key], { x: CX, y: first + h / 2 + i * (h + CARD.gap), w: CARD.w, h }));
+      const { maxH, fill, gap, top: extra = 0 } = PAGES[page].list ? LIST : CARD;
+      const space = room - extra;
+      const h = Math.min(maxH, fill * (space - gap * (keys.length - 1)) / keys.length);
+      const used = h * keys.length + gap * (keys.length - 1);
+      const first = top + extra + (space - used) / 2;
+      keys.forEach((key, i) => Object.assign(CARDS[key], { x: CX, y: first + h / 2 + i * (h + gap), w: CARD.w, h }));
     }
   }
 
@@ -256,19 +269,46 @@ export default class MenuScene extends Phaser.Scene {
     return this.wideCard('leagues', table, t('menu.league'), [t('menu.leagues.sub')]);
   }
 
-  // key: 'league' (Primera) or 'leagueB'; each shows where its saved league is.
+  // key: 'league' (Primera) or 'leagueB': a row of the leagues list with the Argentine flag.
   makeLeagueCard(key) {
     const b = key === 'leagueB';
-    const table = this.add.image(0, 0, 'standings');
-    this.sway(table, 3, 1200);
     const saved = loadLeague(b ? LEAGUE_KEYS.b : LEAGUE_KEYS.primera);
-    let subText = t(b ? 'menu.leagueB.sub' : 'menu.league.sub');
-    if (saved?.stage === 'zones') subText = t('menu.league.continue', { round: saved.round + 1, total: totalRounds(saved) });
-    else if (saved && !isLeagueFinished(saved)) {
-      const roundKey = playoffRoundKey(saved, saved.rounds.length - 1);
-      subText = roundKey ? t(roundKey) : roundName(currentPlayoffRound(saved).length * 2);
+    const name = `${NATION_BY_ID.argentina.short} · ${t(b ? 'menu.leagueB' : 'team.group.primera')}`;
+    return this.leagueRow(key, 'argentina', name, this.leagueStatus(saved, t(b ? 'menu.leagueB.sub' : 'menu.league.sub')));
+  }
+
+  // Another country's league: its flag and name, and where the saved one is.
+  makeWorldLeagueCard(key) {
+    const league = WORLD_LEAGUE_BY_ID[countryOf(key)];
+    const saved = loadLeague(worldLeagueKey(league.id));
+    const status = this.leagueStatus(saved, t('menu.world.sub', { n: league.teams.length }));
+    return this.leagueRow(key, league.nation, NATION_BY_ID[league.nation].short, status);
+  }
+
+  // What a league row says under its name: the matchday or playoff round of the saved
+  // league, or what the league is like.
+  leagueStatus(saved, idle) {
+    if (!saved || isLeagueFinished(saved)) return idle;
+    if (saved.stage === 'zones') return t('menu.league.continue', { round: saved.round + 1, total: totalRounds(saved) });
+    const roundKey = playoffRoundKey(saved, saved.rounds.length - 1);
+    return roundKey ? t(roundKey) : roundName(currentPlayoffRound(saved).length * 2);
+  }
+
+  // A thin row of the leagues list: the flag on the left, the name and a line under it.
+  leagueRow(key, nationId, name, status) {
+    const { w, h } = CARDS[key];
+    const left = -w / 2;
+    const flag = this.add.image(0, 0, flagTexture(this, nationId));
+    flag.setScale((h * 0.56) / flag.height);
+    flag.setPosition(left + 24 + flag.displayWidth / 2, 0);
+    const textX = left + 48 + flag.displayWidth;
+    const title = this.cardTitle(textX, -h * 0.16, name, Math.min(30, Math.round(h * 0.4)), 0);
+    const sub = uiText(this, textX + 2, h * 0.24, status, Math.min(17, Math.round(h * 0.22))).setOrigin(0, 0.5);
+    const room = w / 2 - textX - 20;
+    for (const txt of [title, sub]) {
+      if (txt.width > room) txt.setScale(room / txt.width);
     }
-    return this.wideCard(key, table, t(b ? 'menu.leagueB' : 'team.group.primera'), [subText]);
+    return this.makeCard(key, [flag, title, sub], title);
   }
 
   // Campeonato's COPAS card: opens the page with the nations cup and the two club cups.
@@ -408,6 +448,11 @@ export default class MenuScene extends Phaser.Scene {
       goTo(this, loadLeague(storage) ? 'League' : 'TeamSelect', loadLeague(storage) ? { storage } : { purpose: 'leagueB' });
     }
     else if (key === 'cup') goTo(this, loadCup() ? 'Cup' : 'NationSelect', {});
+    else if (WORLD_KEYS.includes(key)) {
+      const country = countryOf(key);
+      const storage = worldLeagueKey(country);
+      goTo(this, ...(loadLeague(storage) ? ['League', { storage }] : ['TeamSelect', { purpose: 'leagueWorld', country }]));
+    }
     else if (key === 'lib' || key === 'sud') goTo(this, ...(loadClubCup(key) ? ['ClubCup', { kind: key }] : ['TeamSelect', { purpose: key }]));
     else if (key === 'normal') goTo(this, 'TeamSelect', { purpose: 'friendly', mode: 'bot', level: this.registry.get('botLevel') ?? 'medium' });
   }

@@ -17,6 +17,7 @@
 
 import { B_TEAMS } from './teamsB.js';
 import { INTL_CLUBS } from '../cup/clubs.js';
+import { WORLD_CLUBS } from './worldTeams.js';
 
 export const TEAMS = [
   { id: 'river', short: 'RIV', name: 'RIV', city: 'Buenos Aires', strength: 0.95,
@@ -124,9 +125,9 @@ export const CLASSICS = [
 export const CUSTOM_CLUBS = [];
 
 // Every club the game knows, by id: Primera, B Nacional, the foreign ones of the club cups
-// (src/cup/clubs.js) and the custom ones. Clubs without
+// (src/cup/clubs.js), the other countries' leagues (worldTeams.js) and the custom ones. Clubs without
 // a long name go by their code.
-export const TEAM_BY_ID = Object.fromEntries([...TEAMS, ...B_TEAMS, ...INTL_CLUBS].map((t) => {
+export const TEAM_BY_ID = Object.fromEntries([...TEAMS, ...B_TEAMS, ...INTL_CLUBS, ...WORLD_CLUBS].map((t) => {
   t.name ??= t.short;
   return [t.id, t];
 }));

@@ -110,6 +110,9 @@
   botones anchos uno abajo del otro y su título arriba ("SELECCIONÁ UN MODO"); nada
   inclinado; Partido normal va directo a elegir equipos (sin VS AMIGO); íconos de tabla
   de posiciones (liga) y copa del mundo (copa de selecciones).
+- [x] 44. En prueba: ligas de otros países (Brasil, Uruguay, Colombia, Chile, Paraguay,
+  Inglaterra, España, Italia, Alemania y Francia), una tabla a una rueda; en LIGA, una lista
+  con la bandera de cada país.
 
 ## Modo carrera (por hacer)
 Sos el DT: elegís un club (Primera, B o uno propio) y jugás temporada tras temporada. Se
