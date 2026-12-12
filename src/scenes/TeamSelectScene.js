@@ -3,8 +3,9 @@ import { GAME_W, GAME_H, COLORS, PALETTE, WIN_GOALS, FRIENDLY_LENGTHS, PITCHES, 
 import { makeTextures, kitTexture } from '../art.js';
 import {
   titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton, sportsCard, levelBadge, levelOf, starsOf, menuBackground,
-  backButton, tabBar, groupStepper, SHOW_KEY_HINTS,
+  backButton, tabBar, groupStepper, SHOW_KEY_HINTS, BACK_POS,
 } from '../ui.js';
+import { tallY, STRETCH, GROW } from '../mobile.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { TEAMS, CUSTOM_CLUBS, TEAM_BY_ID, pickKits } from '../league/teams.js';
 import { B_TEAMS } from '../league/teamsB.js';
@@ -23,11 +24,14 @@ import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
 
 const CX = GAME_W / 2;
-const CARD = { x: 50, y: 170, w: GAME_W - 100, h: 520 };
+// Every y goes through tallY, so on a phone the screen fills from top to bottom (src/mobile.js).
+const CARD = { x: 50, y: tallY(170), w: GAME_W - 100, h: 520 * STRETCH };
 // The strip of kits: rows of perRow (12 for the B's 36 clubs), and the tabs above it.
-const STRIP = { top: 794, perRow: 10, step: 68, rowGap: 64, thumbScale: 0.36, tabsY: 724 };
+const STRIP = {
+  top: tallY(794), perRow: 10, step: Math.round(68 * Math.min(GROW, 1.1)), rowGap: 64 * STRETCH, thumbScale: 0.36 * GROW, tabsY: tallY(724),
+};
 // The button that picks the club: big, and it breathes a little so it's easy to spot.
-const CHOOSE = { y: 1030, w: 540, h: 86, font: 32, pulse: 1.04 };
+const CHOOSE = { y: tallY(1030), w: 540 * GROW, h: 86 * GROW, font: Math.round(32 * GROW), pulse: 1.04 };
 
 // One line under the stars, by how strong the club is (the giants abroad aren't Argentine).
 function tagline(strength, country = 'ARG') {
@@ -107,9 +111,9 @@ export default class TeamSelectScene extends Phaser.Scene {
     playMenuMusic(this);
     menuBackground(this, 0.6);
 
-    this.titleTxt = titleText(this, CX, 72, '', 50);
-    this.subTxt = uiText(this, CX, 132, '', 19, PALETTE.yellow);
-    optionsButton(this, GAME_W - 48, 48);
+    this.titleTxt = titleText(this, CX, tallY(72), '', Math.round(50 * GROW));
+    this.subTxt = uiText(this, CX, tallY(132), '', Math.round(19 * GROW), PALETTE.yellow);
+    optionsButton(this, GAME_W - 48, tallY(48));
     backButton(this, () => { if (!this.setup) this.back(); });
 
     this.makeCard();
@@ -119,7 +123,7 @@ export default class TeamSelectScene extends Phaser.Scene {
     this.tweens.add({
       targets: this.chooseBtn.container, scale: CHOOSE.pulse, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.InOut',
     });
-    uiText(this, CX, GAME_H - 20, t('team.hint'), 16).setVisible(SHOW_KEY_HINTS);
+    uiText(this, CX, tallY(GAME_H - 20), t('team.hint'), 16).setVisible(SHOW_KEY_HINTS);
 
     this.updateTitles();
     this.show();
@@ -157,15 +161,15 @@ export default class TeamSelectScene extends Phaser.Scene {
   makeCard() {
     sportsCard(this, CARD);
 
-    this.homeKit = this.add.image(CX - 60, 345, kitTexture(this, this.team.home, '10')).setScale(1.7);
-    this.tweens.add({ targets: this.homeKit, y: 333, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    this.awayKit = this.add.image(CX + 215, 372, kitTexture(this, this.team.away, '10')).setScale(0.95);
-    uiText(this, CX + 215, 446, t('team.away'), 15, '#bfb3ff');
+    this.homeKit = this.add.image(CX - 60, tallY(345), kitTexture(this, this.team.home, '10')).setScale(1.7 * GROW);
+    this.tweens.add({ targets: this.homeKit, y: tallY(345) - 12, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.awayKit = this.add.image(CX + 215, tallY(372), kitTexture(this, this.team.away, '10')).setScale(0.95 * GROW);
+    uiText(this, CX + 215, tallY(372) + 74 * GROW, t('team.away'), Math.round(15 * GROW), '#bfb3ff');
     this.badge = levelBadge(this, CARD.x + 78, CARD.y + 84);
 
-    this.nameText = titleText(this, CX, 530, '', 50);
-    this.starsText = uiText(this, CX, 592, '', 30, PALETTE.yellow);
-    this.tagText = uiText(this, CX, 645, '', 18, '#bfb3ff');
+    this.nameText = titleText(this, CX, tallY(530), '', Math.round(50 * GROW));
+    this.starsText = uiText(this, CX, tallY(592), '', Math.round(30 * GROW), PALETTE.yellow);
+    this.tagText = uiText(this, CX, tallY(645), '', Math.round(18 * GROW), '#bfb3ff');
 
     // Big arrows on the sides of the card.
     for (const dir of [-1, 1]) {
@@ -200,7 +204,7 @@ export default class TeamSelectScene extends Phaser.Scene {
       return { thumb, frame, radius: step / 2 - 3 };
     });
     const rows = Math.ceil(this.teams.length / perRow);
-    this.counter = uiText(this, CX, STRIP.top + (rows - 1) * STRIP.rowGap + 44, '', 16, '#bfb3ff');
+    this.counter = uiText(this, CX, STRIP.top + (rows - 1) * STRIP.rowGap + 44 * GROW, '', Math.round(16 * GROW), '#bfb3ff');
     this.stripParts.push(this.counter);
     this.makeTabs();
   }

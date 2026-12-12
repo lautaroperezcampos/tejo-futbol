@@ -3,8 +3,9 @@
 // Up/down picks a row, left/right (or Enter / click) changes its value.
 import { GAME_W, GAME_H, COLORS, PALETTE } from './config.js';
 import {
-  titleText, uiText, button, levelLabel, backButton, SHOW_FOCUS, SHOW_KEY_HINTS,
+  titleText, uiText, button, levelLabel, backButton, SHOW_FOCUS, SHOW_KEY_HINTS, BACK_POS,
 } from './ui.js';
+import { tallY, GROW } from './mobile.js';
 import { sfx } from './sound.js';
 import { t } from './i18n.js';
 
@@ -39,39 +40,43 @@ export default class SetupPanel {
     this.rows = rows;
 
     // Without icons the heading goes up and the rows with it.
-    const lift = icons.length ? 0 : 100;
-    const top = rows.length > 4 ? 150 : rows.length > 2 ? 230 : 290;
-    const height = 240 - lift + rows.length * 90 + 110;
+    // On a tall phone screen everything is GROW times bigger (src/mobile.js), centred.
+    const G = GROW;
+    const lift = (icons.length ? 0 : 100) * G;
+    const gap = 90 * G;
+    const height = 240 * G - lift + rows.length * gap + 110 * G;
+    const top = G > 1 ? (GAME_H - height) / 2 : rows.length > 4 ? 150 : rows.length > 2 ? 230 : 290;
+    const half = Math.min(310 * G, GAME_W / 2 - 24);
     const dim = scene.add.rectangle(0, -GAME_H, GAME_W, GAME_H * 3, COLORS.ink, 0.78).setOrigin(0).setInteractive();
     const panel = scene.add.graphics();
     panel.fillStyle(COLORS.ink, 1);
-    panel.fillRoundedRect(cx - 316, top + 6, 632, height, 26);
+    panel.fillRoundedRect(cx - half - 6, top + 6, half * 2 + 12, height, 26);
     panel.fillStyle(COLORS.purpleDark, 1);
-    panel.fillRoundedRect(cx - 310, top, 620, height, 24);
+    panel.fillRoundedRect(cx - half, top, half * 2, height, 24);
     panel.lineStyle(5, COLORS.ink, 1);
-    panel.strokeRoundedRect(cx - 310, top, 620, height, 24);
+    panel.strokeRoundedRect(cx - half, top, half * 2, height, 24);
     const parts = [dim, panel];
 
     icons.forEach(({ texture, scale }, i) => {
-      const x = cx + (i - (icons.length - 1) / 2) * 150;
-      parts.push(scene.add.image(x, top + 62, texture).setScale(scale));
+      const x = cx + (i - (icons.length - 1) / 2) * 150 * G;
+      parts.push(scene.add.image(x, top + 62 * G, texture).setScale(scale * G));
     });
-    if (vs && icons.length === 2) parts.push(titleText(scene, cx, top + 62, t('common.vs'), 34, PALETTE.yellow));
-    parts.push(titleText(scene, cx, top + 140 - lift, title, 40));
-    parts.push(uiText(scene, cx, top + 186 - lift, subtitle, 17, PALETTE.yellow));
+    if (vs && icons.length === 2) parts.push(titleText(scene, cx, top + 62 * G, t('common.vs'), Math.round(34 * G), PALETTE.yellow));
+    parts.push(titleText(scene, cx, top + 140 * G - lift, title, Math.round(40 * G)));
+    parts.push(uiText(scene, cx, top + 186 * G - lift, subtitle, Math.round(17 * G), PALETTE.yellow));
 
     rows.forEach((row, i) => {
-      row.btn = button(scene, cx, top + 250 - lift + i * 90, lift ? 560 : 500, 66, '', () => {
+      row.btn = button(scene, cx, top + 250 * G - lift + i * gap, Math.min((lift ? 560 : 500) * G, half * 2 - 40), 66 * G, '', () => {
         this.focus(i);
         this.change(1);
-      }, 22);
+      }, Math.round(22 * G));
       row.btn.zone.on('pointerover', () => this.focus(i));
       parts.push(row.btn.container, row.btn.zone);
     });
-    const hazardsY = top + 250 - lift + (rows.length - 1) * 90;
-    parts.push(uiText(scene, cx, hazardsY + 48, t('setup.hazardsHint'), 15, PALETTE.cyan));
+    const hazardsY = top + 250 * G - lift + (rows.length - 1) * gap;
+    parts.push(uiText(scene, cx, hazardsY + 48 * G, t('setup.hazardsHint'), Math.round(15 * G), PALETTE.cyan));
 
-    this.play = button(scene, cx, top + height - 60, lift ? 400 : 340, 70, playLabel, () => this.start(), 30);
+    this.play = button(scene, cx, top + height - 60 * G, (lift ? 400 : 340) * G, 70 * G, playLabel, () => this.start(), Math.round(30 * G));
     this.play.zone.on('pointerover', () => this.focus(rows.length));
     // On a phone no focus is shown, so the button that starts the game stands out on its own.
     if (!SHOW_FOCUS) this.play.setPrimary(true);

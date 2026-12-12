@@ -14,6 +14,7 @@ import { CONFEDERATIONS, NATIONS, NATION_BY_ID } from '../cup/nations.js';
 import { newTournament, saveTournament } from '../cup/tournament.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
+import { tallY, STRETCH, GROW } from '../mobile.js';
 
 const CX = GAME_W / 2;
 // The grid of teams: up to 30 in 5 columns, more in 6.
@@ -43,7 +44,7 @@ export default class CustomCupScene extends Phaser.Scene {
     wipeIn(this);
     playMenuMusic(this);
     menuBackground(this, 0.6);
-    optionsButton(this, GAME_W - 48, 48);
+    optionsButton(this, GAME_W - 48, tallY(48));
     backButton(this, () => this.back());
     this.openSettings();
 

@@ -31,6 +31,22 @@ Android Studio.
 
 ## Generar la app
 
+**APK de prueba sin Android Studio** (para pasarlo al celu e instalarlo a mano). Hace falta
+Java 21 y el kit de Android (en esta compu: `%LOCALAPPDATA%\Programs\java\jdk-21...` y
+`%LOCALAPPDATA%\Android\Sdk`, con `android/local.properties` apuntando al kit):
+
+```
+npm run android
+cd android
+gradlew.bat assembleDebug
+```
+
+El APK queda en `android/app/build/outputs/apk/debug/app-debug.apk`. Para instalarlo, el
+celu tiene que permitir "instalar apps de fuentes desconocidas". Es una versión de prueba
+(firmada con la clave de depuración): para la tienda se usa el `.aab` firmado de abajo.
+
+**Con Android Studio:**
+
 ```
 npm run android
 ```

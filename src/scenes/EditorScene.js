@@ -18,20 +18,23 @@ import {
 import { floatText } from '../game/juice.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
+import { tallY, STRETCH, GROW } from '../mobile.js';
 
 const CX = GAME_W / 2;
-const TABS_Y = 150;
-const STRIP = { top: 228, rowGap: 54, step: 58, perRow: 12, thumbScale: 0.28 };
-const PREVIEW_Y = 448;
+// Every y goes through tallY: on a phone the screen fills from top to bottom (src/mobile.js).
+const TABS_Y = tallY(150);
+const STRIP = { top: tallY(228), rowGap: 54 * STRETCH, step: 58, perRow: 12, thumbScale: 0.28 * Math.min(GROW, 1.1) };
+const PREVIEW_Y = tallY(448);
+const FS = (size) => Math.round(size * GROW); // text sizes, a bit bigger on a phone
 // Four rows, well apart: the code and the name (they open the keyboard), then one row per
 // kit with its design (◀ ▶) and its two colours (a square each: tap it to pick a colour).
 const ROWS = {
-  code: 664, name: 746, home: 850, away: 950, w: 600, h: 66,
+  code: tallY(664), name: tallY(746), home: tallY(850), away: tallY(950), w: 600, h: 66 * GROW,
 };
 const KIT_ROW = {
-  labelX: CX - 300, patternX: CX - 30, patternW: 270, colorX: [CX + 170, CX + 262], chip: 76,
+  labelX: CX - 300, patternX: CX - 30, patternW: 270, colorX: [CX + 170, CX + 262], chip: Math.round(76 * Math.min(GROW, 1.15)),
 };
-const BUTTONS_Y = 1052;
+const BUTTONS_Y = tallY(1052);
 // The palette that opens over the screen: every colour in a square.
 const PALETTE_GRID = { cols: 4, cell: 110, gap: 22 };
 
@@ -83,20 +86,21 @@ export default class EditorScene extends Phaser.Scene {
     wipeIn(this);
     playMenuMusic(this);
     menuBackground(this, 0.65);
-    titleText(this, CX, 70, t('editor.title'), 50);
+    titleText(this, CX, tallY(70), t('editor.title'), FS(50));
     backButton(this, () => this.leave());
-    optionsButton(this, GAME_W - 48, 48);
+    optionsButton(this, GAME_W - 48, tallY(48));
 
-    this.homeKit = this.add.image(CX - 120, PREVIEW_Y, '__DEFAULT').setScale(1.25);
-    this.awayKit = this.add.image(CX + 130, PREVIEW_Y + 10, '__DEFAULT').setScale(0.9);
-    uiText(this, CX - 120, PREVIEW_Y + 62, t('editor.home'), 15, '#bfb3ff');
-    uiText(this, CX + 130, PREVIEW_Y + 62, t('team.away'), 15, '#bfb3ff');
-    this.codeText = titleText(this, CX, PREVIEW_Y + 108, '', 42);
-    this.nameText = uiText(this, CX, PREVIEW_Y + 148, '', 19, PALETTE.yellow);
+    const S = STRETCH;
+    this.homeKit = this.add.image(CX - 120, PREVIEW_Y, '__DEFAULT').setScale(1.25 * GROW);
+    this.awayKit = this.add.image(CX + 130, PREVIEW_Y + 10 * S, '__DEFAULT').setScale(0.9 * GROW);
+    uiText(this, CX - 120, PREVIEW_Y + 62 * S, t('editor.home'), FS(15), '#bfb3ff');
+    uiText(this, CX + 130, PREVIEW_Y + 62 * S, t('team.away'), FS(15), '#bfb3ff');
+    this.codeText = titleText(this, CX, PREVIEW_Y + 108 * S, '', FS(42));
+    this.nameText = uiText(this, CX, PREVIEW_Y + 148 * S, '', FS(19), PALETTE.yellow);
 
     this.controls = FIELDS.map((field, i) => this.makeControl(field, i));
-    this.newBtn = button(this, CX - 160, BUTTONS_Y, 290, 62, t('editor.new'), () => this.newClub(), 20);
-    this.resetBtn = button(this, CX + 160, BUTTONS_Y, 290, 62, '', () => this.resetOrDelete(), 20);
+    this.newBtn = button(this, CX - 160, BUTTONS_Y, 290, 62 * GROW, t('editor.new'), () => this.newClub(), FS(20));
+    this.resetBtn = button(this, CX + 160, BUTTONS_Y, 290, 62 * GROW, '', () => this.resetOrDelete(), FS(20));
     this.buttons = [this.newBtn, this.resetBtn];
     if (SHOW_FOCUS) this.buttons.forEach((b, i) => b.zone.on('pointerover', () => this.setFocus(FIELDS.length + i, true)));
 

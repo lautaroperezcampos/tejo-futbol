@@ -16,6 +16,15 @@ export const SCREEN_H = MOBILE
   ? Math.max(GAME_H, Math.round((GAME_W * window.innerHeight) / window.innerWidth))
   : GAME_H;
 
+// Screens laid out for 820 x 1120 spread over a taller phone screen with tallY: a y of the
+// usual layout goes to the same place proportionally on the phone (0 → top of the screen,
+// 1120 → bottom), so nothing is left empty above and below and things get more room between
+// them. Heights and gaps are multiplied by STRETCH; GROW is how much bigger kits, buttons and
+// rows can get (the width is still 820). On a PC both are 1 and tallY changes nothing.
+export const STRETCH = SCREEN_H / GAME_H;
+export const GROW = Math.min(STRETCH, 1.3);
+export const tallY = (y) => GAME_H / 2 + (y - GAME_H / 2) * STRETCH;
+
 // Joystick on the right and kick button on the left (chosen in the options).
 const INVERT_KEY = 'tejo-futbol-controles-invertidos';
 let inverted = loadInverted();

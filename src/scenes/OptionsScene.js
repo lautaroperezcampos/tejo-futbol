@@ -4,7 +4,7 @@ import {
   titleText, uiText, button, iconButton, controlsPanel, creditsPanel, openSoundPanel, drawGamepadIcon,
   drawSpeakerIcon, drawGlobeIcon, drawStarIcon, centerOnTallScreen, backButton, SHOW_KEY_HINTS,
 } from '../ui.js';
-import { MOBILE, touchInverted, setTouchInverted } from '../mobile.js';
+import { MOBILE, touchInverted, setTouchInverted, GROW } from '../mobile.js';
 import {
   sfx, unlockAudio, getChannel, isMuted, iconLevel, toggleMute, onVolumeChange,
 } from '../sound.js';
@@ -14,7 +14,11 @@ import {
 } from '../i18n.js';
 
 const CX = GAME_W / 2;
-const CARD = { x: 110, y: 210, w: GAME_W - 220, h: 700 };
+// On a tall phone screen the card is wider and GROW times taller (src/mobile.js), centred.
+const G = GROW;
+const CARD = G > 1
+  ? { x: 50, y: (GAME_H - 700 * G) / 2, w: GAME_W - 100, h: 700 * G }
+  : { x: 110, y: 210, w: GAME_W - 220, h: 700 };
 const LANGUAGE = 2; // index of the language row
 const CREDITS = 3;
 const DONE = 4;
@@ -54,29 +58,29 @@ export default class OptionsScene extends Phaser.Scene {
     g.fillStyle(COLORS.purpleDark, 1);
     g.fillRoundedRect(x, y, w, h, 28);
     g.fillStyle(0xffffff, 0.12);
-    g.fillRoundedRect(x + 14, y + 12, w - 28, 50, 20);
+    g.fillRoundedRect(x + 14, y + 12, w - 28, 50 * G, 20);
     g.lineStyle(6, COLORS.ink, 1);
     g.strokeRoundedRect(x, y, w, h, 28);
     // Clicks on the card land here instead of on the dim layer, which closes it.
     this.add.zone(CX, y + h / 2, w, h).setInteractive();
-    titleText(this, CX, y + 66, t('options.title'), 58);
+    titleText(this, CX, y + 66 * G, t('options.title'), Math.round(58 * G));
     // Back (top left): closes the controls or credits panel if one is open, or the options.
     backButton(this, () => (this.controls ? this.controls.close() : this.close())).setDepth(950);
 
-    const controls = iconButton(this, CX, y + 175, w - 90, 92, {
+    const controls = iconButton(this, CX, y + 175 * G, w - 90, 92 * G, {
       title: t('options.controls'), sub: this.controlsSummary(), drawIcon: drawGamepadIcon,
     }, () => this.press(0));
     this.controlsRow = controls;
-    const sound = iconButton(this, CX, y + 285, w - 90, 92, {
+    const sound = iconButton(this, CX, y + 285 * G, w - 90, 92 * G, {
       title: t('options.sound'), sub: this.soundSummary(), drawIcon: (icon) => drawSpeakerIcon(icon, iconLevel()),
     }, () => this.press(1));
-    const language = iconButton(this, CX, y + 395, w - 90, 92, {
+    const language = iconButton(this, CX, y + 395 * G, w - 90, 92 * G, {
       title: t('options.language'), sub: this.languageSummary(), drawIcon: drawGlobeIcon,
     }, () => this.press(LANGUAGE));
-    const credits = iconButton(this, CX, y + 505, w - 90, 92, {
+    const credits = iconButton(this, CX, y + 505 * G, w - 90, 92 * G, {
       title: t('options.credits'), sub: t('options.credits.sub'), drawIcon: drawStarIcon,
     }, () => this.press(CREDITS));
-    const done = button(this, CX, y + 608, 240, 62, t('common.ready'), () => this.press(DONE), 26);
+    const done = button(this, CX, y + 608 * G, 240 * G, 62 * G, t('common.ready'), () => this.press(DONE), Math.round(26 * G));
     this.items = [controls, sound, language, credits, done];
     this.items.forEach((item, i) => item.zone.on('pointerover', () => this.setFocus(i)));
     uiText(this, CX, y + h - 26, t('options.hint'), 14, '#bfb3ff').setVisible(SHOW_KEY_HINTS);

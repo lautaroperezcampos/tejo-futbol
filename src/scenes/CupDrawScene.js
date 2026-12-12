@@ -8,6 +8,7 @@ import { flagTexture } from '../cup/flags.js';
 import { drawSlots, setSlots, randomSlots, saveCup } from '../cup/cup.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
+import { tallY, STRETCH, GROW } from '../mobile.js';
 
 const CX = GAME_W / 2;
 const BODY = { top: 180, bottom: 900, left: 30, right: GAME_W - 30, gap: 12 };
@@ -40,7 +41,7 @@ export default class CupDrawScene extends Phaser.Scene {
     const groups = this.cup.format === 'groups';
     titleText(this, CX, 66, t(groups ? 'draw.titleGroups' : 'draw.titleBracket'), 46);
     this.status = uiText(this, CX, 132, '', 17, PALETTE.yellow);
-    optionsButton(this, GAME_W - 48, 48);
+    optionsButton(this, GAME_W - 48, tallY(48));
     backButton(this, () => this.back());
 
     // Boxes laid out in a grid: groups of 4 in 2 or 3 columns, matches of 2 in up to 4.

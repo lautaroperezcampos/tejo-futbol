@@ -12,10 +12,14 @@ import {
 } from '../cup/cup.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
+import { tallY, STRETCH, GROW } from '../mobile.js';
 
 const CX = GAME_W / 2;
-const BODY_TOP = 158;
-const BODY_BOTTOM = 858;
+// Every y goes through tallY: on a phone the screen fills from top to bottom (src/mobile.js).
+export const BODY_TOP = tallY(158);
+export const BODY_BOTTOM = tallY(858);
+const FS = (size) => Math.round(size * GROW); // text sizes, a bit bigger on a phone
+const BTN_H = 66 * GROW;
 // Text of the button that switches to each view.
 const VIEW_LABEL = { prelim: 'clubCup.prelim', groups: 'cup.view.groups', bracket: 'cup.view.bracket', results: 'common.results', final: 'common.championBtn' };
 
@@ -128,7 +132,7 @@ export default class CupScene extends Phaser.Scene {
     if (!this.views.includes(this.view)) this.view = this.views[0];
 
     this.drawHeader();
-    optionsButton(this, GAME_W - 48, 48);
+    optionsButton(this, GAME_W - 48, tallY(48));
     // Back: closes the "new tournament?" question if it's open, otherwise goes to the menu.
     backButton(this, () => (this.modal ? this.closeModal() : goTo(this, this.home())));
     this.drawFooter();
@@ -175,54 +179,54 @@ export default class CupScene extends Phaser.Scene {
 
   drawHeader() {
     const c = this.cup;
-    ribbon(this, CX, 56, this.title(), 400, 52);
+    ribbon(this, CX, tallY(56), this.title(), 400, 52);
     const extras = `${levelLabel(c.difficulty)}${c.hazards ? `  ·  ${t('common.powerups')}` : ''}`;
     const status = c.eliminated && !this.logic.isFinished(c) ? t('cup.out') : this.logic.stageLabel(c);
-    uiText(this, CX, 116, `${status}  ·  ${this.user.short}  ·  ${extras}`, 19, PALETTE.yellow);
+    uiText(this, CX, tallY(116), `${status}  ·  ${this.user.short}  ·  ${extras}`, FS(19), PALETTE.yellow);
   }
 
   drawFooter() {
     const c = this.cup;
-    const btnY = 1018;
+    const btnY = tallY(1018);
     const m = this.logic.nextUserMatch(c);
     this.resting = !m && !c.eliminated && !this.logic.isFinished(c) && !!this.logic.simulateRound;
 
     if (m) {
       const home = this.team(m.home);
       const away = this.team(m.away);
-      const rowY = 940;
+      const rowY = tallY(940);
       const round = c.stage === 'prelim' ? t('clubCup.prelim') : m.knockout && this.roundTitle(c.rounds.length - 1);
       const label = m.knockout ? t('cup.nextKnockout', { round }) : t('common.nextMatch');
-      uiText(this, CX, 898, label, 17, PALETTE.yellow);
-      this.icon(CX - 268, rowY, home.id, 0.24);
-      uiText(this, CX - 222, rowY, home.short, 22).setOrigin(0, 0.5);
-      uiText(this, CX, rowY, t('common.vs'), 22, PALETTE.yellow);
-      uiText(this, CX + 222, rowY, away.short, 22).setOrigin(1, 0.5);
-      this.icon(CX + 268, rowY, away.id, 0.24);
+      uiText(this, CX, rowY - 42 * STRETCH, label, FS(17), PALETTE.yellow);
+      this.icon(CX - 268, rowY, home.id, 0.24 * GROW);
+      uiText(this, CX - 218, rowY, home.short, FS(22)).setOrigin(0, 0.5);
+      uiText(this, CX, rowY, t('common.vs'), FS(22), PALETTE.yellow);
+      uiText(this, CX + 218, rowY, away.short, FS(22)).setOrigin(1, 0.5);
+      this.icon(CX + 268, rowY, away.id, 0.24 * GROW);
     } else if (c.eliminated && !this.logic.isFinished(c)) {
-      uiText(this, CX, 920, t('cup.goesOn'), 17, PALETTE.yellow);
+      uiText(this, CX, tallY(920), t('cup.goesOn'), FS(17), PALETTE.yellow);
     } else if (this.resting) {
-      uiText(this, CX, 920, t('tour.resting'), 17, PALETTE.yellow);
+      uiText(this, CX, tallY(920), t('tour.resting'), FS(17), PALETTE.yellow);
     }
 
     // Footer buttons, left to right; arrows / joystick move the highlight.
     const items = [];
-    this.viewBtn = button(this, 130, btnY, 200, 66, '', () => this.cycleView(), 19);
+    this.viewBtn = button(this, 130, btnY, 200, BTN_H, '', () => this.cycleView(), 19);
     items.push([this.viewBtn, () => this.cycleView()]);
     if (this.logic.isFinished(c) && this.inCareer) {
       // The career goes on from its hub.
-      const next = button(this, 500, btnY, 420, 66, t('career.continue'), () => this.continueCareer(), 24);
+      const next = button(this, 500, btnY, 420, BTN_H, t('career.continue'), () => this.continueCareer(), 24);
       items.push([next, () => this.continueCareer()]);
     } else if (this.logic.isFinished(c)) {
-      const again = button(this, 500, btnY, 420, 66, t('cup.new'), () => this.openResetModal(), 24);
+      const again = button(this, 500, btnY, 420, BTN_H, t('cup.new'), () => this.openResetModal(), 24);
       items.push([again, () => this.openResetModal()]);
     } else {
       if (!this.inCareer) {
-        const quit = button(this, 342, btnY, 200, 66, t('common.quit'), () => this.openResetModal(), 19);
+        const quit = button(this, 342, btnY, 200, BTN_H, t('common.quit'), () => this.openResetModal(), 19);
         items.push([quit, () => this.openResetModal()]);
       }
       const label = t(m ? 'cup.play' : this.resting ? 'tour.simRound' : 'cup.simulate');
-      const main = button(this, 610, btnY, 320, 66, label, () => this.mainAction(), 26);
+      const main = button(this, 610, btnY, 320, BTN_H, label, () => this.mainAction(), 26);
       items.push([main, () => this.mainAction()]);
     }
     this.footer = items.map(([btn, action]) => ({ btn, action }));
@@ -324,7 +328,7 @@ export default class CupScene extends Phaser.Scene {
     const rows = Math.ceil(groups.length / cols);
     const gap = 12;
     const w = (GAME_W - 60 - gap * (cols - 1)) / cols;
-    const h = Math.min(190, (BODY_BOTTOM - BODY_TOP - gap * (rows - 1)) / rows);
+    const h = Math.min(190 * STRETCH, (BODY_BOTTOM - BODY_TOP - gap * (rows - 1)) / rows);
     const thirdsGo = groups.length === 12;
     const big = cols === 2 && rows <= 2;
     const fontSize = big ? 20 : cols === 3 ? 13 : 16;
@@ -414,7 +418,7 @@ export default class CupScene extends Phaser.Scene {
     const c = this.cup;
     const cols = list.length > 10 ? 2 : 1;
     const perCol = Math.ceil(list.length / cols);
-    const rowH = Math.min(58, (BODY_BOTTOM - top) / perCol);
+    const rowH = Math.min(58 * STRETCH, (BODY_BOTTOM - top) / perCol);
     const colW = (GAME_W - 60 - (cols - 1) * 12) / cols;
     const fontSize = cols === 2 ? 13 : 19;
     const g = this.add2(this.add.graphics());
@@ -453,22 +457,22 @@ export default class CupScene extends Phaser.Scene {
     const c = this.cup;
     const champion = this.team(c.champion);
     const won = c.champion === c.userId;
-    const burst = this.add2(this.add.image(CX, 390, 'burst').setScale(3.2).setAlpha(won ? 1 : 0.35));
+    const burst = this.add2(this.add.image(CX, tallY(390), 'burst').setScale(3.2).setAlpha(won ? 1 : 0.35));
     this.tweens.add({ targets: burst, angle: 360, duration: 16000, repeat: -1 });
-    const trophy = this.add2(this.add.image(CX, 390, this.trophyKey()));
+    const trophy = this.add2(this.add.image(CX, tallY(390), this.trophyKey()));
     trophy.setScale(285 / trophy.height);
     this.add2(this.icon(CX + 120, 455, champion.id, 0.42).setAngle(8));
 
     if (won) {
-      this.add2(titleText(this, CX, 630, t('common.champion'), 100));
-      this.add2(ribbon(this, CX, 725, this.user.short, 380, 56));
-      this.add2(uiText(this, CX, 805, this.wonText(), 26, PALETTE.yellow));
+      this.add2(titleText(this, CX, tallY(630), t('common.champion'), 100));
+      this.add2(ribbon(this, CX, tallY(725), this.user.short, 380, 56));
+      this.add2(uiText(this, CX, tallY(805), this.wonText(), 26, PALETTE.yellow));
       sfx.win();
       this.time.addEvent({ delay: 700, repeat: 4, callback: () => this.confetti() });
     } else {
-      this.add2(titleText(this, CX, 630, t('common.championOf', { team: champion.short }), champion.short.length > 9 ? 52 : 64));
-      this.add2(ribbon(this, CX, 725, `${this.user.short}: ${this.userFinish()}`, 520, 56));
-      this.add2(uiText(this, CX, 805, t('common.nextTime'), 24, PALETTE.yellow));
+      this.add2(titleText(this, CX, tallY(630), t('common.championOf', { team: champion.short }), champion.short.length > 9 ? 52 : 64));
+      this.add2(ribbon(this, CX, tallY(725), `${this.user.short}: ${this.userFinish()}`, 520, 56));
+      this.add2(uiText(this, CX, tallY(805), t('common.nextTime'), 24, PALETTE.yellow));
     }
   }
 

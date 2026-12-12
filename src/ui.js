@@ -4,7 +4,7 @@ import { COLORS, PALETTE, FONTS, GAME_W, GAME_H, BOT_LEVELS, CREATORS, STUDIO_LO
 import { t, botLevelName } from './i18n.js';
 import { startLoop, stopLoop } from './music.js';
 import { unlockAudio, sfx, isMuted, toggleMute, onVolumeChange } from './sound.js';
-import { MOBILE, vibrate } from './mobile.js';
+import { MOBILE, vibrate, tallY } from './mobile.js';
 
 // A short squish when something is tapped, so the finger feels it (and a tiny buzz on
 // phones). setTimeout instead of a tween: tweens are stopped on the pause screen.
@@ -463,7 +463,7 @@ export function openOptions(scene) {
 // Round "back" button for the top-left corner of every screen (like phone games), the
 // mirror of the options gear on the right. Esc / B still go back too.
 export const BACK_POS = { x: 48, y: 48 };
-export function backButton(scene, onBack, x = BACK_POS.x, y = BACK_POS.y, scale = 1) {
+export function backButton(scene, onBack, x = BACK_POS.x, y = tallY(BACK_POS.y), scale = 1) {
   const r = 30;
   const g = scene.add.graphics();
   g.fillStyle(COLORS.ink, 1);

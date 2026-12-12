@@ -212,7 +212,10 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
 - `src/mobile.js` — versión celular: `MOBILE` (pantalla táctil, o `?celular` / `?pc` en el
   link), lado de los controles (`touchInverted`), `vibrate()` y ajustes de la página.
   `SCREEN_H` es el alto del juego: en celular, el de la forma de la pantalla (más de
-  1120), así no quedan bandas. Cada pantalla centra lo armado para 820 x 1120
+  1120), así no quedan bandas. Las pantallas principales (selectores, carrera, liga, copas,
+  editor, opciones y el panel "antes de jugar") pasan cada y por `tallY` de `src/mobile.js`
+  (y los altos por `STRETCH`, lo que se agranda por `GROW`): así ocupan todo el alto del celu;
+  en la PC no cambia nada. Cada pantalla centra lo armado para 820 x 1120
   (`centerOnTallScreen`, que ya llama `wipeIn`) y dibuja el fondo con `menuBackground()`
   de `src/ui.js`, que lo estira a toda la pantalla. Los fondos oscuros de los carteles
   van de `-GAME_H` a `GAME_H * 3` para tapar todo.

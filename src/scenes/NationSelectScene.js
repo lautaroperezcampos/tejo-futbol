@@ -13,17 +13,18 @@ import SetupPanel from '../setupPanel.js';
 import { startWorldCup, loadCareer, WORLD_CUP } from '../career/career.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
-import { MOBILE } from '../mobile.js';
+import { MOBILE, tallY, STRETCH, GROW } from '../mobile.js';
 
 const CX = GAME_W / 2;
-const CARD = { x: 50, y: 200, w: GAME_W - 100, h: 500 };
+// Every y goes through tallY: on a phone the screen fills from top to bottom (src/mobile.js).
+const CARD = { x: 50, y: tallY(200), w: GAME_W - 100, h: 500 * STRETCH };
 // On a phone there are no Q / E keys or shoulder buttons to draw beside the tabs, so the
 // tabs take that room and get bigger.
 const TAB = MOBILE
-  ? { y: 150, w: 124, h: 56, gap: 8, font: 16 }
+  ? { y: tallY(150), w: 124, h: 56 * GROW, gap: 8, font: 16 }
   : { y: 150, w: 108, h: 44, gap: 6, font: 13 };
-const STRIP = { top: 790, thumbScale: 0.3, gap: 10, rowGap: 82 };
-const CHOOSE_Y = 1000;
+const STRIP = { top: tallY(790), thumbScale: 0.3, gap: 10, rowGap: 82 * STRETCH };
+const CHOOSE_Y = tallY(1000);
 const CUP_FORMATS = ['groups', 'knockout']; // labels: cup.format.<id> in src/lang/
 
 // FIFA-style nation picker for the cup: confederation tabs on top, a big card with the
@@ -58,14 +59,14 @@ export default class NationSelectScene extends Phaser.Scene {
     wipeIn(this);
     playMenuMusic(this);
     menuBackground(this, 0.6);
-    titleText(this, CX, 72, t(this.career ? 'career.wc.title' : 'nation.title'), 50);
-    optionsButton(this, GAME_W - 48, 48);
+    titleText(this, CX, tallY(72), t(this.career ? 'career.wc.title' : 'nation.title'), 50);
+    optionsButton(this, GAME_W - 48, tallY(48));
     backButton(this, () => { if (!this.setup) goTo(this, this.home()); });
 
     this.makeTabs();
     this.makeCard();
     this.stripLayer = this.add.container(0, 0);
-    this.chooseBtn = button(this, CX, CHOOSE_Y, 460, 70, '', () => this.confirm(), 26);
+    this.chooseBtn = button(this, CX, CHOOSE_Y, 460 * GROW, 70 * GROW, '', () => this.confirm(), Math.round(26 * GROW));
     this.chooseBtn.setPrimary(true);
     // Breathes a little so it's easy to spot.
     this.tweens.add({ targets: this.chooseBtn.container, scale: 1.04, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -132,13 +133,13 @@ export default class NationSelectScene extends Phaser.Scene {
     sportsCard(this, CARD);
 
     // Pieces that change with the selection.
-    this.flag = this.add.image(CX - 70, 340, flagTexture(this, 'argentina')).setAngle(-4);
-    this.kit = this.add.image(CX + 225, 360, kitTexture(this, NATION_BY_ID.argentina.home, '10')).setScale(1.15);
-    this.tweens.add({ targets: this.kit, y: 348, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.flag = this.add.image(CX - 70, tallY(340), flagTexture(this, 'argentina')).setAngle(-4).setScale(GROW);
+    this.kit = this.add.image(CX + 225, tallY(360), kitTexture(this, NATION_BY_ID.argentina.home, '10')).setScale(1.15 * GROW);
+    this.tweens.add({ targets: this.kit, y: tallY(360) - 12, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.badge = levelBadge(this, CARD.x + 78, CARD.y + 84);
 
-    this.nameText = titleText(this, CX, 520, '', 54);
-    this.starsText = uiText(this, CX, 580, '', 30, PALETTE.yellow);
+    this.nameText = titleText(this, CX, tallY(520), '', Math.round(54 * GROW));
+    this.starsText = uiText(this, CX, tallY(580), '', Math.round(30 * GROW), PALETTE.yellow);
     this.cupsLayer = this.add.container(0, 0);
 
     // Big arrows on the sides of the card.
@@ -174,7 +175,7 @@ export default class NationSelectScene extends Phaser.Scene {
       this.stripLayer.add([thumb, zone]);
       return { thumb, frame };
     });
-    const counterY = STRIP.top + (ids.length > 8 ? STRIP.rowGap : 0) + 58;
+    const counterY = STRIP.top + (ids.length > 8 ? STRIP.rowGap : 0) + 58 * GROW;
     this.counter = uiText(this, CX, counterY, '', 16, '#bfb3ff');
     this.stripLayer.add(this.counter);
   }
@@ -263,19 +264,19 @@ export default class NationSelectScene extends Phaser.Scene {
 
     this.cupsLayer.removeAll(true);
     if (n.titles) {
-      const label = uiText(this, CX - 30 * n.titles, 640, t('nation.worldCups'), 18);
+      const label = uiText(this, CX - 30 * n.titles, tallY(640), t('nation.worldCups'), 18);
       this.cupsLayer.add(label);
       for (let i = 0; i < n.titles; i++) {
-        this.cupsLayer.add(this.add.image(label.x + label.width / 2 + 34 + i * 40, 638, 'trophy').setScale(0.14));
+        this.cupsLayer.add(this.add.image(label.x + label.width / 2 + 34 + i * 40, tallY(640) - 2, 'trophy').setScale(0.14));
       }
     } else {
-      this.cupsLayer.add(uiText(this, CX, 640, t('nation.noCups'), 18, '#bfb3ff'));
+      this.cupsLayer.add(uiText(this, CX, tallY(640), t('nation.noCups'), 18, '#bfb3ff'));
     }
 
     // Little pop when the nation changes.
     this.tweens.killTweensOf(this.flag);
-    this.flag.setScale(0.85);
-    this.tweens.add({ targets: this.flag, scale: 1, duration: 260, ease: 'Back.Out' });
+    this.flag.setScale(0.85 * GROW);
+    this.tweens.add({ targets: this.flag, scale: GROW, duration: 260, ease: 'Back.Out' });
   }
 
   // ---------- cup options ----------

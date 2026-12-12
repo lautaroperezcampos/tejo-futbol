@@ -1,4 +1,5 @@
-import CupScene from './CupScene.js';
+import CupScene, { BODY_TOP, BODY_BOTTOM } from './CupScene.js';
+import { STRETCH, GROW } from '../mobile.js';
 import { GAME_W, COLORS, PALETTE, FONTS, EURO_CUP } from '../config.js';
 import { kitTexture } from '../art.js';
 import { flagTexture, FLAG_H } from '../cup/flags.js';
@@ -13,8 +14,8 @@ const LOGIC = {
   nextUserMatch, recordUserMatch, simulateToEnd, simulateRound, groupStandings, currentRound, stageLabel, isFinished,
 };
 const CX = GAME_W / 2;
-const TOP = 158;
-const BOTTOM = 858;
+const TOP = BODY_TOP; // the body of CupScene (stretched on a phone)
+const BOTTOM = BODY_BOTTOM;
 // Rows of the table per page (the European cups have 36 clubs: two pages).
 const PER_PAGE = 18;
 const COLS = [470, 530, 590, 650, 712, 770]; // PJ G E P DG PTS
@@ -147,7 +148,7 @@ export default class TournamentScene extends CupScene {
     const title = c.format === 'swiss' ? t('tour.leaguePhase') : t('league.table');
     add(uiText(this, CX, TOP + 4, title, 24));
     const top = TOP + 30;
-    const rowH = Math.min(40, Math.floor((BOTTOM - top - 30) / (PER_PAGE + 1)));
+    const rowH = Math.min(40 * STRETCH, Math.floor((BOTTOM - top - 30) / (PER_PAGE + 1)));
     const x0 = 30;
     const w = GAME_W - 60;
     const g = add(this.add.graphics());
@@ -155,7 +156,7 @@ export default class TournamentScene extends CupScene {
     g.fillRoundedRect(x0 - 6, top - 6, w + 12, rowH * (rows.length + 1) + 12, 16);
     g.fillStyle(COLORS.purple, 1);
     g.fillRoundedRect(x0, top, w, rowH, { tl: 12, tr: 12, bl: 0, br: 0 });
-    const head = { fontFamily: FONTS.ui, fontStyle: '900', fontSize: '15px', color: PALETTE.white };
+    const head = { fontFamily: FONTS.ui, fontStyle: '900', fontSize: `${Math.round(15 * GROW)}px`, color: PALETTE.white };
     add(this.add.text(x0 + 24, top + rowH / 2, '#', head).setOrigin(0.5));
     add(this.add.text(x0 + 95, top + rowH / 2, t('league.team'), head).setOrigin(0, 0.5));
     t('tour.cols').split(',').forEach((label, k) => add(this.add.text(COLS[k], top + rowH / 2, label, head).setOrigin(0.5)));
@@ -176,14 +177,14 @@ export default class TournamentScene extends CupScene {
         g.fillRect(x0, y - 1, w, 2);
       }
       const color = isUser ? PALETTE.ink : PALETTE.white;
-      const cell = { fontFamily: FONTS.ui, fontStyle: '900', fontSize: '17px', color };
+      const cell = { fontFamily: FONTS.ui, fontStyle: '900', fontSize: `${Math.round(17 * GROW)}px`, color };
       add(this.add.text(x0 + 24, cy, String(r.pos), cell).setOrigin(0.5));
       add(this.icon(x0 + 62, cy, r.id, 0.13));
       const team = teamOf(c, r.id);
       add(this.add.text(x0 + 95, cy, team.short, cell).setOrigin(0, 0.5));
       const stats = [r.pj, r.pg, r.pe, r.pp, r.dg > 0 ? `+${r.dg}` : r.dg, r.pts];
       COLS.forEach((x, k) => {
-        const style = k === COLS.length - 1 ? { ...cell, fontFamily: FONTS.title, fontSize: '18px' } : cell;
+        const style = k === COLS.length - 1 ? { ...cell, fontFamily: FONTS.title, fontSize: `${Math.round(18 * GROW)}px` } : cell;
         add(this.add.text(x, cy, String(stats[k]), style).setOrigin(0.5));
       });
     });
