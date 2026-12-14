@@ -164,9 +164,9 @@ export default class TeamSelectScene extends Phaser.Scene {
 
     this.homeKit = this.add.image(CX - 60, tallY(345), kitTexture(this, this.team.home, '10')).setScale(1.7 * GROW);
     this.tweens.add({ targets: this.homeKit, y: tallY(345) - 12, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    // The small kit is the other one: tapping it (or C) swaps them when it's your club.
+    // The small kit is the other one: tapping it (or C) swaps them when it's your club (its
+    // tap zone is made after the card's, so it sits on top of it).
     this.awayKit = this.add.image(CX + 215, tallY(372), kitTexture(this, this.team.away, '10')).setScale(0.95 * GROW);
-    this.awayKit.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.swapKit());
     this.otherKitText = uiText(this, CX + 215, tallY(372) + 74 * GROW, t('team.away'), Math.round(15 * GROW), '#bfb3ff');
     this.badge = levelBadge(this, CARD.x + 78, CARD.y + 84);
 
@@ -184,6 +184,10 @@ export default class TeamSelectScene extends Phaser.Scene {
     }
     const cardZone = this.add.zone(CX, CARD.y + CARD.h / 2, CARD.w - 140, CARD.h).setInteractive({ useHandCursor: true });
     cardZone.on('pointerdown', () => this.confirm());
+    // The small kit and its label: swap kits (picking the rival, where you can't, it picks).
+    const swapZone = this.add.zone(this.awayKit.x, this.awayKit.y + 25 * GROW, 160 * GROW, 200 * GROW)
+      .setInteractive({ useHandCursor: true });
+    swapZone.on('pointerdown', () => (this.choosingOwnKit() ? this.swapKit() : this.confirm()));
   }
 
   // The home kits of the current group in rows; click one to see it, click it again to
