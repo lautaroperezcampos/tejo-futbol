@@ -294,7 +294,7 @@ export default class CupScene extends Phaser.Scene {
     }
     const home = this.team(m.home);
     const away = this.team(m.away);
-    const kits = pickKits(home, away);
+    const kits = pickKits(home, away, m.userIsHome ? 'home' : 'away');
     sfx.confirm();
     goTo(this, 'Game', {
       mode: 'league',

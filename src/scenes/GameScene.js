@@ -87,7 +87,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.teams) {
       const t1 = TEAM_BY_ID[this.teams.p1];
       const t2 = TEAM_BY_ID[this.teams.p2];
-      const kits = pickKits(t1, t2);
+      const kits = pickKits(t1, t2, 'home'); // player 1 picked first: their kit choice counts
       const botTag = this.mode === 'bot' ? ` (${botLevelName(this.level)})` : '';
       return { p1Kit: kits.home, p2Kit: kits.away, p1Name: t1.short, p2Name: `${t2.short}${botTag}` };
     }

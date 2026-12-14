@@ -557,6 +557,7 @@ export const STRINGS = {
   'world.legend.cups': '{a}: do 1º ao {n}º · {b}: do {from}º ao {to}º',
   'team.sub.clubCup': '{cup} · escolha um dos seus clubes',
   'team.clubCupSetup': '{cup} com {team}  ·  32 clubes sul-americanos',
+  'team.useKit': 'USAR {kit}',
 };
 
 // National teams: [name, short name].

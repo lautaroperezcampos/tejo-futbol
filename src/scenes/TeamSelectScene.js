@@ -7,7 +7,7 @@ import {
 } from '../ui.js';
 import { tallY, STRETCH, GROW } from '../mobile.js';
 import { sfx, unlockAudio } from '../sound.js';
-import { TEAMS, CUSTOM_CLUBS, TEAM_BY_ID, pickKits } from '../league/teams.js';
+import { TEAMS, CUSTOM_CLUBS, TEAM_BY_ID, pickKits, kitChoice, setKitChoice } from '../league/teams.js';
 import { B_TEAMS } from '../league/teamsB.js';
 import { newLeague, saveLeague, LEAGUE_KEYS, worldLeagueKey } from '../league/league.js';
 import { WORLD_LEAGUE_BY_ID } from '../league/worldTeams.js';
@@ -138,6 +138,7 @@ export default class TeamSelectScene extends Phaser.Scene {
       const row = this.perRow;
       const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -row, ArrowDown: row, KeyA: -1, KeyD: 1, KeyW: -row, KeyS: row };
       if (moves[event.code]) this.select((this.index + moves[event.code] + n) % n);
+      else if (event.code === 'KeyC') this.swapKit();
       else if (event.code === 'KeyQ') this.switchGroup(-1);
       else if (event.code === 'KeyE') this.switchGroup(1);
       else if (event.code === 'Enter' || event.code === 'Space') this.confirm();
@@ -163,8 +164,10 @@ export default class TeamSelectScene extends Phaser.Scene {
 
     this.homeKit = this.add.image(CX - 60, tallY(345), kitTexture(this, this.team.home, '10')).setScale(1.7 * GROW);
     this.tweens.add({ targets: this.homeKit, y: tallY(345) - 12, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    // The small kit is the other one: tapping it (or C) swaps them when it's your club.
     this.awayKit = this.add.image(CX + 215, tallY(372), kitTexture(this, this.team.away, '10')).setScale(0.95 * GROW);
-    uiText(this, CX + 215, tallY(372) + 74 * GROW, t('team.away'), Math.round(15 * GROW), '#bfb3ff');
+    this.awayKit.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.swapKit());
+    this.otherKitText = uiText(this, CX + 215, tallY(372) + 74 * GROW, t('team.away'), Math.round(15 * GROW), '#bfb3ff');
     this.badge = levelBadge(this, CARD.x + 78, CARD.y + 84);
 
     this.nameText = titleText(this, CX, tallY(530), '', Math.round(50 * GROW));
@@ -245,6 +248,7 @@ export default class TeamSelectScene extends Phaser.Scene {
   }
 
   updateTitles() {
+    this.showKits(); // after player 1 picks, the rival's kits can't be swapped
     if (this.purpose !== 'friendly') {
       this.titleTxt.setText(t('team.title.league'));
       const sub = {
@@ -293,8 +297,7 @@ export default class TeamSelectScene extends Phaser.Scene {
     });
     this.counter.setText(`${this.index + 1} / ${this.teams.length}`);
 
-    this.homeKit.setTexture(kitTexture(this, team.home, '10'));
-    this.awayKit.setTexture(kitTexture(this, team.away, '10'));
+    this.showKits();
     // Clubs go by their code (no real names); the city goes with the tagline.
     const name = team.short.toUpperCase();
     this.nameText.setText(name).setFontSize(name.length > 12 ? 42 : 50);
@@ -308,10 +311,38 @@ export default class TeamSelectScene extends Phaser.Scene {
     // (Only the pop tween is stopped: the home kit keeps its bobbing one.)
     this.homePop?.stop();
     this.tweens.killTweensOf(this.awayKit);
-    this.homeKit.setScale(1.45);
-    this.homePop = this.tweens.add({ targets: this.homeKit, scale: 1.7, duration: 260, ease: 'Back.Out' });
-    this.awayKit.setScale(0.75);
-    this.tweens.add({ targets: this.awayKit, scale: 0.95, duration: 260, ease: 'Back.Out' });
+    this.homeKit.setScale(1.45 * GROW);
+    this.homePop = this.tweens.add({ targets: this.homeKit, scale: 1.7 * GROW, duration: 260, ease: 'Back.Out' });
+    this.awayKit.setScale(0.75 * GROW);
+    this.tweens.add({ targets: this.awayKit, scale: 0.95 * GROW, duration: 260, ease: 'Back.Out' });
+  }
+
+  // Choosing your own club (not the rival in a friendly): you pick its kit too.
+  choosingOwnKit() {
+    return this.purpose !== 'friendly' || this.picks.length === 0;
+  }
+
+  // Big kit: the one you'll wear; small one: the other, "USAR ..." when you can swap.
+  showKits() {
+    const team = this.team;
+    const own = this.choosingOwnKit();
+    const side = own ? kitChoice(team.id) : 'home';
+    const other = side === 'home' ? 'away' : 'home';
+    this.homeKit.setTexture(kitTexture(this, team[side], '10'));
+    this.awayKit.setTexture(kitTexture(this, team[other], '10'));
+    const label = t(other === 'away' ? 'team.away' : 'editor.home');
+    this.otherKitText.setText(own ? t('team.useKit', { kit: label }) : label);
+  }
+
+  swapKit() {
+    if (this.setup || !this.choosingOwnKit()) return;
+    const team = this.team;
+    setKitChoice(team.id, kitChoice(team.id) === 'home' ? 'away' : 'home');
+    sfx.select();
+    this.showKits();
+    this.homePop?.stop();
+    this.homeKit.setScale(1.45 * GROW);
+    this.homePop = this.tweens.add({ targets: this.homeKit, scale: 1.7 * GROW, duration: 260, ease: 'Back.Out' });
   }
 
   // Esc: undo player 1's pick, or leave.
@@ -421,7 +452,7 @@ export default class TeamSelectScene extends Phaser.Scene {
     }
     // Both may pick the same team: the second one then wears the alternative kit.
     const [t1, t2] = this.picks;
-    const kits = pickKits(t1, t2);
+    const kits = pickKits(t1, t2, 'home');
     const vsBot = this.friendly.mode === 'bot';
     // 1 vs 1: they pick which end player 1 defends (player 2 gets the other); it stays
     // the same for the whole match and is remembered for the next one.

@@ -246,7 +246,7 @@ export default class LeagueScene extends Phaser.Scene {
     } else if (m) {
       const home = TEAM_BY_ID[m.home];
       const away = TEAM_BY_ID[m.away];
-      const kits = pickKits(home, away);
+      const kits = pickKits(home, away, m.userIsHome ? 'home' : 'away');
       const rowY = tallY(940);
       let label = t('common.nextMatch');
       if (m.knockout) {
@@ -394,7 +394,7 @@ export default class LeagueScene extends Phaser.Scene {
     }
     const home = TEAM_BY_ID[m.home];
     const away = TEAM_BY_ID[m.away];
-    const kits = pickKits(home, away);
+    const kits = pickKits(home, away, m.userIsHome ? 'home' : 'away');
     const rival = m.userIsHome ? away : home;
     sfx.confirm();
     goTo(this, 'Game', {

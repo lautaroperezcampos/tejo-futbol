@@ -60,20 +60,20 @@ export const TEAMS = [
     home: { pattern: 'trim', colors: ['#ffffff', '#e30613'], image: 'hur-titular' },
     away: { pattern: 'trim', colors: ['#1c1c1c', '#e30613'], image: 'hur-suplente' } },
   { id: 'defensa', short: 'DYJ', name: 'DYJ', city: 'Florencio Varela', strength: 0.52,
-    home: { pattern: 'trim', colors: ['#f5d000', '#0a7a3b'] },
-    away: { pattern: 'trim', colors: ['#0a7a3b', '#f5d000'] } },
+    home: { pattern: 'trim', colors: ['#f5d000', '#0a7a3b'], image: 'dyj-titular' },
+    away: { pattern: 'trim', colors: ['#2f5a33', '#0a120a'], image: 'dyj-suplente' } },
   { id: 'gimnasia', short: 'GIM', name: 'GIM', city: 'La Plata', strength: 0.5,
-    home: { pattern: 'band', colors: ['#ffffff', '#0a2a6b'] },
-    away: { pattern: 'band', colors: ['#0a2a6b', '#ffffff'] } },
+    home: { pattern: 'band', colors: ['#ffffff', '#0a2a6b'], image: 'gim-titular' },
+    away: { pattern: 'band', colors: ['#000058', '#ffffff'], image: 'gim-suplente' } },
   { id: 'platense', short: 'PLA', name: 'PLA', city: 'Vicente López', strength: 0.48,
-    home: { pattern: 'band', colors: ['#ffffff', '#5c3a1e'] },
-    away: { pattern: 'band', colors: ['#5c3a1e', '#ffffff'] } },
+    home: { pattern: 'band', colors: ['#ffffff', '#5c3a1e'], image: 'pla-titular' },
+    away: { pattern: 'band', colors: ['#3d3000', '#ffffff'], image: 'pla-suplente' } },
   { id: 'belgrano', short: 'BEL', name: 'BEL', city: 'Córdoba', strength: 0.48,
-    home: { pattern: 'trim', colors: ['#5bc2e7', '#0b2a63'] },
-    away: { pattern: 'trim', colors: ['#0b2a63', '#5bc2e7'] } },
+    home: { pattern: 'trim', colors: ['#5bc2e7', '#0b2a63'], image: 'bel-titular' },
+    away: { pattern: 'trim', colors: ['#000000', '#44ccff'], image: 'bel-suplente' } },
   { id: 'instituto', short: 'INS', name: 'INS', city: 'Córdoba', strength: 0.44,
-    home: { pattern: 'stripes', colors: ['#e30613', '#ffffff'] },
-    away: { pattern: 'trim', colors: ['#1d1d1d', '#e30613'] } },
+    home: { pattern: 'stripes', colors: ['#e30613', '#ffffff'], image: 'ins-titular' },
+    away: { pattern: 'trim', colors: ['#8a3fa8', '#d04a8a'], image: 'ins-suplente' } },
   { id: 'union', short: 'UNI', name: 'UNI', city: 'Santa Fe', strength: 0.42,
     home: { pattern: 'stripes', colors: ['#e30613', '#ffffff'] },
     away: { pattern: 'trim', colors: ['#1d1d1d', '#e30613'] } },
@@ -153,9 +153,53 @@ function kitDistance(k1, k2) {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
-// The home team always wears its home kit; the visitor switches to the alternative
-// one when the two would look too alike.
-export function pickKits(home, away) {
+// Which kit the player wears with each club ('home' or 'away'), picked in the club selector
+// (TeamSelectScene) and kept in localStorage for every mode: friendlies, leagues, cups and
+// the career. Clubs not in it wear their home kit.
+const KIT_CHOICE_KEY = 'tejo-futbol-camisetas';
+
+function loadKitChoices() {
+  try {
+    return JSON.parse(localStorage.getItem(KIT_CHOICE_KEY) ?? '{}') ?? {};
+  } catch {
+    return {};
+  }
+}
+
+export function kitChoice(id) {
+  return loadKitChoices()[id] === 'away' ? 'away' : 'home';
+}
+
+export function setKitChoice(id, side) {
+  const choices = loadKitChoices();
+  if (side === 'away') choices[id] = 'away';
+  else delete choices[id];
+  try {
+    localStorage.setItem(KIT_CHOICE_KEY, JSON.stringify(choices));
+  } catch {
+    // Private mode or storage full: the choice lasts until the game is closed.
+  }
+}
+
+// The kits of a match. user ('home' | 'away' | null) says which side is the player's club:
+// the player always wears the kit they picked; the rival wears its home kit, or its
+// alternative one if the home kit looks too much like the player's (against the same
+// club, always the other one). With no user, the home team wears its home kit and the
+// visitor switches to the alternative one when the two would look too alike.
+export function pickKits(home, away, user = null) {
+  if (user) {
+    const mine = user === 'home' ? home : away;
+    const other = user === 'home' ? away : home;
+    const side = kitChoice(mine.id);
+    const myKit = mine[side];
+    let rivalKit;
+    if (other.id === mine.id) rivalKit = other[side === 'home' ? 'away' : 'home'];
+    else {
+      const clash = kitDistance(myKit, other.home) < 100;
+      rivalKit = clash && kitDistance(myKit, other.away) > kitDistance(myKit, other.home) ? other.away : other.home;
+    }
+    return user === 'home' ? { home: myKit, away: rivalKit } : { home: rivalKit, away: myKit };
+  }
   const homeKit = home.home;
   const clash = kitDistance(homeKit, away.home) < 100;
   const useAlt = clash && kitDistance(homeKit, away.away) > kitDistance(homeKit, away.home);
