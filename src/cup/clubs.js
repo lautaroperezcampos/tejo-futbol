@@ -11,19 +11,19 @@
 // to the groups of the second one. cupClubs(kind): every club of a cup (the ones you can
 // play with), and COUNTRIES the order of the picker's tabs.
 
-const kit = (pattern, a, b) => ({ pattern, colors: [a, b] });
+const kit = (pattern, a, b, image) => (image ? { pattern, colors: [a, b], image } : { pattern, colors: [a, b] });
 const club = (id, short, city, country, strength, home, away) => ({ id, short, city, country, strength, home, away });
 
 export const INTL_CLUBS = [
   // Brasil
-  club('flamengo', 'FLA', 'Río de Janeiro', 'BRA', 0.9, kit('stripes', '#d0021b', '#111111'), kit('trim', '#ffffff', '#d0021b')),
-  club('corinthians', 'COR', 'San Pablo', 'BRA', 0.82, kit('trim', '#ffffff', '#111111'), kit('trim', '#111111', '#ffffff')),
-  club('palmeiras', 'PAL', 'San Pablo', 'BRA', 0.9, kit('trim', '#0a7a3b', '#ffffff'), kit('trim', '#ffffff', '#0a7a3b')),
-  club('cruzeiro', 'CRU', 'Belo Horizonte', 'BRA', 0.8, kit('trim', '#0b3d91', '#ffffff'), kit('trim', '#ffffff', '#0b3d91')),
-  club('mirassol', 'MIR', 'Mirassol', 'BRA', 0.62, kit('trim', '#f7c600', '#0a7a3b'), kit('trim', '#0a7a3b', '#f7c600')),
-  club('fluminense', 'FLU', 'Río de Janeiro', 'BRA', 0.8, kit('stripes', '#7a1230', '#0a7a3b'), kit('trim', '#ffffff', '#7a1230')),
-  club('botafogo', 'BOT', 'Río de Janeiro', 'BRA', 0.82, kit('stripes', '#111111', '#ffffff'), kit('trim', '#ffffff', '#111111')),
-  club('bahia', 'BAH', 'Salvador', 'BRA', 0.7, kit('trim', '#ffffff', '#0b3d91'), kit('trim', '#0b3d91', '#d0021b')),
+  club('flamengo', 'FLA', 'Río de Janeiro', 'BRA', 0.9, kit('stripes', '#d0021b', '#111111', 'fla-titular'), kit('trim', '#ffffff', '#d0021b', 'fla-suplente')),
+  club('corinthians', 'COR', 'San Pablo', 'BRA', 0.82, kit('trim', '#ffffff', '#111111', 'cor-titular'), kit('trim', '#111111', '#ffffff', 'cor-suplente')),
+  club('palmeiras', 'PAL', 'San Pablo', 'BRA', 0.9, kit('trim', '#0a7a3b', '#ffffff', 'pal-titular'), kit('trim', '#ffffff', '#0a7a3b', 'pal-suplente')),
+  club('cruzeiro', 'CRU', 'Belo Horizonte', 'BRA', 0.8, kit('trim', '#0b3d91', '#ffffff', 'cru-titular'), kit('trim', '#ffffff', '#0b3d91', 'cru-suplente')),
+  club('mirassol', 'MIR', 'Mirassol', 'BRA', 0.62, kit('trim', '#f7e600', '#0a9a2b', 'mir-titular'), kit('stripes', '#111111', '#f7c600', 'mir-suplente')),
+  club('fluminense', 'FLU', 'Río de Janeiro', 'BRA', 0.8, kit('stripes', '#7a1230', '#0a7a3b', 'flu-titular'), kit('trim', '#ffffff', '#7a1230', 'flu-suplente')),
+  club('botafogo', 'BOT', 'Río de Janeiro', 'BRA', 0.82, kit('stripes', '#111111', '#ffffff', 'bot-titular'), kit('trim', '#111111', '#ffffff', 'bot-suplente')),
+  club('bahia', 'BAH', 'Salvador', 'BRA', 0.7, kit('stripes', '#1a3fd0', '#e01010', 'bah-titular'), kit('sash', '#ffffff', '#1a3fd0', 'bah-suplente')),
   club('saopaulo', 'SAO', 'San Pablo', 'BRA', 0.78, kit('band', '#ffffff', '#d0021b'), kit('band', '#d0021b', '#111111')),
   club('gremio', 'GRE', 'Porto Alegre', 'BRA', 0.75, kit('stripes', '#0b6cc4', '#111111'), kit('trim', '#ffffff', '#0b6cc4')),
   club('bragantino', 'RBB', 'Bragança Paulista', 'BRA', 0.7, kit('trim', '#ffffff', '#d0021b'), kit('trim', '#d0021b', '#ffffff')),
@@ -85,8 +85,8 @@ export const INTL_CLUBS = [
   club('garcilaso', 'GAR', 'Cusco', 'PER', 0.42, kit('trim', '#6cc4ee', '#0b2a63'), kit('trim', '#0b2a63', '#6cc4ee')),
   club('cienciano', 'CIE', 'Cusco', 'PER', 0.45, kit('trim', '#d0021b', '#ffffff'), kit('trim', '#ffffff', '#d0021b')),
   // Uruguay
-  club('nacionaluy', 'NAC', 'Montevideo', 'URU', 0.62, kit('trim', '#ffffff', '#0b3d91'), kit('trim', '#0b3d91', '#d0021b')),
-  club('penarol', 'PEN', 'Montevideo', 'URU', 0.62, kit('stripes', '#f7c600', '#111111'), kit('trim', '#111111', '#f7c600')),
+  club('nacionaluy', 'NAC', 'Montevideo', 'URU', 0.62, kit('trim', '#ffffff', '#0b3d91', 'nac-titular'), kit('trim', '#ee1111', '#111111', 'nac-suplente')),
+  club('penarol', 'PEN', 'Montevideo', 'URU', 0.62, kit('stripes', '#f7c600', '#111111', 'pen-titular'), kit('band', '#f7c600', '#111111', 'pen-suplente')),
   club('liverpooluy', 'LIV', 'Montevideo', 'URU', 0.48, kit('stripes', '#0b3d91', '#111111'), kit('trim', '#ffffff', '#0b3d91')),
   club('juventudlp', 'JLP', 'Las Piedras', 'URU', 0.4, kit('trim', '#0a7a3b', '#ffffff'), kit('trim', '#ffffff', '#0a7a3b')),
   club('defensor', 'DSP', 'Montevideo', 'URU', 0.52, kit('trim', '#6a2c91', '#ffffff'), kit('trim', '#ffffff', '#6a2c91')),
