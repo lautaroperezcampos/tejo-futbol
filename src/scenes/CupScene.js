@@ -169,7 +169,7 @@ export default class CupScene extends Phaser.Scene {
     if (this.logic.isFinished(c)) views.push('final');
     if (c.stage === 'groups') views.push('groups');
     if (c.rounds.length) views.push('bracket');
-    if (c.groupResults.length || c.rounds.some((r) => r.some((m) => m.winner))) views.push('results');
+    if (c.groupResults.length || c.rounds.some((r) => r.some((m) => m.winner)) || this.firstLegs()) views.push('results');
     if (c.groups.length && c.stage !== 'groups') views.push('groups');
     if (c.prelim?.length && c.stage !== 'prelim') views.push('prelim');
     return views;
@@ -195,8 +195,11 @@ export default class CupScene extends Phaser.Scene {
       const home = this.team(m.home);
       const away = this.team(m.away);
       const rowY = tallY(940);
-      const round = c.stage === 'prelim' ? t('clubCup.prelim') : m.knockout && this.roundTitle(c.rounds.length - 1);
-      const label = m.knockout ? t('cup.nextKnockout', { round }) : t('common.nextMatch');
+      const round = c.stage === 'prelim' ? t('clubCup.prelim') : c.stage !== 'groups' && this.roundTitle(c.rounds.length - 1);
+      let label = m.knockout ? t('cup.nextKnockout', { round }) : t('common.nextMatch');
+      // Home-and-away ties (club cups): which leg, and the first leg's score in the second.
+      if (m.leg === 1) label = t('clubCup.nextLeg1', { round });
+      else if (m.leg === 2) label = t('clubCup.nextLeg2', { round, a: m.agg.home, b: m.agg.away });
       uiText(this, CX, rowY - 42 * STRETCH, label, FS(17), PALETTE.yellow);
       this.icon(CX - 268, rowY, home.id, 0.24 * GROW);
       uiText(this, CX - 218, rowY, home.short, FS(22)).setOrigin(0, 0.5);
@@ -306,6 +309,9 @@ export default class CupScene extends Phaser.Scene {
         difficulty: c.difficulty,
         hazards: c.hazards,
         knockout: m.knockout,
+        // Second leg: the first leg's goals, so a draw on aggregate goes to golden goal.
+        aggregate: m.agg ? { user: m.userIsHome ? m.agg.home : m.agg.away, rival: m.userIsHome ? m.agg.away : m.agg.home } : null,
+        leg: m.leg ?? 0,
         record: (userGoals, rivalGoals) => this.logic.recordUserMatch(c, userGoals, rivalGoals),
         back: { scene: this.scene.key, data: this.sceneData({ view: 'results' }) },
       },
@@ -394,15 +400,32 @@ export default class CupScene extends Phaser.Scene {
     if (!c.prelim.some((m) => m.pens)) this.add2(uiText(this, CX, BODY_BOTTOM + 8, t('clubCup.prelimNote'), 15, '#bfb3ff'));
   }
 
-  // Results of the last matchday (groups) or the last round played (knockout).
+  // Home-and-away round (club cups) whose first leg is played and second isn't: its ties,
+  // or null.
+  firstLegs() {
+    const c = this.cup;
+    let ties = null;
+    if (c.stage === 'prelim') ties = c.prelim;
+    else if (c.stage === 'knockout') ties = c.rounds[c.rounds.length - 1];
+    return ties?.length && ties[0].l1 && !ties[0].winner ? ties : null;
+  }
+
+  // Results of the last matchday (groups), the last round played (knockout) or the first
+  // leg just played (home-and-away ties, shown at the ground they were played).
   renderResults() {
     const c = this.cup;
     const played = c.rounds.filter((r) => r.every((m) => m.winner));
+    const legs = this.firstLegs();
     let title;
     let list;
-    if (played.length && c.stage !== 'groups') {
+    if (legs) {
+      const round = c.stage === 'prelim' ? t('clubCup.prelim') : this.roundTitle(c.rounds.length - 1);
+      title = t('clubCup.resultsLeg1', { round });
+      list = legs.map((m) => ({ a: m.b, b: m.a, ag: m.l1.bg, bg: m.l1.ag }));
+    } else if (played.length && c.stage !== 'groups') {
       const r = played[played.length - 1];
-      title = t('cup.resultsRound', { round: this.roundTitle(c.rounds.indexOf(r)) });
+      const round = this.roundTitle(c.rounds.indexOf(r));
+      title = r[0].legs === 2 ? t('clubCup.resultsAgg', { round }) : t('cup.resultsRound', { round });
       list = r.map((m) => ({ a: m.a, b: m.b, ag: m.ag, bg: m.bg, pens: m.pens, winner: m.winner }));
     } else {
       const md = c.groupResults[c.groupResults.length - 1];

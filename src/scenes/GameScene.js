@@ -38,6 +38,8 @@ const SLOWMO = 0.3;
 const REPLAY_CLIP = 1600; // ms of play shown in the replay
 const REPLAY_SPEED = 0.6;
 const COUNTDOWN_STEP = 550;
+// The leg banner of a home-and-away tie shows this long after "¡YA!" (which lasts 560 ms).
+const LEG_BANNER_GAP = 750;
 
 export default class GameScene extends Phaser.Scene {
   constructor() {
@@ -49,6 +51,9 @@ export default class GameScene extends Phaser.Scene {
   //   user, rival, userKit, rivalKit,   teams (clubs or nations) and their kits
   //   difficulty, hazards,              tournament settings
   //   knockout,                         true: a draw at full time goes to golden goal
+  //   aggregate: { user, rival },       second leg of a home-and-away tie: the first leg's
+  //                                     goals (the tie is level when the totals are)
+  //   leg,                              1 / 2 in a home-and-away tie (0 otherwise)
   //   record(userGoals, rivalGoals),    saves the result
   //   back: { scene, data },            where "continuar" goes afterwards
   // }. Friendlies get data.teams = { p1, p2 } (club ids) to wear those teams' kits.
@@ -206,6 +211,15 @@ export default class GameScene extends Phaser.Scene {
     // A classic (data.match.classic): the losing chant comes sooner and more often.
     this.crowdHeat = this.match?.classic ? { ...CROWD_HEAT, ...CLASSIC_CROWD } : CROWD_HEAT;
     if (this.match?.classic) this.classicIntro();
+    // Home-and-away tie: which leg, and in the second one how the tie stands (right after
+    // the kickoff countdown, which shows in the same place).
+    const agg = this.match?.aggregate;
+    const legText = this.match?.leg === 1 ? t('game.leg1Banner')
+      : agg ? t('game.leg2Banner', { a: agg.user, b: agg.rival }) : null;
+    if (legText) {
+      const after = (this.match.classic ? CLASSIC_CROWD.bannerMs : 0) + 3 * COUNTDOWN_STEP + LEG_BANNER_GAP;
+      this.time.delayedCall(after, () => this.shoutUI(legText, PALETTE.yellow));
+    }
     this.musicOver = false;
     playChant('start', () => {
       if (!this.musicOver && this.state !== 'over' && this.sys.isActive()) startMatchMusic();
@@ -1172,11 +1186,22 @@ export default class GameScene extends Phaser.Scene {
     this.showResult(t('game.fullTime'));
   }
 
+  // Level at full time: the score, or in a second leg the aggregate.
+  tieLevel() {
+    const agg = this.match?.aggregate;
+    return this.score.p1 + (agg?.user ?? 0) === this.score.p2 + (agg?.rival ?? 0);
+  }
+
   showResult(title) {
     const { p1, p2 } = this.score;
+    const agg = this.match.aggregate;
     let verdict = [t('game.draw'), PALETTE.white];
-    if (this.match.knockout) {
-      verdict = p1 > p2 ? [t('game.winThrough'), PALETTE.yellow] : [t('game.loseOut'), '#ff9aa3'];
+    if (this.match.leg === 1) {
+      verdict = [t('game.firstLeg'), p1 >= p2 ? PALETTE.yellow : '#ff9aa3'];
+    } else if (this.match.knockout) {
+      const through = p1 + (agg?.user ?? 0) > p2 + (agg?.rival ?? 0);
+      verdict = through ? [t('game.winThrough'), PALETTE.yellow] : [t('game.loseOut'), '#ff9aa3'];
+      if (agg) verdict[0] = t('game.withAggregate', { verdict: verdict[0], a: p1 + agg.user, b: p2 + agg.rival });
     } else if (p1 > p2) verdict = [t('game.win3'), PALETTE.yellow];
     else if (p1 < p2) verdict = [t('game.lose0'), '#ff9aa3'];
     if (p1 > p2) sfx.win();
@@ -1529,7 +1554,7 @@ export default class GameScene extends Phaser.Scene {
       if (this.timeLeft <= 0) {
         // Tied at the end of a timed friendly or a cup knockout: golden goal. Otherwise
         // the match is over (a league match can end in a draw).
-        const tied = this.score.p1 === this.score.p2;
+        const tied = this.tieLevel();
         if (tied && (!this.match || this.match.knockout)) {
           this.startGoldenGoal();
         } else {

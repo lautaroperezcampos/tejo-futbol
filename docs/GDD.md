@@ -225,14 +225,18 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
 - Se juega solo con los clubes de esa copa, de cualquier país: el selector va país por país
   con su bandera y dos flechas, como el de las copas de Europa. Si tu club arranca en la fase previa, la jugás.
 - **Copa Libertad:** 22 extranjeros y 6 argentinos directo a los grupos; 4 lugares más
-  salen de una **fase previa** a partido único entre los 8 mejores del resto (el 7.º
+  salen de una **fase previa** de ida y vuelta entre los 8 mejores del resto (el 7.º
   argentino entre ellos).
 - **Copa Sudamérica:** 6 brasileños y 6 argentinos directo a los grupos; los otros países
   juegan antes una **fase previa** de llaves entre clubes del mismo país (16 ganadores), y
   se suman 4 que vienen de la fase previa de la Libertad.
 - **8 grupos de 4 a ida y vuelta** (6 fechas), sorteados por bombos y separando clubes del
-  mismo país. Pasan los 2 primeros; después octavos, cuartos, semis y final a partido
-  único, con gol de oro.
+  mismo país. Pasan los 2 primeros; después octavos, cuartos y semis **de ida y vuelta**
+  (la vuelta, en la cancha del mejor ubicado) y la **final a partido único**.
+- Todas las llaves (también las de las fases previas) son de ida y vuelta, salvo la final.
+  Si el global queda empatado al terminar la vuelta, el partido del jugador sigue con **gol
+  de oro** (no cuenta el gol de visitante); los que no juega se definen por penales. Antes
+  de la vuelta se ve el resultado de la ida, y al final del partido, el global.
 - Los clubes extranjeros van con sigla, ciudad y colores, como los argentinos.
 
 ## Copas de Europa

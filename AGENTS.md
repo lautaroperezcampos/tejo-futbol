@@ -130,7 +130,9 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   `cupClubs(kind)` son todos los de una copa: los únicos que ofrece `TeamSelectScene` para
   esa copa, con una pestaña por país (`COUNTRIES`).
 - `src/cup/clubCup.js` — copas de clubes: fase previa (solo la Libertad), 8 grupos de 4
-  a ida y vuelta, octavos a final; cada una se guarda en su clave (`CLUB_CUP_KEYS`). Se
+  a ida y vuelta, octavos a final; las llaves (también las previas) son de ida y vuelta
+  (`legs: 2`, cada partido en `l1` / `l2`, `ag` / `bg` es el global) salvo la final, y
+  `GameScene` recibe `match.aggregate` en la vuelta para el gol de oro; cada una se guarda en su clave (`CLUB_CUP_KEYS`). Se
   juega con uno de los clubes de la copa; si el suyo arranca en la fase previa, la juega. Los
   clubes extranjeros están en `TEAM_BY_ID`. **Sin nombres reales de torneos**: "Copa Libertad" y "Copa Sudamérica".
 - `src/cup/tournament.js` — las copas de Europa (`'ucl'` Copa de Campeones, `'uel'` Copa

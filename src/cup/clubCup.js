@@ -1,9 +1,11 @@
 // The two continental club cups: 'lib' ("Copa Libertad", the big one) and 'sud' ("Copa
 // Sudamérica"). No real tournament names (trademarks). 32 clubs in 8 groups of 4, home and
-// away (6 matchdays); the top two of each group go to the round of 16, then single
-// matches up to the final, with golden goal for the user and penalties for simulated draws.
+// away (6 matchdays); the top two of each group go to the round of 16. Every knockout tie
+// (preliminary rounds included) is home and away, except the final, a single match. A tie
+// level on aggregate goes to golden goal in the user's second leg, and to penalties in
+// simulated ones (no away goals rule).
 //   lib: 22 foreign clubs and 6 Argentine ones go straight into the groups; 4 more come
-//     from a preliminary round of single ties between the 8 strongest of the rest (the 7th
+//     from a preliminary round of ties between the 8 strongest of the rest (the 7th
 //     Argentine club among them).
 //   sud: 6 foreign clubs and 6 Argentine ones straight into the groups, 16 winners of a
 //     preliminary round of ties between clubs of the same country, and 4 that come from
@@ -29,7 +31,16 @@ const GROUP_SCHEDULE = [
 
 const strength = (id) => TEAM_BY_ID[id].strength;
 const country = (id) => TEAM_BY_ID[id].country ?? 'ARG';
-const tie = (a, b) => ({ a, b, ag: null, bg: null, winner: null, pens: false });
+// A knockout tie. Two-legged ties (legs: 2) play the first leg at b's ground and the
+// second at a's (a is the better-placed side: the group winner). l1 / l2: each leg's
+// goals ({ ag, bg }); ag / bg: the aggregate so far. Ties without `legs` (single match:
+// the final, and cups saved before two legs existed) work as before.
+const tie = (a, b, legs = 1) => (legs === 2
+  ? { a, b, legs: 2, l1: null, l2: null, ag: null, bg: null, winner: null, pens: false }
+  : { a, b, ag: null, bg: null, winner: null, pens: false });
+const twoLegs = (m) => m.legs === 2;
+// Which leg of a two-legged round is next (1 or 2); 0 for single matches.
+const nextLeg = (ties) => (ties.length && twoLegs(ties[0]) ? (ties[0].l1 ? 2 : 1) : 0);
 
 // The cup's Argentine clubs (the career passes the ones that qualified). A club from outside
 // the cup (only possible by hand) takes the place of the weakest one that goes straight
@@ -64,16 +75,16 @@ export function newClubCup(kind, userId, {
     const entrants = [...pool].sort((x, y) => strength(y) - strength(x)).slice(0, 8);
     if (pool.includes(userId) && !entrants.includes(userId)) entrants[7] = userId;
     shuffle(entrants);
-    for (let i = 0; i < 8; i += 2) cup.prelim.push(tie(entrants[i], entrants[i + 1]));
+    for (let i = 0; i < 8; i += 2) cup.prelim.push(tie(entrants[i], entrants[i + 1], 2));
     cup.direct = direct;
-    if (entrants.includes(userId)) cup.stage = 'prelim';
-    else playPrelim(cup, null);
+    cup.stage = 'prelim';
+    if (!entrants.includes(userId)) while (cup.stage === 'prelim') playPrelim(cup, null);
   } else {
     // Ties between clubs of the same country (SUD_FIRST goes four by four, country by country).
-    for (let i = 0; i < SUD_FIRST.length; i += 2) cup.prelim.push(tie(SUD_FIRST[i], SUD_FIRST[i + 1]));
+    for (let i = 0; i < SUD_FIRST.length; i += 2) cup.prelim.push(tie(SUD_FIRST[i], SUD_FIRST[i + 1], 2));
     cup.direct = [...SUD_GROUPS, ...argIds.slice(0, 6), ...transfers.slice(0, 4)];
-    if (SUD_FIRST.includes(userId)) cup.stage = 'prelim';
-    else playPrelim(cup, null);
+    cup.stage = 'prelim';
+    if (!SUD_FIRST.includes(userId)) while (cup.stage === 'prelim') playPrelim(cup, null);
   }
   if (cup.stage === 'groups' && !cup.groups.some((g) => g.teams.includes(userId))) cup.eliminated = true;
   return cup;
@@ -112,9 +123,11 @@ function shuffle(arr) {
   return arr;
 }
 
-// Preliminary round: the winners join the groups.
+// Preliminary round (one leg at a time when it's home and away): the winners join the groups.
 function playPrelim(cup, userResult) {
+  const leg = nextLeg(cup.prelim);
   for (const m of cup.prelim) playTie(cup, m, userResult);
+  if (leg === 1) return;
   cup.prelimLosers = cup.prelim.map((m) => (m.winner === m.a ? m.b : m.a));
   if (cup.prelimLosers.includes(cup.userId)) cup.eliminated = true;
   drawGroups(cup, [...cup.direct, ...cup.prelim.map((m) => m.winner)]);
@@ -144,18 +157,27 @@ function drawGroups(cup, teams) {
   cup.stage = 'groups';
 }
 
-// Plays one tie: the user's result (golden goal settles a draw, so only an abandoned
-// match ends level, which counts as a loss) or a simulated one, with penalties if level.
+// Plays the next match of a tie: the user's result ({ home, away, hg, ag }) or a simulated
+// one. A single match or a second leg is decided there: golden goal settles the user's
+// draws (so only an abandoned match ends level, which counts as a loss), and simulated
+// ones go to penalties.
 function playTie(cup, m, userResult) {
-  if (userResult && m.a === userResult.a) {
-    Object.assign(m, { ag: userResult.ag, bg: userResult.bg, user: true });
-    m.winner = m.ag > m.bg ? m.a : m.bg > m.ag ? m.b : (m.a === cup.userId ? m.b : m.a);
+  const leg = twoLegs(m) ? (m.l1 ? 2 : 1) : 0;
+  // The first leg is at b's ground.
+  const home = leg === 1 ? m.b : m.a;
+  const away = leg === 1 ? m.a : m.b;
+  const mine = userResult && userResult.home === home && userResult.away === away;
+  const { hg, ag } = mine ? userResult : simulateMatch(TEAM_BY_ID[home], TEAM_BY_ID[away]);
+  const goals = leg === 1 ? { ag, bg: hg } : { ag: hg, bg: ag };
+  if (mine) m.user = true;
+  if (leg === 1) {
+    Object.assign(m, { l1: goals, ag: goals.ag, bg: goals.bg });
     return;
   }
-  const { hg, ag } = simulateMatch(TEAM_BY_ID[m.a], TEAM_BY_ID[m.b]);
-  m.ag = hg;
-  m.bg = ag;
-  if (hg !== ag) m.winner = hg > ag ? m.a : m.b;
+  if (leg === 2) Object.assign(m, { l2: goals, ag: m.l1.ag + goals.ag, bg: m.l1.bg + goals.bg });
+  else Object.assign(m, goals);
+  if (m.ag !== m.bg) m.winner = m.ag > m.bg ? m.a : m.b;
+  else if (mine) m.winner = m.a === cup.userId ? m.b : m.a;
   else {
     const pa = 0.5 + (strength(m.a) - strength(m.b)) * 0.6;
     m.winner = Math.random() < pa ? m.a : m.b;
@@ -198,20 +220,30 @@ export function groupStandings(cup, group) {
   return list;
 }
 
-// The user's next match: { home, away, userIsHome, knockout }, or null.
+// The user's match in a tie: { home, away, userIsHome, knockout, leg, agg }. leg: 1 / 2 in
+// home-and-away ties (0 for a single match); agg: in a second leg, the first leg's goals
+// of the home and away sides (knockout then means golden goal if level on aggregate).
+function tieMatch(cup, m) {
+  if (!m) return null;
+  const leg = twoLegs(m) ? (m.l1 ? 2 : 1) : 0;
+  const home = leg === 1 ? m.b : m.a;
+  const away = leg === 1 ? m.a : m.b;
+  return {
+    home, away, userIsHome: home === cup.userId, knockout: leg !== 1, leg,
+    agg: leg === 2 ? { home: m.l1.ag, away: m.l1.bg } : null,
+  };
+}
+
+// The user's next match: { home, away, userIsHome, knockout, leg, agg }, or null.
 export function nextUserMatch(cup) {
   if (cup.eliminated || cup.stage === 'done') return null;
-  if (cup.stage === 'prelim') {
-    const m = cup.prelim.find((x) => x.a === cup.userId || x.b === cup.userId);
-    return { home: m.a, away: m.b, userIsHome: m.a === cup.userId, knockout: true };
-  }
+  if (cup.stage === 'prelim') return tieMatch(cup, cup.prelim.find((x) => x.a === cup.userId || x.b === cup.userId));
   if (cup.stage === 'groups') {
     const g = userGroup(cup);
     const [i, j] = GROUP_SCHEDULE[cup.groupRound].find(([x, y]) => g.teams[x] === cup.userId || g.teams[y] === cup.userId);
     return { home: g.teams[i], away: g.teams[j], userIsHome: g.teams[i] === cup.userId, knockout: false };
   }
-  const m = currentRound(cup).find((x) => x.a === cup.userId || x.b === cup.userId);
-  return m ? { home: m.a, away: m.b, userIsHome: m.a === cup.userId, knockout: true } : null;
+  return tieMatch(cup, currentRound(cup).find((x) => x.a === cup.userId || x.b === cup.userId));
 }
 
 // Stores the user's result, simulates the rest of that matchday or round and moves on.
@@ -220,19 +252,20 @@ export function recordUserMatch(cup, userGoals, rivalGoals) {
   if (!m) return;
   const hg = m.userIsHome ? userGoals : rivalGoals;
   const ag = m.userIsHome ? rivalGoals : userGoals;
-  if (cup.stage === 'prelim') playPrelim(cup, { a: m.home, ag: hg, bg: ag });
-  else if (cup.stage === 'groups') playGroupRound(cup, { home: m.home, away: m.away, hg, ag });
-  else playKnockoutRound(cup, { a: m.home, ag: hg, bg: ag });
+  const result = { home: m.home, away: m.away, hg, ag };
+  if (cup.stage === 'prelim') playPrelim(cup, result);
+  else if (cup.stage === 'groups') playGroupRound(cup, result);
+  else playKnockoutRound(cup, result);
   saveClubCup(cup);
 }
 
-// "Simular": the computer plays the user's match too; in a knockout a draw goes to the
-// stronger side more often, like a golden goal.
+// "Simular": the computer plays the user's match too; when it decides a tie, a draw (on
+// aggregate in a second leg) goes to the stronger side more often, like a golden goal.
 export function simulateUserMatch(cup) {
   const m = nextUserMatch(cup);
   if (!m) return;
   let { hg, ag } = simulateMatch(TEAM_BY_ID[m.home], TEAM_BY_ID[m.away]);
-  if (m.knockout && hg === ag) {
+  if (m.knockout && hg + (m.agg?.home ?? 0) === ag + (m.agg?.away ?? 0)) {
     if (Math.random() < 0.5 + (strength(m.home) - strength(m.away)) * 0.6) hg++;
     else ag++;
   }
@@ -241,7 +274,7 @@ export function simulateUserMatch(cup) {
 
 // The user is out: plays everything left.
 export function simulateToEnd(cup) {
-  if (cup.stage === 'prelim') playPrelim(cup, null);
+  while (cup.stage === 'prelim') playPrelim(cup, null);
   while (cup.stage === 'groups') playGroupRound(cup, null);
   while (cup.stage === 'knockout') playKnockoutRound(cup, null);
   saveClubCup(cup);
@@ -272,8 +305,8 @@ function startKnockout(cup) {
   const first = (i) => tables[i][0].id;
   const second = (i) => tables[i][1].id;
   cup.rounds = [[
-    tie(first(0), second(1)), tie(first(2), second(3)), tie(first(4), second(5)), tie(first(6), second(7)),
-    tie(first(1), second(0)), tie(first(3), second(2)), tie(first(5), second(4)), tie(first(7), second(6)),
+    tie(first(0), second(1), 2), tie(first(2), second(3), 2), tie(first(4), second(5), 2), tie(first(6), second(7), 2),
+    tie(first(1), second(0), 2), tie(first(3), second(2), 2), tie(first(5), second(4), 2), tie(first(7), second(6), 2),
   ]];
   cup.stage = 'knockout';
   if (!cup.rounds[0].some((m) => m.a === cup.userId || m.b === cup.userId)) cup.eliminated = true;
@@ -281,7 +314,9 @@ function startKnockout(cup) {
 
 function playKnockoutRound(cup, userResult) {
   const round = currentRound(cup);
+  const leg = nextLeg(round);
   for (const m of round) playTie(cup, m, userResult);
+  if (leg === 1) return;
   const userIn = round.some((m) => m.a === cup.userId || m.b === cup.userId);
   if (userIn && !round.some((m) => m.winner === cup.userId)) cup.eliminated = true;
   if (round.length === 1) {
@@ -290,14 +325,25 @@ function playKnockoutRound(cup, userResult) {
     return;
   }
   const next = [];
-  for (let i = 0; i < round.length; i += 2) next.push(tie(round[i].winner, round[i + 1].winner));
+  // Home and away up to the semi-finals; the final is a single match.
+  const legs = round.length > 2 ? 2 : 1;
+  for (let i = 0; i < round.length; i += 2) next.push(tie(round[i].winner, round[i + 1].winner, legs));
   cup.rounds.push(next);
 }
 
-// Name of what's being played now: "FASE PREVIA", "FASE DE GRUPOS · FECHA 2" or a round.
+// Which leg the current two-legged round plays next (1 or 2); 0 otherwise.
+export function currentLeg(cup) {
+  if (cup.stage === 'prelim') return nextLeg(cup.prelim);
+  if (cup.stage === 'knockout') return nextLeg(currentRound(cup));
+  return 0;
+}
+
+// Name of what's being played now: "FASE PREVIA · IDA", "FASE DE GRUPOS · FECHA 2" or a round.
 export function stageLabel(cup) {
-  if (cup.stage === 'prelim') return t('clubCup.prelim');
+  const leg = currentLeg(cup);
+  const withLeg = (name) => (leg ? t('clubCup.withLeg', { name, leg: t(leg === 1 ? 'clubCup.leg1' : 'clubCup.leg2') }) : name);
+  if (cup.stage === 'prelim') return withLeg(t('clubCup.prelim'));
   if (cup.stage === 'groups') return t('clubCup.stageGroups', { n: cup.groupRound + 1 });
-  if (cup.stage === 'knockout') return roundName(currentRound(cup).length * 2);
+  if (cup.stage === 'knockout') return withLeg(roundName(currentRound(cup).length * 2));
   return t('common.finished');
 }

@@ -583,11 +583,17 @@ function cupMatches(cup) {
   return list;
 }
 
-// Knockout ties the user played. A draw settled on penalties counts as a draw.
+// Knockout ties the user played. A draw settled on penalties counts as a draw; a
+// home-and-away tie (club cups: l1 / l2) counts each leg as a match.
 function tieMatches(ties, user) {
-  return ties.filter((m) => (m.a === user || m.b === user) && m.ag !== null).map((m) => (m.a === user
-    ? { gf: m.ag, ga: m.bg, rival: m.b }
-    : { gf: m.bg, ga: m.ag, rival: m.a }));
+  const list = [];
+  for (const m of ties) {
+    if ((m.a !== user && m.b !== user) || m.ag === null) continue;
+    for (const g of m.legs === 2 ? [m.l1, m.l2].filter(Boolean) : [m]) {
+      list.push(m.a === user ? { gf: g.ag, ga: g.bg, rival: m.b } : { gf: g.bg, ga: g.ag, rival: m.a });
+    }
+  }
+  return list;
 }
 
 function addRecords(career, matches) {
