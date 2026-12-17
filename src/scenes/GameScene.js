@@ -253,18 +253,17 @@ export default class GameScene extends Phaser.Scene {
   // The UI camera is shifted so the usual 820 x 1120 layout (banners, pause) sits over the
   // pitch; screen y = UI y - uiCam.scrollY.
   layoutMobile() {
-    const { crop, barH, minBand } = MOBILE_LAYOUT;
+    const { crop, barH, minBand, viewW } = MOBILE_LAYOUT;
     const h = SCREEN_H;
     this.scale.setGameSize(GAME_W, h);
     this.events.once('shutdown', () => this.scale.setGameSize(GAME_W, h));
-    const fieldH = Math.min((crop.h * GAME_W) / crop.w, h - barH - minBand);
-    const zoom = fieldH / crop.h;
-    const fieldW = crop.w * zoom;
-    this.cameras.main.setViewport((GAME_W - fieldW) / 2, barH, fieldW, fieldH);
+    const zoom = GAME_W / viewW;
+    const fieldH = Math.min(crop.h * zoom, h - barH - minBand);
+    this.cameras.main.setViewport(0, barH, GAME_W, fieldH);
     this.uiCam.setSize(GAME_W, h);
     this.uiCam.setScroll(0, GAME_H / 2 - (barH + fieldH / 2));
     this.mobile = {
-      zoom, barH, center: { x: crop.x + crop.w / 2, y: crop.y + crop.h / 2 }, band: { top: barH + fieldH, bottom: h },
+      zoom, barH, crop, center: { x: crop.x + crop.w / 2, y: crop.y + crop.h / 2 }, band: { top: barH + fieldH, bottom: h },
     };
   }
 
@@ -2153,7 +2152,8 @@ export default class GameScene extends Phaser.Scene {
 
   // Gentle zoom that follows the ball as it speeds up; punches in on goals and slow
   // motion, and goes close for the replay.
-  // On a phone the whole pitch always stays in view: no zoom or follow while playing.
+  // On a phone the camera is closer (MOBILE_LAYOUT.viewW) and follows the ball, never
+  // showing past the edge of the pitch.
   updateCamera(realDt) {
     const b = this.ball;
     const now = this.time.now;
@@ -2169,7 +2169,10 @@ export default class GameScene extends Phaser.Scene {
       zoom = 1.18;
       x = this.camPunch.x;
       y = this.camPunch.y;
-    } else if (this.state === 'playing' && !this.mobile) {
+    } else if (this.mobile) {
+      x = b.x;
+      y = b.y;
+    } else if (this.state === 'playing') {
       const ratio = this.speedRatio();
       const slow = now < this.slowmoUntil;
       zoom = 1 + 0.07 * ratio + (slow ? 0.12 : 0);
@@ -2183,7 +2186,19 @@ export default class GameScene extends Phaser.Scene {
     this.cam.y += (y - this.cam.y) * a;
     const cam = this.cameras.main;
     cam.setZoom(this.cam.zoom * (this.mobile ? this.mobile.zoom : 1));
+    if (this.mobile) this.clampToPitch(cam);
     cam.centerOn(this.cam.x, this.cam.y);
+  }
+
+  // Phone: keeps the camera's centre where the view stays inside the pitch (or in the
+  // middle, if the pitch fits).
+  clampToPitch(cam) {
+    const { crop } = this.mobile;
+    const halfW = cam.width / cam.zoom / 2;
+    const halfH = cam.height / cam.zoom / 2;
+    const clamp = (v, from, size, half) => (half * 2 >= size ? from + size / 2 : Math.max(from + half, Math.min(from + size - half, v)));
+    this.cam.x = clamp(this.cam.x, crop.x, crop.w, halfW);
+    this.cam.y = clamp(this.cam.y, crop.y, crop.h, halfH);
   }
 }
 

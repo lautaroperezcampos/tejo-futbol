@@ -201,7 +201,11 @@ export const KIT_NUMBER = { size: 0.8, stroke: 0.13, shadowX: 0.05, shadowY: 0.0
 export const MOBILE_LAYOUT = {
   crop: { x: 60, y: 86, w: 700, h: 1008 }, // the pitch with its border, without the stands
   barH: 118,
-  minBand: 420,
+  // The camera shows viewW of the pitch's width (it's 700 with its border), so the pitch
+  // looks bigger, and slides sideways following the ball. If the screen is short, it also
+  // follows up and down, leaving at least minBand at the bottom for the touch controls.
+  viewW: 600,
+  minBand: 280,
   touch: {
     joyX: 200, // joystick resting place, from its side
     joyR: 130, // how far the knob goes from the centre
