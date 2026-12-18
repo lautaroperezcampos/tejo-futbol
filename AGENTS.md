@@ -4,7 +4,12 @@ Guía para agentes de IA (OpenCode, Claude Code, etc.) que trabajen en este proy
 
 ## Proyecto
 Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hecho con
-**Phaser 4** y **Vite**, en JavaScript (ES modules). Se publica en **Vercel**.
+**Phaser 4** y **Vite**, en JavaScript (ES modules). Se publica en **itch.io**
+(https://lautaropz10.itch.io/tejo-futbol, subido con `butler push dist
+lautaropz10/tejo-futbol:html5`). **Vercel** queda solo para versiones de prueba: la
+dirección oficial `tejo-futbol.vercel.app` redirige (`vercel.json`) a `public/itch.html`,
+que lleva a itch. `vite.config.js` usa `base: './'` porque itch sirve el juego desde una
+subcarpeta.
 
 - Diseño del juego: `docs/GDD.md` (leerlo antes de cambiar reglas).
 - Plan de implementación y estado de cada paso: `docs/plan.md`.
@@ -12,7 +17,7 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
 ## Comandos
 - `npm install` — instala dependencias.
 - `npm run dev` — servidor de desarrollo (http://localhost:5173).
-- `npm run build` — genera la versión final en `dist/` (es lo que publica Vercel).
+- `npm run build` — genera la versión final en `dist/` (es lo que se sube a itch y lo que publica Vercel).
 - `npm run preview` — sirve `dist/` para probar la build.
 
 ## Estructura

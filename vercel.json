@@ -1,0 +1,16 @@
+{
+  "redirects": [
+    {
+      "source": "/((?!itch\\.html$).*)",
+      "has": [{ "type": "host", "value": "tejo-futbol.vercel.app" }],
+      "destination": "/itch.html",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/itch.html",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
+    }
+  ]
+}

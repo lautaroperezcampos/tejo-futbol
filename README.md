@@ -2,7 +2,7 @@
 
 Fútbol 1 vs 1 en cancha vertical: mezcla de Pong, Haxball y tejo. Hecho con Phaser 4 + Vite.
 
-🎮 **Jugalo online:** https://tejo-futbol.vercel.app
+🎮 **Jugalo online:** https://lautaropz10.itch.io/tejo-futbol
 
 ## Modos
 - **Liga Argentina:** elegís tu equipo entre 20 y jugás 19 fechas de 90 segundos. Se
@@ -31,12 +31,21 @@ npm run dev
 Después abrí http://localhost:5173
 
 ## Publicar cambios
-El repositorio (https://github.com/lautaroperezcampos/tejo-futbol) está conectado a
-Vercel con la integración de Git: **cada push a `main` se publica solo** en
-https://tejo-futbol.vercel.app (Vercel corre `npm run build` y sirve `dist`).
+El juego se juega en **itch.io** (https://lautaropz10.itch.io/tejo-futbol). Para subir
+una versión nueva, armá la build y subila con [butler](https://itch.io/docs/butler/):
+```bash
+npm run build
+butler push dist lautaropz10/tejo-futbol:html5
+```
+
+**Vercel queda solo para pruebas.** El repositorio
+(https://github.com/lautaroperezcampos/tejo-futbol) está conectado a Vercel: cada push
+genera una versión de prueba con su propio link. La dirección oficial,
+https://tejo-futbol.vercel.app, ya no sirve el juego: `vercel.json` la manda a
+`public/itch.html`, una página chiquita que lleva a itch (así no se gasta el ancho de
+banda de la cuenta).
 ```bash
 git add -A
 git commit -m "lo que cambiaste"
 git push
 ```
-Las otras ramas generan una versión de prueba con su propio link, sin tocar la oficial.
