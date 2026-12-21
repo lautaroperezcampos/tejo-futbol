@@ -65,10 +65,12 @@ export default class SetupPanel {
     parts.push(titleText(scene, cx, top + 140 * G - lift, title, Math.round(40 * G)));
     parts.push(uiText(scene, cx, top + 186 * G - lift, subtitle, Math.round(17 * G), PALETTE.yellow));
 
+    const rowW = Math.min((lift ? 560 : 500) * G, half * 2 - 40);
     rows.forEach((row, i) => {
-      row.btn = button(scene, cx, top + 250 * G - lift + i * gap, Math.min((lift ? 560 : 500) * G, half * 2 - 40), 66 * G, '', () => {
+      // Tapping the left half (the ◀ side) goes back; the right half (▶), forward.
+      row.btn = button(scene, cx, top + 250 * G - lift + i * gap, rowW, 66 * G, '', (pointer, localX) => {
         this.focus(i);
-        this.change(1);
+        this.change(localX < rowW / 2 ? -1 : 1);
       }, Math.round(22 * G));
       row.btn.zone.on('pointerover', () => this.focus(i));
       parts.push(row.btn.container, row.btn.zone);

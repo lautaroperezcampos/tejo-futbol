@@ -9,11 +9,45 @@
 
 // [id, code, city, strength, pattern, colour 1, colour 2]; the away kit swaps the colours
 // (on a plain "trim" pattern).
-const raw = (country, rows) => rows.map(([id, short, city, strength, pattern, a, b]) => ({
-  id, short, city, country, strength,
-  home: { pattern, colors: [a, b] },
-  away: { pattern: 'trim', colors: [b, a] },
-}));
+// Hand-drawn kits (public/kits/<id>-titular.png / -suplente.png, src/kitImages.js): the
+// clubs that have them, with the fallback colours of their away kit (and of the home one,
+// when the drawing changed it): [away colour 1, away colour 2, home colours or null].
+const DRAWN_KITS = {
+  arsenal: ['#1a2a5a', '#ffffff', null],
+  athletic: ['#7ad0f0', '#ffffff', null],
+  atletico: ['#1a1a1a', '#d8e04a', null],
+  barcelona: ['#1a1a1a', '#8a2ad0', null],
+  bayern: ['#3a2060', '#d04080', ['#e01010', '#ffffff']],
+  realsociedad: ['#111111', '#ffffff', null],
+  villarreal: ['#30f090', '#ffffff', ['#d8f030', '#ffffff']],
+  chelsea: ['#1a1a1a', '#e0c020', ['#1010e0', '#ffffff']],
+  inter: ['#ffffff', '#2020a0', null],
+  juventus: ['#f080d8', '#ffffff', null],
+  liverpool: ['#f5f5f5', '#c8102e', null],
+  mancity: ['#ffffff', '#2080e0', ['#80d0f0', '#ffffff']],
+  milan: ['#f5f5f5', '#c00000', null],
+  napoli: ['#ffffff', '#80d0f0', ['#10c8f0', '#ffffff']],
+  realmadrid: ['#1a4a4a', '#ffffff', null],
+  manutd: ['#2060e0', '#ffffff', null],
+  newcastle: ['#1a2a50', '#40a0c0', null],
+};
+
+const raw = (country, rows) => rows.map(([id, short, city, strength, pattern, a, b]) => {
+  const drawn = DRAWN_KITS[id];
+  if (!drawn) {
+    return {
+      id, short, city, country, strength,
+      home: { pattern, colors: [a, b] },
+      away: { pattern: 'trim', colors: [b, a] },
+    };
+  }
+  const [awayA, awayB, home] = drawn;
+  return {
+    id, short, city, country, strength,
+    home: { pattern, colors: home ?? [a, b], image: `${id}-titular` },
+    away: { pattern: 'trim', colors: [awayA, awayB], image: `${id}-suplente` },
+  };
+});
 
 const ENG = raw('ENG', [
   ['mancity', 'MCI', 'Mánchester', 0.95, 'trim', '#6cabdd', '#ffffff'],
