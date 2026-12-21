@@ -234,8 +234,10 @@ export const MOBILE_LAYOUT = {
     kick: { x: 170, dy: 55, r: 118 },
     dash: { x: 355, dy: -100, r: 78 },
   },
-  // "Saltar repetición" button: just above the controls' strip, this far from it.
-  skip: { w: 440, h: 84, gap: 48 },
+  // Replay strips (GameScene.startReplay): the top one (topH) under the scoreboard bar;
+  // the bottom one this gap above the controls, with the "saltar repetición" button (w x h)
+  // and pad above and below it.
+  skip: { w: 440, h: 84, pad: 14, gap: 16, topH: 84 },
 };
 
 // League: two zones (see src/league/league.js). The top of each zone goes to the playoffs.

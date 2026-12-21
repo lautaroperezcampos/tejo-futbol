@@ -1424,27 +1424,53 @@ export default class GameScene extends Phaser.Scene {
     if (this.banner) this.banner.destroy();
     this.banner = null;
 
+    // Two dark strips, "REPETICIÓN" at the top and the way to skip it at the bottom. On a PC
+    // they slide in from the screen's edges. On a phone they frame the pitch on screen: the
+    // top one just under the scoreboard bar, the bottom one just above the touch controls
+    // (and the DASH button, which sticks out of their strip), with a big button in it.
+    const strips = { topY: 0, topH: 100, bottomY: GAME_H - 80, bottomH: 80 };
+    if (this.mobile) {
+      const { band, barH } = this.mobile;
+      const { h, pad, gap } = MOBILE_LAYOUT.skip;
+      const { dash } = MOBILE_LAYOUT.touch;
+      const sy = this.uiCam.scrollY; // UI y = screen y + scrollY
+      const controlsTop = Math.min(band.top, (band.top + band.bottom) / 2 + dash.dy - dash.r);
+      strips.topY = barH + sy;
+      strips.topH = MOBILE_LAYOUT.skip.topH;
+      // The button sits above the DASH; the strip goes on down to the controls' strip.
+      strips.skipY = controlsTop - gap - h / 2 + sy;
+      strips.bottomY = strips.skipY - h / 2 - pad;
+      strips.bottomH = band.top + sy - strips.bottomY;
+    }
     this.replayUI = this.asUI(() => {
-      const top = this.add.rectangle(0, -100, GAME_W, 100, COLORS.ink, 0.92).setOrigin(0);
-      const bottom = this.add.rectangle(0, GAME_H, GAME_W, 80, COLORS.ink, 0.92).setOrigin(0);
-      const dot = this.add.circle(46, -50, 11, 0xff3040).setStrokeStyle(3, 0xffffff);
-      const label = titleText(this, 210, -50, t('game.replay'), 36);
-      const skip = uiText(this, GAME_W - 90, GAME_H + 40, t('game.skip'), 18, PALETTE.yellow).setOrigin(1, 0.5);
-      skip.setVisible(!this.mobile); // on a phone the touch button below says it
-      this.tweens.add({ targets: [top, dot, label], y: '+=100', duration: 250, ease: 'Cubic.Out' });
-      this.tweens.add({ targets: [bottom, skip], y: '-=80', duration: 250, ease: 'Cubic.Out' });
+      const { topY, topH, bottomY, bottomH } = strips;
+      const top = this.add.rectangle(0, topY, GAME_W, topH, COLORS.ink, 0.92).setOrigin(0);
+      const bottom = this.add.rectangle(0, bottomY, GAME_W, bottomH, COLORS.ink, 0.92).setOrigin(0);
+      const dot = this.add.circle(46, topY + topH / 2, 11, 0xff3040).setStrokeStyle(3, 0xffffff);
+      const label = titleText(this, 72, topY + topH / 2, t('game.replay'), 36).setOrigin(0, 0.5);
+      const skip = uiText(this, GAME_W - 90, bottomY + bottomH / 2, t('game.skip'), 18, PALETTE.yellow).setOrigin(1, 0.5);
+      skip.setVisible(!this.mobile); // on a phone the touch button says it
+      if (this.mobile) {
+        // Dot and word centered together on the screen.
+        const dotGap = 34;
+        const left = CENTER_X - (label.width + dotGap) / 2;
+        dot.x = left + 11;
+        label.x = left + dotGap;
+        // Over the pitch: they fade in instead of sliding from the edges.
+        for (const part of [top, bottom, label]) part.setAlpha(0);
+        this.tweens.add({ targets: [top, bottom, label], alpha: { from: 0, to: 1 }, duration: 200 });
+      } else {
+        for (const part of [top, dot, label]) part.y -= topH;
+        for (const part of [bottom, skip]) part.y += bottomH;
+        this.tweens.add({ targets: [top, dot, label], y: `+=${topH}`, duration: 250, ease: 'Cubic.Out' });
+        this.tweens.add({ targets: [bottom, skip], y: `-=${bottomH}`, duration: 250, ease: 'Cubic.Out' });
+      }
       this.tweens.add({ targets: dot, alpha: 0.2, duration: 400, yoyo: true, repeat: -1 });
       return this.add.container(0, 0, [top, bottom, dot, label, skip]).setDepth(15);
     });
-    // On a phone the touch controls cover that bottom strip: a big button just above them
-    // (over the bottom of the pitch) skips it.
     if (this.mobile) {
-      const { band } = this.mobile;
-      const { w, h, gap } = MOBILE_LAYOUT.skip;
-      // The DASH button can stick out above the strip: go over whichever is higher.
-      const { dash } = MOBILE_LAYOUT.touch;
-      const controlsTop = Math.min(band.top, (band.top + band.bottom) / 2 + dash.dy - dash.r);
-      const y = controlsTop - gap - h / 2 + this.uiCam.scrollY;
+      const { w, h } = MOBILE_LAYOUT.skip;
+      const y = strips.skipY;
       this.skipButton = this.asUI(() => button(this, CENTER_X, y, w, h, t('game.skipTouch'), () => {
         if (this.state === 'replay' && !this.paused) this.endReplay();
       }, 30));
