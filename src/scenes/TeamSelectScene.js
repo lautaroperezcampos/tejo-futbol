@@ -464,8 +464,9 @@ export default class TeamSelectScene extends Phaser.Scene {
     const sideRow = vsBot ? [] : [{
       key: 'p1Side', label: t('setup.side'), values: sides, index: this.registry.get('p1Side') === 'top' ? 1 : 0,
     }];
-    // How long the match is: first to N goals, or a number of minutes (remembered too).
-    const lengths = FRIENDLY_LENGTHS.map((l) => ({
+    // How long the match is: one row picks goals or time, the next one how many (both
+    // remembered). Each mode keeps its own amount while switching back and forth.
+    const lengthsOf = (mode) => FRIENDLY_LENGTHS.filter((l) => (mode === 'goals' ? l.goals : l.minutes)).map((l) => ({
       id: l, label: l.goals ? t('setup.goals', { n: l.goals }) : t(l.minutes === 1 ? 'setup.minute' : 'setup.minutes', { n: l.minutes }),
     }));
     // Pitch: normal, rain (players slip) or in bad shape (holes and puddles), or random.
@@ -473,13 +474,28 @@ export default class TeamSelectScene extends Phaser.Scene {
       key: 'pitch', label: t('setup.pitch'), values: PITCHES.map((p) => ({ id: p.id, label: t(`pitch.${p.id}`) })),
       index: Math.max(0, PITCHES.findIndex((p) => p.id === this.registry.get('pitch'))),
     };
-    const savedLength = this.registry.get('friendlyLength');
-    const lengthRow = {
-      key: 'length', label: t('setup.length'), values: lengths,
-      index: Math.max(0, FRIENDLY_LENGTHS.findIndex((l) => l === savedLength || (!savedLength && l.goals === WIN_GOALS))),
+    const savedLength = this.registry.get('friendlyLength') ?? FRIENDLY_LENGTHS.find((l) => l.goals === WIN_GOALS);
+    const modes = ['goals', 'minutes'];
+    const startMode = savedLength.minutes ? 'minutes' : 'goals';
+    const amountIndex = {}; // per mode
+    for (const mode of modes) {
+      const i = lengthsOf(mode).findIndex((v) => v.id === savedLength);
+      amountIndex[mode] = i >= 0 ? i : 1;
+    }
+    const modeRow = {
+      key: 'lengthMode', label: t('setup.mode'), index: modes.indexOf(startMode),
+      values: [{ id: 'goals', label: t('setup.byGoals') }, { id: 'minutes', label: t('setup.byTime') }],
     };
+    const lengthRow = { key: 'length', label: t('setup.length'), values: lengthsOf(startMode), index: amountIndex[startMode] };
     this.openSetup({
-      extraRows: [lengthRow, ...sideRow, pitchRow],
+      extraRows: [modeRow, lengthRow, ...sideRow, pitchRow],
+      onChange: (row) => {
+        const mode = modes[modeRow.index];
+        if (row === lengthRow) amountIndex[mode] = lengthRow.index;
+        if (row !== modeRow) return;
+        lengthRow.values = lengthsOf(mode);
+        lengthRow.index = amountIndex[mode];
+      },
       icons: [
         { texture: kitTexture(this, kits.home, '10'), scale: 0.55 },
         { texture: kitTexture(this, kits.away, '9'), scale: 0.55 },

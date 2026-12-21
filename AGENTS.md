@@ -72,7 +72,9 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   LIGA abre otra página con Primera y B Nacional, y COPAS con cuatro botones: COPAS DE AMÉRICA y COPAS DE EUROPA, que abren cada una su página con sus dos copas, la Copa del Mundo y la personalizada; cada copa tiene su trofeo en `art.js`: `libCup`, `sudCup`, `uclCup`, `uelCup` y `worldCup`), Modo carrera (ícono del DT con traje, textura `coach`) y Editor
   (ícono del lápiz, textura `pencil`; abre `EditorScene`). Cada página sabe a cuál vuelve (`PAGES[...].parent`). La dificultad y
   los power-ups se eligen en la pantalla "antes de jugar" (`src/setupPanel.js`, clase
-  `SetupPanel`, usada por `TeamSelectScene` y `NationSelectScene`).
+  `SetupPanel`, usada por `TeamSelectScene` y `NationSelectScene`). Cada fila es una barra
+  con botones ◀ ▶ a los costados y puntitos que marcan la opción (medidas en `SETUP_ROW`);
+  en los amistosos, "JUGAR: POR GOLES / POR TIEMPO" elige qué opciones muestra "PARTIDO".
 - `src/scenes/GameScene.js` — partido: movimiento, física de la pelota, goles, fin.
   En modo liga además: reloj de 90 s, pausa y guardado del resultado. Cada jugador tiene
   `side` ('top' / 'bottom'); en 1 vs 1 el jugador 1 puede jugar arriba (`data.p1Side`),

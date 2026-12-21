@@ -1,13 +1,33 @@
 // "Antes de jugar" panel: option rows (difficulty, power-ups and any extra ones, like
 // the cup's format and size) and a "¡A JUGAR!" button, drawn over the current screen.
-// Up/down picks a row, left/right (or Enter / click) changes its value.
-import { GAME_W, GAME_H, COLORS, PALETTE } from './config.js';
+// Up/down picks a row, left/right (or the ◀ ▶ buttons at its sides, Enter, or tapping
+// one half of the row) changes its value.
+import { GAME_W, GAME_H, COLORS, PALETTE, SETUP_ROW } from './config.js';
 import {
-  titleText, uiText, button, levelLabel, backButton, SHOW_FOCUS, SHOW_KEY_HINTS, BACK_POS,
+  titleText, uiText, button, levelLabel, backButton, pressFeedback, SHOW_FOCUS, SHOW_KEY_HINTS, BACK_POS,
 } from './ui.js';
 import { tallY, GROW } from './mobile.js';
 import { sfx } from './sound.js';
 import { t } from './i18n.js';
+
+// Round ◀ / ▶ button (yellow on the chosen row or while pressed), drawn around 0,0.
+function drawArrow(g, dir, r, active) {
+  g.clear();
+  g.fillStyle(COLORS.ink, 1);
+  g.fillCircle(0, 5, r);
+  g.fillStyle(active ? COLORS.yellow : COLORS.purple, 1);
+  g.fillCircle(0, 0, r);
+  g.fillStyle(0xffffff, 0.25);
+  g.fillEllipse(0, -r * 0.45, r * 1.3, r * 0.6);
+  g.lineStyle(5, COLORS.ink, 1);
+  g.strokeCircle(0, 0, r);
+  const s = r * 0.42;
+  const tri = [{ x: dir * s * 1.1, y: 0 }, { x: -dir * s * 0.7, y: -s }, { x: -dir * s * 0.7, y: s }];
+  g.fillStyle(active ? COLORS.ink : 0xffffff, 1);
+  g.fillPoints(tri, true);
+  g.lineStyle(3, COLORS.ink, 1);
+  g.strokePoints(tri, true);
+}
 
 // Built when a panel opens, so the labels follow the current language.
 const levels = () => ['veryEasy', 'easy', 'medium', 'hard'].map((id) => ({ id, label: levelLabel(id) }));
@@ -43,7 +63,7 @@ export default class SetupPanel {
     // On a tall phone screen everything is GROW times bigger (src/mobile.js), centred.
     const G = GROW;
     const lift = (icons.length ? 0 : 100) * G;
-    const gap = 90 * G;
+    const gap = SETUP_ROW.gap * G;
     const height = 240 * G - lift + rows.length * gap + 110 * G;
     const top = G > 1 ? (GAME_H - height) / 2 : rows.length > 4 ? 150 : rows.length > 2 ? 230 : 290;
     const half = Math.min(310 * G, GAME_W / 2 - 24);
@@ -65,15 +85,36 @@ export default class SetupPanel {
     parts.push(titleText(scene, cx, top + 140 * G - lift, title, Math.round(40 * G)));
     parts.push(uiText(scene, cx, top + 186 * G - lift, subtitle, Math.round(17 * G), PALETTE.yellow));
 
-    const rowW = Math.min((lift ? 560 : 500) * G, half * 2 - 40);
+    // Each row: a bar with the value between a ◀ and a ▶ button. Tapping the bar's left
+    // half goes back too, and its right half forward.
+    this.G = G;
+    const arrowR = SETUP_ROW.arrowR * G;
+    const rowW = Math.min(SETUP_ROW.w * G, half * 2 - 2 * (arrowR * 2 + SETUP_ROW.arrowGap * G * 2));
+    this.rowW = rowW;
     rows.forEach((row, i) => {
-      // Tapping the left half (the ◀ side) goes back; the right half (▶), forward.
-      row.btn = button(scene, cx, top + 250 * G - lift + i * gap, rowW, 66 * G, '', (pointer, localX) => {
+      const y = top + 250 * G - lift + i * gap;
+      row.btn = button(scene, cx, y, rowW, SETUP_ROW.h * G, '', (pointer, localX) => {
         this.focus(i);
         this.change(localX < rowW / 2 ? -1 : 1);
-      }, Math.round(22 * G));
+      }, Math.round(SETUP_ROW.font * G));
       row.btn.zone.on('pointerover', () => this.focus(i));
+      row.text = row.btn.container.list[1].setY(-8 * G);
+      row.dots = scene.add.graphics();
+      row.btn.container.add(row.dots);
       parts.push(row.btn.container, row.btn.zone);
+      row.arrows = {};
+      for (const dir of [-1, 1]) {
+        const g = scene.add.graphics();
+        const arrow = scene.add.container(cx + dir * (rowW / 2 + SETUP_ROW.arrowGap * G + arrowR), y, [g]);
+        const zone = scene.add.zone(arrow.x, y, arrowR * 2.6, SETUP_ROW.h * G + 10).setInteractive({ useHandCursor: true });
+        zone.on('pointerdown', () => {
+          this.focus(i);
+          this.change(dir);
+        });
+        zone.on('pointerover', () => this.focus(i));
+        row.arrows[dir] = { g, arrow, dir, pressed: false };
+        parts.push(arrow, zone);
+      }
     });
     const hazardsY = top + 250 * G - lift + (rows.length - 1) * gap;
     parts.push(uiText(scene, cx, hazardsY + 48 * G, t('setup.hazardsHint'), Math.round(15 * G), PALETTE.cyan));
@@ -95,7 +136,24 @@ export default class SetupPanel {
   }
 
   refresh(row) {
-    row.btn.container.list[1].setText(`${row.label}:   ◀  ${row.values[row.index].label}  ▶`);
+    const G = this.G;
+    const font = Math.round(SETUP_ROW.font * G);
+    row.text.setText(`${row.label}:  ${row.values[row.index].label}`).setFontSize(font);
+    // Long values (or languages) shrink to fit the bar.
+    for (let size = font; row.text.width > this.rowW - 36 * G && size > 14; size--) row.text.setFontSize(size);
+    // One dot per value, the current one bigger and filled.
+    const n = row.values.length;
+    const active = SHOW_FOCUS && this.rows.indexOf(row) === this.focused;
+    const dotR = SETUP_ROW.dotR * G;
+    const dotGap = SETUP_ROW.dotGap * G;
+    const dotY = (SETUP_ROW.h / 2 - 15) * G;
+    row.dots.clear();
+    for (let k = 0; k < n; k++) {
+      const current = k === row.index;
+      row.dots.fillStyle(current ? (active ? COLORS.ink : COLORS.yellow) : COLORS.ink, current ? 1 : 0.35);
+      row.dots.fillCircle((k - (n - 1) / 2) * dotGap, dotY, current ? dotR + 1.5 * G : dotR);
+    }
+    for (const a of Object.values(row.arrows)) drawArrow(a.g, a.dir, SETUP_ROW.arrowR * G, active || a.pressed);
   }
 
   focus(index, silent = false) {
@@ -105,6 +163,7 @@ export default class SetupPanel {
       b.setActive(i === index);
       b.container.setScale(i === index ? 1.05 : 1);
     });
+    this.rows.forEach((r) => this.refresh(r));
   }
 
   change(step) {
@@ -113,7 +172,17 @@ export default class SetupPanel {
     sfx.select();
     row.index = (row.index + step + row.values.length) % row.values.length;
     this.opts.onChange?.(row, this.rows);
+    // Feel it: that side's arrow gets pressed and the new value slides in from there.
+    const a = row.arrows[step];
+    a.pressed = true;
+    pressFeedback(a.arrow, 1, () => {
+      a.pressed = false;
+      this.refresh(row);
+    });
     this.rows.forEach((r) => this.refresh(r));
+    this.scene.tweens.killTweensOf(row.text);
+    row.text.setX(step * SETUP_ROW.slide * this.G).setAlpha(0.3);
+    this.scene.tweens.add({ targets: row.text, x: 0, alpha: 1, duration: 180, ease: 'Cubic.Out' });
   }
 
   // Keyboard / joystick (fake key codes from padMenu).

@@ -1436,13 +1436,18 @@ export default class GameScene extends Phaser.Scene {
       this.tweens.add({ targets: dot, alpha: 0.2, duration: 400, yoyo: true, repeat: -1 });
       return this.add.container(0, 0, [top, bottom, dot, label, skip]).setDepth(15);
     });
-    // On a phone the touch controls cover that bottom strip: a big button there skips it.
+    // On a phone the touch controls cover that bottom strip: a big button just above them
+    // (over the bottom of the pitch) skips it.
     if (this.mobile) {
       const { band } = this.mobile;
-      const y = (band.top + band.bottom) / 2 + this.uiCam.scrollY;
-      this.skipButton = this.asUI(() => button(this, CENTER_X, y, 470, 96, t('game.skipTouch'), () => {
+      const { w, h, gap } = MOBILE_LAYOUT.skip;
+      // The DASH button can stick out above the strip: go over whichever is higher.
+      const { dash } = MOBILE_LAYOUT.touch;
+      const controlsTop = Math.min(band.top, (band.top + band.bottom) / 2 + dash.dy - dash.r);
+      const y = controlsTop - gap - h / 2 + this.uiCam.scrollY;
+      this.skipButton = this.asUI(() => button(this, CENTER_X, y, w, h, t('game.skipTouch'), () => {
         if (this.state === 'replay' && !this.paused) this.endReplay();
-      }, 34));
+      }, 30));
       this.skipButton.setPrimary(true);
       this.skipButton.container.setDepth(40);
       this.skipButton.zone.setDepth(40);

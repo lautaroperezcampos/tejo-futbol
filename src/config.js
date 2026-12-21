@@ -195,6 +195,21 @@ export const FONTS = {
 // a soft black shadow down and to the right.
 export const KIT_NUMBER = { size: 0.8, stroke: 0.13, shadowX: 0.05, shadowY: 0.07, shadowBlur: 0.05 };
 
+// "Antes de jugar" (src/setupPanel.js): each option row is a bar with a ◀ and a ▶ button
+// at its sides and dots under the value that show where it is in the list. On a tall
+// phone screen all of it is GROW times bigger (src/mobile.js).
+export const SETUP_ROW = {
+  w: 440, // the bar in the middle (narrower if the arrows wouldn't fit)
+  h: 70,
+  font: 22, // shrinks for values that don't fit
+  gap: 90, // from one row to the next
+  arrowR: 32, // round arrow buttons
+  arrowGap: 12, // between the bar and each arrow
+  dotR: 5,
+  dotGap: 16,
+  slide: 26, // px the new value slides in from
+};
+
 // Phone version (src/mobile.js), in game units (the screen is 820 wide). The match shows
 // only the pitch (crop), under a scoreboard bar, and leaves at least minBand at the
 // bottom for the touch controls.
@@ -219,6 +234,8 @@ export const MOBILE_LAYOUT = {
     kick: { x: 170, dy: 55, r: 118 },
     dash: { x: 355, dy: -100, r: 78 },
   },
+  // "Saltar repetición" button: just above the controls' strip, this far from it.
+  skip: { w: 440, h: 84, gap: 48 },
 };
 
 // League: two zones (see src/league/league.js). The top of each zone goes to the playoffs.
