@@ -242,7 +242,8 @@ export default class LeagueScene extends Phaser.Scene {
         hazards: this.league.hazards,
         knockout: m.knockout,
         record: (userGoals, rivalGoals) => recordUserMatch(this.league, userGoals, rivalGoals),
-        back: { scene: 'League', data: { view: 'results' } },
+        // After a match of the zones, the user's table; after a playoff one, the ties.
+        back: { scene: 'League', data: { view: this.league.stage === 'zones' ? `zone${userZone(this.league)}` : 'results' } },
       },
     });
   }

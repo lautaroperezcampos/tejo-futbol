@@ -195,7 +195,8 @@ export default class CupScene extends Phaser.Scene {
         hazards: c.hazards,
         knockout: m.knockout,
         record: (userGoals, rivalGoals) => recordUserMatch(c, userGoals, rivalGoals),
-        back: { scene: 'Cup', data: { view: 'results' } },
+        // After a group match, the tables; after a knockout one, how the round went.
+        back: { scene: 'Cup', data: { view: c.stage === 'groups' ? 'groups' : 'results' } },
       },
     });
   }
