@@ -321,9 +321,10 @@ export default class TeamSelectScene extends Phaser.Scene {
     this.tweens.add({ targets: this.awayKit, scale: 0.95 * GROW, duration: 260, ease: 'Back.Out' });
   }
 
-  // Choosing your own club (not the rival in a friendly): you pick its kit too.
+  // Choosing your own club in a friendly: you pick its kit too. In leagues, cups and the
+  // career it depends on where you play (matchKits), so both kits are just shown.
   choosingOwnKit() {
-    return this.purpose !== 'friendly' || this.picks.length === 0;
+    return this.purpose === 'friendly' && this.picks.length === 0;
   }
 
   // Big kit: the one you'll wear; small one: the other, "USAR ..." when you can swap.

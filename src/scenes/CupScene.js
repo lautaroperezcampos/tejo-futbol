@@ -4,7 +4,7 @@ import { makeTextures } from '../art.js';
 import { flagTexture } from '../cup/flags.js';
 import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground, backButton, SHOW_KEY_HINTS } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
-import { pickKits } from '../league/teams.js';
+import { matchKits } from '../league/teams.js';
 import { NATION_BY_ID } from '../cup/nations.js';
 import {
   loadCup, clearCup, nextUserMatch, recordUserMatch, simulateToEnd, groupStandings,
@@ -303,7 +303,7 @@ export default class CupScene extends Phaser.Scene {
     }
     const home = this.team(m.home);
     const away = this.team(m.away);
-    const kits = pickKits(home, away, m.userIsHome ? 'home' : 'away');
+    const kits = matchKits(home, away);
     sfx.confirm();
     goTo(this, 'Game', {
       mode: 'league',

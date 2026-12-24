@@ -154,8 +154,8 @@ function kitDistance(k1, k2) {
 }
 
 // Which kit the player wears with each club ('home' or 'away'), picked in the club selector
-// (TeamSelectScene) and kept in localStorage for every mode: friendlies, leagues, cups and
-// the career. Clubs not in it wear their home kit.
+// (TeamSelectScene) and kept in localStorage. Only for friendlies: in leagues, cups and the
+// career the ground decides (matchKits). Clubs not in it wear their home kit.
 const KIT_CHOICE_KEY = 'tejo-futbol-camisetas';
 
 function loadKitChoices() {
@@ -181,7 +181,7 @@ export function setKitChoice(id, side) {
   }
 }
 
-// The kits of a match. user ('home' | 'away' | null) says which side is the player's club:
+// The kits of a friendly. user ('home' | 'away' | null) says which side is the player's club:
 // the player always wears the kit they picked; the rival wears its home kit, or its
 // alternative one if the home kit looks too much like the player's (against the same
 // club, always the other one). With no user, the home team wears its home kit and the
@@ -204,6 +204,15 @@ export function pickKits(home, away, user = null) {
   const clash = kitDistance(homeKit, away.home) < 100;
   const useAlt = clash && kitDistance(homeKit, away.away) > kitDistance(homeKit, away.home);
   return { home: homeKit, away: useAlt ? away.away : away.home };
+}
+
+// The kits of a league, cup or career match: the home team wears its home kit and the
+// visitor its alternative one, unless that one looks too much like the home team's and its
+// own home kit looks less alike.
+export function matchKits(home, away) {
+  const alt = kitDistance(home.home, away.away);
+  const swap = alt < 100 && kitDistance(home.home, away.home) > alt;
+  return { home: home.home, away: swap ? away.home : away.away };
 }
 
 // The kit's dominant colour, used for the scoreboard.

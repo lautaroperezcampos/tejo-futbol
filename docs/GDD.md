@@ -459,6 +459,10 @@ juega por primera vez pueda ganar:
 5. Fin: muestra quién ganó y deja jugar de nuevo o volver al menú.
 
 ## Fin del partido
+En ligas, copas y modo carrera el local juega con la titular y el visitante con la suplente
+(o con la titular, si la suplente se parece a la camiseta del local). En el partido normal
+cada uno elige.
+
 Después de un partido de liga o de grupos se vuelve a la tabla de posiciones (la zona o el
 grupo del jugador); después de uno de eliminación, a los cruces.
 

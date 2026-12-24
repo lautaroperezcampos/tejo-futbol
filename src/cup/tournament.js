@@ -41,7 +41,8 @@ function shuffle(arr) {
 }
 
 // Everyone against everyone (circle method): one matchday per list of [home, away]. With
-// an odd number one team rests each matchday. legs 2 adds the return matches.
+// an odd number one team rests each matchday. Swapping the sides every matchday keeps home and
+// away games even. legs 2 adds the return matches.
 function roundRobin(ids, legs = 1) {
   const list = [...ids];
   if (list.length % 2) list.push(null);
@@ -52,7 +53,7 @@ function roundRobin(ids, legs = 1) {
     for (let i = 0; i < n / 2; i++) {
       const a = list[i];
       const b = list[n - 1 - i];
-      if (a && b) day.push((r + i) % 2 ? [b, a] : [a, b]);
+      if (a && b) day.push(r % 2 ? [b, a] : [a, b]);
     }
     days.push(day);
     list.splice(1, 0, list.pop());

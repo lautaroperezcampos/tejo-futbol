@@ -3,7 +3,7 @@ import { GAME_W, GAME_H, COLORS, PALETTE, FONTS, LEAGUE, LEAGUE_B } from '../con
 import { makeTextures, kitTexture } from '../art.js';
 import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground, backButton, SHOW_KEY_HINTS } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
-import { TEAM_BY_ID, pickKits } from '../league/teams.js';
+import { TEAM_BY_ID, matchKits } from '../league/teams.js';
 import {
   loadLeague, saveLeague, clearLeague, standings, nextUserMatch, isFinished, totalRounds, recordUserMatch, simulateToEnd,
   currentPlayoffRound, isClassicRound, userZone, isB, LEAGUE_KEYS, simulateUserMatch, playoffRoundKey, isClassicMatch,
@@ -265,7 +265,7 @@ export default class LeagueScene extends Phaser.Scene {
     } else if (m) {
       const home = TEAM_BY_ID[m.home];
       const away = TEAM_BY_ID[m.away];
-      const kits = pickKits(home, away, m.userIsHome ? 'home' : 'away');
+      const kits = matchKits(home, away);
       const rowY = tallY(940);
       let label = t('common.nextMatch');
       if (m.knockout) {
@@ -414,7 +414,7 @@ export default class LeagueScene extends Phaser.Scene {
     }
     const home = TEAM_BY_ID[m.home];
     const away = TEAM_BY_ID[m.away];
-    const kits = pickKits(home, away, m.userIsHome ? 'home' : 'away');
+    const kits = matchKits(home, away);
     const rival = m.userIsHome ? away : home;
     sfx.confirm();
     goTo(this, 'Game', {
