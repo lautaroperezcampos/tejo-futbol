@@ -96,7 +96,7 @@ const WORLD_CUPS = { brasil: 5, alemania: 4, italia: 4, argentina: 3, francia: 2
 const DRAWN_KITS = {
   argentina: { home: null, away: ['trim', '#10131f', '#1f6fd0'] },
   brasil: { home: null, away: ['trim', '#14235f', '#ffdf00'] },
-  uruguay: { home: ['trim', '#10152c', '#3a66e0'], away: ['trim', '#ffffff', '#5cb8e6'], only: 'home' },
+  uruguay: { home: ['trim', '#80e5ff', '#000000'], away: ['trim', '#10152c', '#3a66e0'] },
   colombia: { home: null, away: ['trim', '#127a94', '#fcd116'] },
   ecuador: { home: null, away: ['trim', '#f0f0f0', '#034ea2'] },
   paraguay: { home: null, away: ['trim', '#101c24', '#2a98a8'], only: 'away' },
