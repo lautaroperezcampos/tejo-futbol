@@ -121,6 +121,8 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   botón de volver va a `Career`, no se puede abandonar y al terminar el botón dice "CONTINUAR
   LA CARRERA".
 - `src/cup/nations.js` — las 48 selecciones (colores, fuerza, confederación, Mundiales).
+  `RETIRED` son las que salieron de las 48: no se ofrecen ni entran al Mundial, pero siguen en
+  `NATION_BY_ID` por las partidas guardadas y las banderas de las ligas. No borrarlas.
 - `src/cup/flags.js` — banderas de las 48 con el estilo del juego (`flagTexture`). La bandera
   en sí es la real: `src/cup/flagImages.js` carga al arrancar los SVG del paquete
   `flag-icons` (licencia MIT) y `flags.js` los recorta a 3:2; sus dibujos a mano quedan solo

@@ -258,6 +258,40 @@ const FLAGS = {
     hBands(c, w, h, ['#c6363c', '#0c4076', '#ffffff']);
     emblem(c, w * 0.32, h * 0.46, h * 0.15, '#c6363c', '#e8c46a');
   },
+  noruega: (c, w, h) => {
+    rect(c, 0, 0, w, h, '#ba0c2f');
+    nordic(c, w, h, '#ffffff', 0.25);
+    nordic(c, w, h, '#00205b', 0.12);
+  },
+  escocia: (c, w, h) => {
+    rect(c, 0, 0, w, h, '#005eb8');
+    c.strokeStyle = '#ffffff';
+    c.lineWidth = h * 0.18;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(w, h);
+    c.moveTo(w, 0);
+    c.lineTo(0, h);
+    c.stroke();
+  },
+  chequia: (c, w, h) => {
+    hBands(c, w, h, ['#ffffff', '#d7141a']);
+    c.fillStyle = '#11457e';
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(w / 2, h / 2);
+    c.lineTo(0, h);
+    c.fill();
+  },
+  bosnia: (c, w, h) => {
+    rect(c, 0, 0, w, h, '#002395');
+    c.fillStyle = '#fecb00';
+    c.beginPath();
+    c.moveTo(w * 0.28, 0);
+    c.lineTo(w * 0.78, 0);
+    c.lineTo(w * 0.78, h);
+    c.fill();
+  },
   suecia: (c, w, h) => {
     rect(c, 0, 0, w, h, '#006aa7');
     nordic(c, w, h, '#fecc00', 0.2);

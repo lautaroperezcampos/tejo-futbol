@@ -1,6 +1,6 @@
-// The real flags of the 48 nations, from the flag-icons package (MIT licence): one SVG
+// The real flags of the 48 nations (and a few more countries), from the flag-icons package (MIT licence): one SVG
 // each, loaded once when the game opens (loadFlagImages, called from main.js) so
-// flags.js can paint them. Only these 48 files end up in the build.
+// flags.js can paint them. Only these files end up in the build.
 import ar from 'flag-icons/flags/4x3/ar.svg?url';
 import br from 'flag-icons/flags/4x3/br.svg?url';
 import uy from 'flag-icons/flags/4x3/uy.svg?url';
@@ -51,6 +51,10 @@ import uz from 'flag-icons/flags/4x3/uz.svg?url';
 import nz from 'flag-icons/flags/4x3/nz.svg?url';
 import bo from 'flag-icons/flags/4x3/bo.svg?url';
 import ve from 'flag-icons/flags/4x3/ve.svg?url';
+import no from 'flag-icons/flags/4x3/no.svg?url';
+import gbSct from 'flag-icons/flags/4x3/gb-sct.svg?url';
+import ba from 'flag-icons/flags/4x3/ba.svg?url';
+import cz from 'flag-icons/flags/4x3/cz.svg?url';
 
 // Nation id (src/cup/nations.js) -> its flag file.
 const FILES = {
@@ -60,7 +64,7 @@ const FILES = {
   turquia: tr, mexico: mx, eeuu: us, canada: ca, costarica: cr, panama: pa, jamaica: jm, marruecos: ma,
   senegal: sn, nigeria: ng, camerun: cm, egipto: eg, ghana: gh, argelia: dz, costamarfil: ci, tunez: tn,
   japon: jp, corea: kr, iran: ir, australia: au, arabia: sa, qatar: qa, irak: iq, uzbekistan: uz,
-  nzelanda: nz,
+  nzelanda: nz, noruega: no, escocia: gbSct, bosnia: ba, chequia: cz,
   // Not among the 48 nations: only for their clubs in the cups of America.
   bolivia: bo, venezuela: ve,
 };

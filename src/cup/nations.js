@@ -22,16 +22,16 @@ const RAW = [
   ['alemania', 'Alemania', 'ALEMANIA', 0.9, 'band', '#ffffff', '#1d1d1d', { pattern: 'trim', colors: ['#1d1d1d', '#e30613'] }],
   ['espana', 'España', 'ESPAÑA', 0.91, 'trim', '#c8102e', '#ffc400', { pattern: 'trim', colors: ['#ffffff', '#c8102e'] }],
   ['inglaterra', 'Inglaterra', 'INGLATERRA', 0.88, 'trim', '#ffffff', '#1d2a5c', { pattern: 'trim', colors: ['#c8102e', '#ffffff'] }],
-  ['italia', 'Italia', 'ITALIA', 0.86, 'trim', '#1f5fbf', '#ffffff'],
   ['portugal', 'Portugal', 'PORTUGAL', 0.86, 'trim', '#c8102e', '#046a38'],
   ['paisesbajos', 'Países Bajos', 'P. BAJOS', 0.85, 'trim', '#ff6c00', '#1d1d1d', { pattern: 'trim', colors: ['#1d2a5c', '#ff6c00'] }],
   ['belgica', 'Bélgica', 'BÉLGICA', 0.8, 'trim', '#c8102e', '#1d1d1d', { pattern: 'trim', colors: ['#ffffff', '#c8102e'] }],
   ['croacia', 'Croacia', 'CROACIA', 0.82, 'checks', '#ffffff', '#e30613', { pattern: 'trim', colors: ['#1d2a5c', '#ffffff'] }],
   ['suiza', 'Suiza', 'SUIZA', 0.68, 'trim', '#d52b1e', '#ffffff'],
-  ['dinamarca', 'Dinamarca', 'DINAMARCA', 0.68, 'trim', '#c8102e', '#ffffff'],
+  ['noruega', 'Noruega', 'NORUEGA', 0.76, 'trim', '#e8101c', '#00205b'],
   ['austria', 'Austria', 'AUSTRIA', 0.64, 'band', '#ed2939', '#ffffff'],
-  ['polonia', 'Polonia', 'POLONIA', 0.62, 'band', '#ffffff', '#dc143c'],
-  ['serbia', 'Serbia', 'SERBIA', 0.6, 'trim', '#c6363c', '#0c4076'],
+  ['escocia', 'Escocia', 'ESCOCIA', 0.64, 'trim', '#0a2450', '#ffffff'],
+  ['chequia', 'República Checa', 'R. CHECA', 0.62, 'trim', '#d40000', '#11457e'],
+  ['bosnia', 'Bosnia', 'BOSNIA', 0.56, 'trim', '#ffffff', '#0a4fd0'],
   ['suecia', 'Suecia', 'SUECIA', 0.66, 'trim', '#fecc00', '#006aa7'],
   ['turquia', 'Turquía', 'TURQUÍA', 0.62, 'trim', '#e30a17', '#ffffff'],
   // North and Central America
@@ -64,13 +64,22 @@ const RAW = [
   ['nzelanda', 'Nueva Zelanda', 'N. ZELANDA', 0.34, 'trim', '#ffffff', '#1d1d1d'],
 ];
 
+// Out of the 48 (no World Cup nor selector has them), but still known: saved cups may have
+// them, and leagues and clubs use their flag and name (src/league/worldTeams.js).
+const RETIRED = [
+  ['italia', 'Italia', 'ITALIA', 0.86, 'trim', '#1f5fbf', '#ffffff'],
+  ['dinamarca', 'Dinamarca', 'DINAMARCA', 0.68, 'trim', '#c8102e', '#ffffff'],
+  ['polonia', 'Polonia', 'POLONIA', 0.62, 'band', '#ffffff', '#dc143c'],
+  ['serbia', 'Serbia', 'SERBIA', 0.6, 'trim', '#c6363c', '#0c4076'],
+];
+
 // Confederations, in the order the selector shows them (labels: conf.<id> in src/lang/).
 export const CONFEDERATIONS = [
   { id: 'conmebol', ids: ['argentina', 'brasil', 'uruguay', 'colombia', 'ecuador', 'paraguay', 'chile', 'peru'] },
   {
     id: 'uefa',
-    ids: ['francia', 'espana', 'alemania', 'inglaterra', 'italia', 'portugal', 'paisesbajos', 'croacia',
-      'belgica', 'suiza', 'dinamarca', 'suecia', 'austria', 'polonia', 'turquia', 'serbia'],
+    ids: ['francia', 'espana', 'alemania', 'inglaterra', 'portugal', 'paisesbajos', 'croacia', 'belgica',
+      'noruega', 'suiza', 'suecia', 'austria', 'escocia', 'turquia', 'chequia', 'bosnia'],
   },
   { id: 'concacaf', ids: ['mexico', 'eeuu', 'canada', 'costarica', 'panama', 'jamaica'] },
   { id: 'caf', ids: ['marruecos', 'senegal', 'costamarfil', 'nigeria', 'camerun', 'egipto', 'ghana', 'argelia', 'tunez'] },
@@ -102,6 +111,10 @@ const DRAWN_KITS = {
   suiza: { home: null, away: ['trim', '#80ee90', '#ffffff'] },
   austria: { home: ['trim', '#d40000', '#ffffff'], away: ['trim', '#e4f0e8', '#80b8a0'] },
   suecia: { home: null, away: ['trim', '#1c5a9c', '#fecc00'] },
+  noruega: { home: null, away: ['trim', '#111111', '#ffffff'] },
+  escocia: { home: null, away: ['trim', '#f24a00', '#111111'] },
+  chequia: { home: null, away: ['trim', '#f0ece4', '#c0a070'] },
+  bosnia: { home: null, away: ['trim', '#0a4fd0', '#f7e600'] },
   turquia: { home: ['band', '#ffffff', '#d00000'], away: ['trim', '#d80000', '#ffffff'] },
   argelia: { home: ['trim', '#10ff60', '#006233'], away: ['trim', '#ffffff', '#006233'], only: 'home' },
 };
@@ -115,14 +128,16 @@ function drawnKit(id, side, base) {
   return kit;
 }
 
-export const NATIONS = RAW.map(([id, name, short, strength, pattern, c1, c2, away]) => ({
+const nation = ([id, name, short, strength, pattern, c1, c2, away]) => ({
   id, strength,
   get name() { return nationName(id, 0, name); },
   get short() { return nationName(id, 1, short); },
   home: drawnKit(id, 'home', { pattern, colors: [c1, c2] }),
   away: drawnKit(id, 'away', away ?? { pattern: 'trim', colors: [c2, c1] }),
   titles: WORLD_CUPS[id] ?? 0,
-  confederation: CONFEDERATIONS.find((c) => c.ids.includes(id)).id,
-})).sort((a, b) => b.strength - a.strength);
+  confederation: CONFEDERATIONS.find((c) => c.ids.includes(id))?.id ?? 'uefa', // the retired ones are European
+});
 
-export const NATION_BY_ID = Object.fromEntries(NATIONS.map((n) => [n.id, n]));
+export const NATIONS = RAW.map(nation).sort((a, b) => b.strength - a.strength);
+
+export const NATION_BY_ID = Object.fromEntries([...NATIONS, ...RETIRED.map(nation)].map((n) => [n.id, n]));
