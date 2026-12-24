@@ -25,7 +25,8 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
 - **1 vs 1 local:** dos personas en el mismo teclado.
 - **Contra el bot:** dificultad fácil, media o difícil.
 - En 1 vs 1 y contra el bot se eligen los dos equipos antes de jugar: primero el del
-  jugador 1 y después el del jugador 2 (o el del bot). Se puede repetir equipo; el
+  jugador 1 y después el del jugador 2 (o el del bot). Cada uno puede ser un
+  club o una selección (también club contra selección). Se puede repetir equipo; el
   segundo usa la camiseta suplente. Contra el bot, la dificultad la define el nivel
   elegido, no el equipo.
 

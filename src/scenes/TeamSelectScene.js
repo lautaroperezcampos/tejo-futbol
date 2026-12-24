@@ -11,7 +11,7 @@ import { TEAMS, CUSTOM_CLUBS, TEAM_BY_ID, pickKits, kitChoice, setKitChoice } fr
 import { B_TEAMS } from '../league/teamsB.js';
 import { newLeague, saveLeague, LEAGUE_KEYS, worldLeagueKey } from '../league/league.js';
 import { WORLD_LEAGUE_BY_ID } from '../league/worldTeams.js';
-import { NATION_BY_ID } from '../cup/nations.js';
+import { NATION_BY_ID, CONFEDERATIONS } from '../cup/nations.js';
 import { flagTexture } from '../cup/flags.js';
 import { allClubGroups, groupLabel } from '../league/clubGroups.js';
 import { newClubCup, saveClubCup } from '../cup/clubCup.js';
@@ -33,6 +33,11 @@ const STRIP = {
 // The button that picks the club: big, and it breathes a little so it's easy to spot.
 const CHOOSE = { y: tallY(1030), w: 540 * GROW, h: 86 * GROW, font: Math.round(32 * GROW), pulse: 1.04 };
 
+// Friendlies: the CLUBS / NATIONS switch, on top of the card, and the nation's flag.
+const TYPES = ['clubs', 'nations'];
+const TYPE_TABS = { x: CX + (GROW > 1 ? 48 : 0), y: CARD.y + 38 * GROW, w: Math.round(190 * GROW), h: Math.round(44 * GROW), gap: 10, fontSize: Math.round(20 * GROW) };
+const FLAG = { x: CX - (GROW > 1 ? 264 : 232), y: tallY(372) + 6 * GROW, scale: 0.46 * Math.min(GROW, 1.1), thumb: 0.26, perRow: 8, step: 90 };
+
 // One line under the stars, by how strong the club is (the giants abroad aren't Argentine).
 function tagline(strength, country = 'ARG') {
   if (strength >= 0.9) return t(country === 'ARG' ? 'team.tag1' : 'team.tag1Abroad');
@@ -47,7 +52,8 @@ function tagline(strength, country = 'ARG') {
 // more than one group of clubs (Primera, B Nacional, the user's own), tabs above the strip
 // switch between them (Q / E, L1 / R1, or a click).
 // For a league you pick one club. For a friendly (1 vs 1 or vs bot) you pick
-// two: first player 1's, then player 2's (or the bot's).
+// two: first player 1's, then player 2's (or the bot's); each can be a club or a national
+// team (this.type, switched on top of the card or with Tab / Y).
 export default class TeamSelectScene extends Phaser.Scene {
   constructor() {
     super('TeamSelect');
@@ -66,6 +72,7 @@ export default class TeamSelectScene extends Phaser.Scene {
     this.setup = null;
     this.index = 0;
     this.groupIndex = 0;
+    this.type = 'clubs';
   }
 
   // The groups of clubs this picker offers. The club cups: only their clubs, one tab per
@@ -97,7 +104,10 @@ export default class TeamSelectScene extends Phaser.Scene {
     // The career: every club of every league (and the user's own).
     if (this.purpose === 'career') return allClubGroups();
     if (this.purpose === 'leagueB') return [b];
-    // A normal match: every club of the game.
+    // A normal match: every club of the game, or the national teams by continent.
+    if (this.type === 'nations') {
+      return CONFEDERATIONS.map((conf) => ({ text: conf.label, teams: conf.ids.map((id) => NATION_BY_ID[id]) }));
+    }
     return allClubGroups();
   }
 
@@ -118,6 +128,7 @@ export default class TeamSelectScene extends Phaser.Scene {
 
     this.makeCard();
     this.makeStrip();
+    this.makeTypeTabs();
     this.chooseBtn = button(this, CX, CHOOSE.y, CHOOSE.w, CHOOSE.h, '', () => this.confirm(), CHOOSE.font);
     this.chooseBtn.setPrimary(true);
     this.tweens.add({
@@ -139,7 +150,10 @@ export default class TeamSelectScene extends Phaser.Scene {
       const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -row, ArrowDown: row, KeyA: -1, KeyD: 1, KeyW: -row, KeyS: row };
       if (moves[event.code]) this.select((this.index + moves[event.code] + n) % n);
       else if (event.code === 'KeyC') this.swapKit();
-      else if (event.code === 'KeyQ') this.switchGroup(-1);
+      else if (event.code === 'Tab') {
+        event.preventDefault?.();
+        this.setType(this.type === 'clubs' ? 'nations' : 'clubs');
+      } else if (event.code === 'KeyQ') this.switchGroup(-1);
       else if (event.code === 'KeyE') this.switchGroup(1);
       else if (event.code === 'Enter' || event.code === 'Space') this.confirm();
       else if (event.code === 'Escape') this.back();
@@ -154,6 +168,7 @@ export default class TeamSelectScene extends Phaser.Scene {
 
   // The B's 36 clubs go in rows of 12, smaller.
   get perRow() {
+    if (this.type === 'nations') return FLAG.perRow;
     return this.teams.length > 30 ? 12 : STRIP.perRow;
   }
 
@@ -169,6 +184,7 @@ export default class TeamSelectScene extends Phaser.Scene {
     this.awayKit = this.add.image(CX + 215, tallY(372), kitTexture(this, this.team.away, '10')).setScale(0.95 * GROW);
     this.otherKitText = uiText(this, CX + 215, tallY(372) + 74 * GROW, t('team.away'), Math.round(15 * GROW), '#bfb3ff');
     this.badge = levelBadge(this, CARD.x + 78, CARD.y + 84);
+    this.flag = this.add.image(FLAG.x, FLAG.y, flagTexture(this, 'argentina')).setAngle(-4).setScale(FLAG.scale).setVisible(false);
 
     this.nameText = titleText(this, CX, tallY(530), '', Math.round(50 * GROW));
     this.starsText = uiText(this, CX, tallY(592), '', Math.round(30 * GROW), PALETTE.yellow);
@@ -190,25 +206,41 @@ export default class TeamSelectScene extends Phaser.Scene {
     swapZone.on('pointerdown', () => (this.choosingOwnKit() ? this.swapKit() : this.confirm()));
   }
 
-  // The home kits of the current group in rows; click one to see it, click it again to
+  // CLUBS / NATIONS, only for a friendly.
+  makeTypeTabs() {
+    if (this.purpose !== 'friendly') return;
+    const labels = TYPES.map((type) => t(`custom.type.${type}`));
+    this.typeTabs = tabBar(this, TYPE_TABS.x, TYPE_TABS.y, labels, TYPES.indexOf(this.type), (i) => this.setType(TYPES[i]), TYPE_TABS);
+  }
+
+  setType(type) {
+    if (this.purpose !== 'friendly' || type === this.type) return;
+    this.type = type;
+    this.typeTabs.set(TYPES.indexOf(type));
+    this.groupIndex = 0;
+    this.setGroup(0);
+  }
+
+  // The home kits (the flags, for national teams) of the current group in rows; click one to see it, click it again to
   // pick it. Rebuilt when the group changes.
   makeStrip() {
     this.stripParts?.forEach((part) => part.destroy());
     this.stripParts = [];
     const perRow = this.perRow;
-    const step = perRow > 10 ? 58 : STRIP.step;
+    const nations = this.type === 'nations';
+    const step = nations ? FLAG.step : perRow > 10 ? 58 : STRIP.step;
     const scale = perRow > 10 ? 0.31 : STRIP.thumbScale;
     const left = CX - ((perRow - 1) * step) / 2;
     this.thumbs = this.teams.map((team, i) => {
       const x = left + (i % perRow) * step;
       const y = STRIP.top + Math.floor(i / perRow) * STRIP.rowGap;
       const frame = this.add.graphics();
-      const img = this.add.image(0, 0, kitTexture(this, team.home, '')).setScale(scale);
+      const img = this.add.image(0, 0, nations ? flagTexture(this, team.id) : kitTexture(this, team.home, '')).setScale(nations ? FLAG.thumb : scale);
       const thumb = this.add.container(x, y, [frame, img]);
       const zone = this.add.zone(x, y, step, STRIP.rowGap - 6).setInteractive({ useHandCursor: true });
       zone.on('pointerdown', () => (i === this.index ? this.confirm() : this.select(i)));
       this.stripParts.push(thumb, zone);
-      return { thumb, frame, radius: step / 2 - 3 };
+      return { thumb, frame, radius: step / 2 - 3, flag: nations ? img : null };
     });
     const rows = Math.ceil(this.teams.length / perRow);
     this.counter = uiText(this, CX, STRIP.top + (rows - 1) * STRIP.rowGap + 44 * GROW, '', Math.round(16 * GROW), '#bfb3ff');
@@ -223,7 +255,7 @@ export default class TeamSelectScene extends Phaser.Scene {
     this.tabParts = [];
     if (this.groups.length < 2) return;
     // Every league of the game: too many for tabs, an arrow on each side instead.
-    if (this.groups.length > 10 || this.groups.every((group) => group.flag)) {
+    if (this.type === 'nations' || this.groups.length > 10 || this.groups.every((group) => group.flag)) {
       const group = this.groups[this.groupIndex];
       const flag = group.flag ? flagTexture(this, group.flag) : null;
       this.tabParts = groupStepper(this, CX, STRIP.tabsY, groupLabel(group), flag, this.groupIndex, this.groups.length, (i) => this.setGroup(i)).parts;
@@ -286,10 +318,17 @@ export default class TeamSelectScene extends Phaser.Scene {
 
   show() {
     const team = this.team;
-    this.thumbs.forEach(({ thumb, frame, radius }, i) => {
+    this.thumbs.forEach(({ thumb, frame, radius, flag }, i) => {
       const on = i === this.index;
       frame.clear();
-      if (on) {
+      if (on && flag) {
+        const w = flag.displayWidth + 8;
+        const h = flag.displayHeight + 8;
+        frame.fillStyle(COLORS.ink, 1);
+        frame.fillRoundedRect(-w / 2 + 2, -h / 2 + 4, w, h, 8);
+        frame.fillStyle(COLORS.yellow, 1);
+        frame.fillRoundedRect(-w / 2, -h / 2, w, h, 8);
+      } else if (on) {
         frame.fillStyle(COLORS.ink, 1);
         frame.fillCircle(2, 4, radius);
         frame.fillStyle(COLORS.yellow, 1);
@@ -306,8 +345,13 @@ export default class TeamSelectScene extends Phaser.Scene {
     const name = team.short.toUpperCase();
     this.nameText.setText(name).setFontSize(name.length > 12 ? 42 : 50);
     this.starsText.setText(starsOf(team.strength));
-    const line = tagline(team.strength, team.country);
+    const nation = this.type === 'nations';
+    this.flag.setVisible(nation);
+    if (nation) this.flag.setTexture(flagTexture(this, team.id));
+    const cups = team.titles ? `${t('nation.worldCups')}: ${team.titles}` : t('nation.noCups');
+    const line = nation ? cups : tagline(team.strength, team.country);
     this.tagText.setText(team.city ? `${team.city.toUpperCase()}  ·  ${line}` : line);
+    this.tagText.setScale(Math.min(1, (CARD.w - 40) / this.tagText.width));
     this.badge.setLevel(levelOf(team.strength));
     this.chooseBtn.container.list[1].setText(t('common.choose', { team: team.short }));
 

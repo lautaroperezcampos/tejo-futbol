@@ -82,7 +82,9 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   p1 está abajo. El marcador es un recuadro en la esquina (`makeHud`, medidas en
   `SCORE_BOX`) con el dash como aro alrededor de cada bolita (`drawDashBars`).
 - `src/scenes/TeamSelectScene.js` — selector de club estilo FIFA (mismo look que el de
-  la copa) para una liga nueva o un amistoso. La tarjeta (`sportsCard`) y el círculo de
+  la copa) para una liga nueva o un amistoso. En el amistoso también se eligen selecciones
+  (`this.type`, botón CLUBES / SELECCIONES o Tab / Y): por eso los ids de clubes y
+  selecciones no se pueden repetir. La tarjeta (`sportsCard`) y el círculo de
   nivel (`levelBadge`, `levelOf`, `starsOf`) que comparten los dos están en `src/ui.js`.
 - `src/scenes/NationSelectScene.js` — selector de selección estilo FIFA para una copa nueva.
   Q / E (L1 / R1 en el joystick, que `padMenu` manda como KeyQ / KeyE) cambian de continente

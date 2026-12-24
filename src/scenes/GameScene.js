@@ -28,6 +28,7 @@ import { MATCH_SECONDS, botConfigFor } from '../league/league.js';
 import { MOBILE, SCREEN_H, vibrate } from '../mobile.js';
 import TouchControls from '../game/TouchControls.js';
 import { mainColor, pickKits, TEAM_BY_ID } from '../league/teams.js';
+import { NATION_BY_ID } from '../cup/nations.js';
 
 const TRAIL_LEN = 12;
 const CONFETTI = [COLORS.pink, COLORS.yellow, COLORS.cyan, COLORS.purple, 0xffffff];
@@ -90,8 +91,8 @@ export default class GameScene extends Phaser.Scene {
     const m = this.match;
     if (m) return { p1Kit: m.userKit, p2Kit: m.rivalKit, p1Name: m.user.short, p2Name: m.rival.short };
     if (this.teams) {
-      const t1 = TEAM_BY_ID[this.teams.p1];
-      const t2 = TEAM_BY_ID[this.teams.p2];
+      // A club or a national team (their ids never repeat).
+      const [t1, t2] = [this.teams.p1, this.teams.p2].map((id) => TEAM_BY_ID[id] ?? NATION_BY_ID[id]);
       const kits = pickKits(t1, t2, 'home'); // player 1 picked first: their kit choice counts
       const botTag = this.mode === 'bot' ? ` (${botLevelName(this.level)})` : '';
       return { p1Kit: kits.home, p2Kit: kits.away, p1Name: t1.short, p2Name: `${t2.short}${botTag}` };
