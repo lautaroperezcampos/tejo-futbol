@@ -210,7 +210,7 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
 - `src/kitImages.js` — camisetas dibujadas a mano: un PNG por camiseta en `public/kits/` (512 x 512,
   fondo transparente, el jugador redondo visto desde arriba con su contorno, brillo y
   sombreado, **sin número**). Se usan con `image: 'nombre-del-archivo'` en el kit
-  (`src/league/teams.js`, por ejemplo RIV; en los clubes de las copas, cuarto dato de `kit()` en `src/cup/clubs.js`; en los de Europa, `DRAWN_KITS` de `src/league/worldTeams.js`, con archivos `<id>-titular` / `<id>-suplente`); el `pattern` y los `colors` quedan de respaldo y
+  (`src/league/teams.js`, por ejemplo RIV; en los clubes de las copas, cuarto dato de `kit()` en `src/cup/clubs.js`; en los de Europa, `DRAWN_KITS` de `src/league/worldTeams.js`, con archivos `<id>-titular` / `<id>-suplente`; en las selecciones, `DRAWN_KITS` de `src/cup/nations.js`, con `sel-<id>-titular` / `sel-<id>-suplente`); el `pattern` y los `colors` quedan de respaldo y
   para el choque de camisetas. Se cargan antes de arrancar el juego. El número de los menús lo
   escribe el juego encima (Lilita One con contorno y sombra, `KIT_NUMBER` en `src/config.js`).
   Si el editor cambia el diseño o un color de esa camiseta, deja de usar el dibujo; RESTAURAR

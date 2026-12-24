@@ -81,12 +81,46 @@ export const CONFEDERATIONS = [
 // World Cups won (shown as stars in the selector).
 const WORLD_CUPS = { brasil: 5, alemania: 4, italia: 4, argentina: 3, francia: 2, uruguay: 2, inglaterra: 1, espana: 1 };
 
+// Kits drawn by hand (src/kitImages.js): public/kits/sel-<id>-titular.png / -suplente.png.
+// The pattern and colours are the fallback and what the colour-clash check uses; `home: null`
+// keeps the ones in RAW. `only`: the one kit that is drawn, when the other isn't yet.
+const DRAWN_KITS = {
+  argentina: { home: null, away: ['trim', '#10131f', '#1f6fd0'] },
+  brasil: { home: null, away: ['trim', '#14235f', '#ffdf00'] },
+  uruguay: { home: ['trim', '#10152c', '#3a66e0'], away: ['trim', '#ffffff', '#5cb8e6'], only: 'home' },
+  colombia: { home: null, away: ['trim', '#127a94', '#fcd116'] },
+  ecuador: { home: null, away: ['trim', '#f0f0f0', '#034ea2'] },
+  paraguay: { home: null, away: ['trim', '#101c24', '#2a98a8'], only: 'away' },
+  francia: { home: ['trim', '#17306e', '#ffffff'], away: ['trim', '#80ffb4', '#1c2a5a'] },
+  alemania: { home: ['trim', '#ffffff', '#1d1d1d'], away: ['trim', '#14203a', '#ffffff'] },
+  espana: { home: null, away: ['trim', '#f4ecd8', '#c8102e'] },
+  inglaterra: { home: null, away: ['trim', '#ff0000', '#ffffff'] },
+  portugal: { home: ['trim', '#ff4646', '#046a38'], away: ['trim', '#c0f0ec', '#20b0a8'] },
+  paisesbajos: { home: null, away: ['band', '#ffffff', '#ff6c00'] },
+  belgica: { home: null, away: ['trim', '#a8dce8', '#f08098'] },
+  croacia: { home: null, away: ['trim', '#0000ff', '#101060'] },
+  suiza: { home: null, away: ['trim', '#80ee90', '#ffffff'] },
+  austria: { home: ['trim', '#d40000', '#ffffff'], away: ['trim', '#e4f0e8', '#80b8a0'] },
+  suecia: { home: null, away: ['trim', '#1c5a9c', '#fecc00'] },
+  turquia: { home: ['band', '#ffffff', '#d00000'], away: ['trim', '#d80000', '#ffffff'] },
+  argelia: { home: ['trim', '#10ff60', '#006233'], away: ['trim', '#ffffff', '#006233'], only: 'home' },
+};
+
+function drawnKit(id, side, base) {
+  const drawn = DRAWN_KITS[id];
+  if (!drawn) return base;
+  const spec = drawn[side];
+  const kit = spec ? { pattern: spec[0], colors: [spec[1], spec[2]] } : { ...base };
+  if (!drawn.only || drawn.only === side) kit.image = `sel-${id}-${side === 'home' ? 'titular' : 'suplente'}`;
+  return kit;
+}
+
 export const NATIONS = RAW.map(([id, name, short, strength, pattern, c1, c2, away]) => ({
   id, strength,
   get name() { return nationName(id, 0, name); },
   get short() { return nationName(id, 1, short); },
-  home: { pattern, colors: [c1, c2] },
-  away: away ?? { pattern: 'trim', colors: [c2, c1] },
+  home: drawnKit(id, 'home', { pattern, colors: [c1, c2] }),
+  away: drawnKit(id, 'away', away ?? { pattern: 'trim', colors: [c2, c1] }),
   titles: WORLD_CUPS[id] ?? 0,
   confederation: CONFEDERATIONS.find((c) => c.ids.includes(id)).id,
 })).sort((a, b) => b.strength - a.strength);

@@ -4,6 +4,7 @@
 // colours stay as the fallback and for the colour-clash check. Every image is loaded before
 // the game starts (src/main.js), so kitTexture (src/art.js) can draw it straight away.
 import { TEAM_BY_ID } from './league/teams.js';
+import { NATIONS } from './cup/nations.js';
 
 const images = {};
 
@@ -48,8 +49,8 @@ function loadOne(name) {
 
 export function loadKitImages() {
   const names = new Set();
-  for (const club of Object.values(TEAM_BY_ID)) {
-    for (const kit of [club.home, club.away]) if (kit?.image) names.add(kit.image);
+  for (const team of [...Object.values(TEAM_BY_ID), ...NATIONS]) {
+    for (const kit of [team.home, team.away]) if (kit?.image) names.add(kit.image);
   }
   return Promise.all([...names].map(loadOne));
 }

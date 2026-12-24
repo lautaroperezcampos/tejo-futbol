@@ -87,6 +87,12 @@ export default class TournamentScene extends CupScene {
     return hasTable(this.cup) ? t('tour.resultsDay', { n }) : super.resultsTitle(n);
   }
 
+  // The page of the table with the user (availableViews puts it first), or the groups.
+  standingsView() {
+    if (isFinished(this.cup)) return 'final';
+    return this.views.find((v) => v.startsWith('table')) ?? 'groups';
+  }
+
   // The table's pages: "table0" (and "table1" for the second half).
   tableViews() {
     if (!hasTable(this.cup)) return [];

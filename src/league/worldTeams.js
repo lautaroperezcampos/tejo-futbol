@@ -11,7 +11,8 @@
 // (on a plain "trim" pattern).
 // Hand-drawn kits (public/kits/<id>-titular.png / -suplente.png, src/kitImages.js): the
 // clubs that have them, with the fallback colours of their away kit (and of the home one,
-// when the drawing changed it): [away colour 1, away colour 2, home colours or null].
+// when the drawing changed it): [away colour 1, away colour 2, home colours or null]. With
+// no away colours only the home kit is drawn (the away one stays the usual swap).
 const DRAWN_KITS = {
   arsenal: ['#1a2a5a', '#ffffff', null],
   athletic: ['#7ad0f0', '#ffffff', null],
@@ -30,6 +31,12 @@ const DRAWN_KITS = {
   realmadrid: ['#1a4a4a', '#ffffff', null],
   manutd: ['#2060e0', '#ffffff', null],
   newcastle: ['#1a2a50', '#40a0c0', null],
+  leverkusen: ['#ffffff', '#1a5a80', ['#111111', '#e32221']],
+  dortmund: ['#111111', '#fde100', null],
+  leipzig: ['#ff0000', '#f7d000', null],
+  psg: [null, null, null],
+  atalanta: ['#ffffff', '#1e3fb8', null],
+  roma: ['#f4ecd8', '#a03030', ['#d40000', '#f0bc42']],
 };
 
 const raw = (country, rows) => rows.map(([id, short, city, strength, pattern, a, b]) => {
@@ -45,7 +52,9 @@ const raw = (country, rows) => rows.map(([id, short, city, strength, pattern, a,
   return {
     id, short, city, country, strength,
     home: { pattern, colors: home ?? [a, b], image: `${id}-titular` },
-    away: { pattern: 'trim', colors: [awayA, awayB], image: `${id}-suplente` },
+    away: awayA
+      ? { pattern: 'trim', colors: [awayA, awayB], image: `${id}-suplente` }
+      : { pattern: 'trim', colors: [b, a] },
   };
 });
 

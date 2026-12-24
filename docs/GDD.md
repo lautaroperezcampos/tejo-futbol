@@ -458,6 +458,9 @@ juega por primera vez pueda ganar:
 5. Fin: muestra quién ganó y deja jugar de nuevo o volver al menú.
 
 ## Fin del partido
+Después de un partido de liga o de grupos se vuelve a la tabla de posiciones (la zona o el
+grupo del jugador); después de uno de eliminación, a los cruces.
+
 Al terminar cualquier partido aparece una tarjeta con las camisetas de los dos, el
 resultado (trofeo arriba del ganador), cómo terminó y las **estadísticas** de cada uno:
 tiros al arco, atajadas, patadas, dash usados, power-ups ganados (si estaban activados) y

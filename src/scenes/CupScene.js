@@ -129,6 +129,7 @@ export default class CupScene extends Phaser.Scene {
     menuBackground(this, 0.62);
     this.content = this.add.container(0, 0);
     this.views = this.availableViews();
+    if (this.view === 'standings') this.view = this.standingsView();
     if (!this.views.includes(this.view)) this.view = this.views[0];
 
     this.drawHeader();
@@ -159,6 +160,11 @@ export default class CupScene extends Phaser.Scene {
     };
     this.input.keyboard.on('keydown', onKey);
     padMenu(this, onKey);
+  }
+
+  // The screen after a match that counts for a table (data.view 'standings').
+  standingsView() {
+    return 'groups';
   }
 
   // Which screens make sense right now, the most useful first.
@@ -195,7 +201,7 @@ export default class CupScene extends Phaser.Scene {
       const home = this.team(m.home);
       const away = this.team(m.away);
       const rowY = tallY(940);
-      const round = c.stage === 'prelim' ? t('clubCup.prelim') : c.stage !== 'groups' && this.roundTitle(c.rounds.length - 1);
+      const round = c.stage === 'prelim' ? t('clubCup.prelim') : c.stage === 'knockout' && this.roundTitle(c.rounds.length - 1);
       let label = m.knockout ? t('cup.nextKnockout', { round }) : t('common.nextMatch');
       // Home-and-away ties (club cups): which leg, and the first leg's score in the second.
       if (m.leg === 1) label = t('clubCup.nextLeg1', { round });
@@ -313,7 +319,8 @@ export default class CupScene extends Phaser.Scene {
         aggregate: m.agg ? { user: m.userIsHome ? m.agg.home : m.agg.away, rival: m.userIsHome ? m.agg.away : m.agg.home } : null,
         leg: m.leg ?? 0,
         record: (userGoals, rivalGoals) => this.logic.recordUserMatch(c, userGoals, rivalGoals),
-        back: { scene: this.scene.key, data: this.sceneData({ view: 'results' }) },
+        // After a group match, the table; after a knockout one, how the round went.
+        back: { scene: this.scene.key, data: this.sceneData({ view: ['groups', 'league'].includes(c.stage) ? 'standings' : 'results' }) },
       },
     });
   }

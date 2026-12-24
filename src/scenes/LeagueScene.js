@@ -69,6 +69,7 @@ export default class LeagueScene extends Phaser.Scene {
     this.content = this.add.container(0, 0);
 
     this.views = this.availableViews();
+    if (this.view === 'standings') this.view = this.standingsView();
     if (isFinished(this.league) && this.view === 'results') this.view = 'final';
     // Coming back from a playoff match, the bracket shows how it went.
     if (this.league.stage === 'playoffs' && this.view === 'results') this.view = 'bracket';
@@ -158,6 +159,24 @@ export default class LeagueScene extends Phaser.Scene {
     parts.push(ok.container, ok.zone);
     for (const part of parts) part.setDepth(100);
     this.modal = { news: true, sel: 0, buttons: [ok], parts };
+  }
+
+  // Where the match about to be played comes back to: the table, or the ties in a knockout.
+  viewAfterMatch() {
+    return this.league.stage === 'zones' ? 'standings' : 'results';
+  }
+
+  // The table the last match counted for: the user's zone or, in another country's league,
+  // the tournament (or group) just played, even if it was its last matchday.
+  standingsView() {
+    const l = this.league;
+    if (isFinished(l)) return 'final';
+    if (!this.world) return `zone${userZone(l)}`;
+    const phases = worldPhases(l);
+    const index = Math.max(0, phases.findLastIndex((p) => p.from < l.round));
+    const { groups } = phases[index];
+    if (!groups) return `wt${index}`;
+    return `wg${Object.keys(groups).find((g) => groups[g].includes(l.userId)) ?? 'A'}`;
   }
 
   // Which screens make sense right now, the most useful first.
@@ -362,9 +381,10 @@ export default class LeagueScene extends Phaser.Scene {
 
   simulateMine() {
     if (this.leaving) return;
+    const view = this.viewAfterMatch();
     simulateUserMatch(this.league);
     sfx.confirm();
-    goTo(this, 'League', { view: 'results', storage: this.storage });
+    goTo(this, 'League', { view, storage: this.storage });
   }
 
   mainAction() {
@@ -409,7 +429,7 @@ export default class LeagueScene extends Phaser.Scene {
         knockout: m.knockout,
         classic: isClassicMatch(m.home, m.away),
         record: (userGoals, rivalGoals) => recordUserMatch(this.league, userGoals, rivalGoals),
-        back: { scene: 'League', data: { view: 'results', storage: this.storage } },
+        back: { scene: 'League', data: { view: this.viewAfterMatch(), storage: this.storage } },
       },
     });
   }
