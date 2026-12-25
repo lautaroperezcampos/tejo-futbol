@@ -406,8 +406,24 @@ export default class GameScene extends Phaser.Scene {
     titleText(this, CENTER_X, cy, '-', 34).setDepth(9);
     this.dashBars = this.add.graphics().setDepth(9.5);
     if (this.timeLeft !== null) {
-      this.clockText = this.add.text(CENTER_X, top + 98, '', { fontFamily: FONTS.title, fontSize: '22px', color: PALETTE.white })
-        .setOrigin(0.5).setDepth(9);
+      const { x, y, h, font, pad } = MOBILE_LAYOUT.clock;
+      const bg = this.add.graphics();
+      this.clockText = this.add.text(0, h / 2, '0:00', { fontFamily: FONTS.title, fontSize: `${font}px`, color: PALETTE.white }).setOrigin(0.5);
+      const icon = this.add.graphics({ x: pad + 16, y: h / 2 });
+      icon.fillStyle(0xffffff, 1);
+      icon.fillCircle(0, 0, 16);
+      icon.lineStyle(4, COLORS.ink, 1);
+      icon.lineBetween(0, 0, 0, -10);
+      icon.lineBetween(0, 0, 7, 4);
+      const textW = Math.max(this.clockText.width, 118);
+      const w = pad * 2 + 32 + 12 + textW;
+      this.clockText.x = pad + 32 + 12 + textW / 2;
+      bg.fillStyle(COLORS.ink, 0.88);
+      bg.fillRoundedRect(0, 0, w, h, 20);
+      bg.lineStyle(4, COLORS.yellow, 1);
+      bg.strokeRoundedRect(0, 0, w, h, 20);
+      this.clockTag = this.add.container(x, top + barH + y, [bg, icon, this.clockText]).setDepth(9);
+      this.clockTag.box = { right: x + w, bottom: y + h };
       this.updateClock();
     }
     // The ball speed tag isn't shown on phones, but it's kept up to date like on a PC.
@@ -683,6 +699,17 @@ export default class GameScene extends Phaser.Scene {
       g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, p.dash), false);
       g.strokePath();
     }
+  }
+
+  // On a phone the clock is over a corner of the pitch: see-through while the ball's there.
+  fadeClockTag() {
+    if (!this.clockTag) return;
+    const { zoom, worldView } = this.cameras.main;
+    const { right, bottom } = this.clockTag.box;
+    const x = (this.ball.x - worldView.x) * zoom;
+    const y = (this.ball.y - worldView.y) * zoom;
+    const under = x < right + 40 && y < bottom + 40;
+    this.clockTag.alpha += ((under ? MOBILE_LAYOUT.clock.fade : 1) - this.clockTag.alpha) * 0.2;
   }
 
   updateClock() {
@@ -1241,8 +1268,9 @@ export default class GameScene extends Phaser.Scene {
     const cx = CENTER_X;
     const w = 560;
     const top = 220;
-    const height = 600;
-    const parts = [this.screenShade(0.7)];
+    const height = this.mobile ? 566 : 600; // no keyboard hint at the bottom on a phone
+    const shade = this.screenShade(0.7);
+    const parts = [];
 
     const card = this.add.graphics();
     card.fillStyle(COLORS.ink, 1);
@@ -1276,8 +1304,8 @@ export default class GameScene extends Phaser.Scene {
     const quitLabel = t(this.match ? 'common.quit' : 'game.quitToMenu');
     const quitSub = t(this.match ? 'game.quitMatchSub' : 'game.quitFriendlySub');
     const items = [
-      { title: t('game.resume'), sub: 'Esc / Start', color: 0x2fb36c, drawIcon: drawPlayIcon, action: () => this.togglePause() },
-      { title: t('options.title'), sub: t('game.optionsSub'), drawIcon: drawGearIcon, action: () => openOptions(this) },
+      { title: t('game.resume'), sub: this.mobile ? '' : 'Esc / Start', color: 0x2fb36c, drawIcon: drawPlayIcon, action: () => this.togglePause() },
+      { title: t('options.title'), sub: t(this.mobile ? 'game.optionsSubTouch' : 'game.optionsSub'), drawIcon: drawGearIcon, action: () => openOptions(this) },
       { title: quitLabel, sub: quitSub, color: COLORS.p2, drawIcon: drawExitIcon, action: () => this.quitFromPause() },
     ];
     this.pauseButtons = items.map((item, i) => {
@@ -1291,7 +1319,15 @@ export default class GameScene extends Phaser.Scene {
 
     this.pauseIndex = 0;
     this.pauseFocus(0, true);
-    return this.add.container(0, 0, parts);
+    const panel = this.add.container(0, 0, parts);
+    if (this.mobile) {
+      // Bigger, and centred on the pitch (the title sticks out 50 above the card).
+      const { band, barH } = this.mobile;
+      const room = band.top - barH - 40;
+      const scale = Math.min(MOBILE_LAYOUT.pauseScale, room / (height + 50));
+      panel.setScale(scale).setPosition(cx * (1 - scale), GAME_H / 2 - (top + height / 2 - 25) * scale);
+    }
+    return this.add.container(0, 0, [shade, panel]);
   }
 
   // The O key: pauses first, then opens the options over the pause menu.
@@ -2084,6 +2120,7 @@ export default class GameScene extends Phaser.Scene {
     // is held (like in Haxball).
     this.rings.clear();
     this.drawDashBars(now);
+    this.fadeClockTag();
     this.touchPad?.draw(now, this.p1.dash);
     // Dash charge ring around each player: a growing arc, a pulsing yellow circle when full.
     for (const p of [this.p1, this.p2]) {

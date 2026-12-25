@@ -5,7 +5,7 @@ import {
 import { makeTextures, kitTexture } from '../art.js';
 import {
   titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, menuBackground, backButton,
-  sportsCard, starsOf, SHOW_FOCUS,
+  sportsCard, starsOf, SHOW_FOCUS, drawStarIcon, drawExitIcon, drawPlayIcon,
 } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { TEAM_BY_ID } from '../league/teams.js';
@@ -27,14 +27,32 @@ import { tallY, STRETCH, GROW } from '../mobile.js';
 const CX = GAME_W / 2;
 // Every y goes through tallY: on a phone the screen fills from top to bottom (src/mobile.js).
 const CARD = { x: 50, y: tallY(168), w: GAME_W - 100, h: 300 * STRETCH };
-const OBJECTIVE_Y = tallY(512);
-const BODY_Y = tallY(612); // the "now" line, or the season summary
-const SUMMARY_GAP = 34 * STRETCH; // between the summary lines
-const HISTORY_Y = tallY(856);
+// The tiles under the club card: the objective, what's played this season (or how it went)
+// and the trophies with the last seasons.
+const TILE_X = CARD.x;
+const TILE_W = CARD.w;
+const TILE_GAP = 16;
+const OBJECTIVE = { y: tallY(492), h: 86 * STRETCH };
+const BODY = { y: tallY(598), h: 200 * STRETCH };
+const HISTORY = { y: tallY(814), h: 160 * STRETCH };
 const BUTTONS_Y = tallY(1040);
 const S = STRETCH;
 const F = (size) => Math.round(size * GROW); // text sizes, a bit bigger on a phone
 const HISTORY_ROWS = 3;
+
+// A green tick and a red cross, around the Graphics' 0,0 (about 34 px wide).
+function drawMark(g, color, lines) {
+  for (const [width, c] of [[15, COLORS.ink], [8, color]]) {
+    g.lineStyle(width, c, 1);
+    g.fillStyle(c, 1);
+    for (const points of lines) {
+      g.strokePoints(points.map(([x, y]) => ({ x, y })));
+      for (const [x, y] of points) g.fillCircle(x, y, width / 2);
+    }
+  }
+}
+const drawCheckIcon = (g) => drawMark(g, 0x7dff6b, [[[-13, 1], [-4, 10], [13, -10]]]);
+const drawCrossIcon = (g) => drawMark(g, 0xff6b6b, [[[-10, -10], [10, 10]], [[10, -10], [-10, 10]]]);
 
 // Career hub: the club, the season, the board's objective and the prestige; what comes
 // next (the league, the cup) or how the season went; the trophies and the last seasons.
@@ -105,17 +123,20 @@ export default class CareerScene extends Phaser.Scene {
     titleText(this, x, CARD.y + 96 * S, this.club.short, F(this.club.short.length > 8 ? 44 : 54));
     if (this.club.city) uiText(this, x, CARD.y + 146 * S, this.club.city.toUpperCase(), F(18), '#bfb3ff');
     uiText(this, x, CARD.y + 190 * S, this.divisionOf(c.userId), F(24), PALETTE.yellow);
-    // Prestige, in a pill.
+    // Prestige, in a pill with a star.
     const g = this.add.graphics();
-    const pw = 260;
+    const pw = 260 * GROW;
+    const ph = 44 * GROW;
     const py = CARD.y + 246 * S;
     g.fillStyle(COLORS.ink, 1);
-    g.fillRoundedRect(x - pw / 2, py - 22 + 4, pw, 44, 22);
+    g.fillRoundedRect(x - pw / 2, py - ph / 2 + 4, pw, ph, ph / 2);
     g.fillStyle(COLORS.yellow, 1);
-    g.fillRoundedRect(x - pw / 2, py - 22, pw, 44, 22);
+    g.fillRoundedRect(x - pw / 2, py - ph / 2, pw, ph, ph / 2);
     g.lineStyle(4, COLORS.ink, 1);
-    g.strokeRoundedRect(x - pw / 2, py - 22, pw, 44, 22);
-    uiText(this, x, py, `${t('career.prestige')}  ${c.prestige}`, 20, PALETTE.ink).setStroke(PALETTE.ink, 0);
+    g.strokeRoundedRect(x - pw / 2, py - ph / 2, pw, ph, ph / 2);
+    this.badge(x - pw / 2 + 8, py, ph * 0.62, drawStarIcon, GROW * 1.1);
+    const pill = uiText(this, x + 18, py, `${t('career.prestige')}  ${c.prestige}`, F(20), PALETTE.ink).setStroke(PALETTE.ink, 0);
+    this.fit(pill, pw - 70 * GROW);
   }
 
   // "PRIMERA", "B NACIONAL" or "LIGA DE BRASIL" for a club.
@@ -141,94 +162,224 @@ export default class CareerScene extends Phaser.Scene {
     return t(e.division === 'A' ? 'career.res.champion' : 'career.res.championB');
   }
 
-  drawObjective() {
-    const c = this.career;
-    uiText(this, CX, OBJECTIVE_Y - 20 * S, t('career.objective'), F(17), '#bfb3ff');
-    titleText(this, CX, OBJECTIVE_Y + 22 * S, t(`career.obj.${c.objective}`), F(34), PALETTE.yellow);
+  // ---------- tiles ----------
+
+  // Shrinks a text (or image) that's wider than max.
+  fit(obj, max) {
+    if (obj.width * obj.scaleX > max) obj.setScale(max / obj.width);
+    return obj;
   }
 
-  // What comes next this season.
+  // Purple tile with the look of the menu cards. active: yellow border (what's played now);
+  // dim: darker (what isn't played).
+  tile(x, y, w, h, { active = false, dim = false } = {}) {
+    const g = this.add.graphics();
+    g.fillStyle(COLORS.ink, 1);
+    g.fillRoundedRect(x, y + 8, w, h, 24);
+    g.fillStyle(COLORS.purpleDark, 1);
+    g.fillRoundedRect(x, y, w, h, 24);
+    if (active) {
+      g.fillStyle(COLORS.purple, 1);
+      g.fillRoundedRect(x, y, w, h, 24);
+    }
+    g.fillStyle(0xffffff, dim ? 0.05 : 0.12);
+    g.fillRoundedRect(x + 12, y + 10, w - 24, 26, 12);
+    g.lineStyle(active ? 11 : 5, COLORS.ink, 1);
+    g.strokeRoundedRect(x, y, w, h, 24);
+    if (active) {
+      g.lineStyle(5, COLORS.yellow, 1);
+      g.strokeRoundedRect(x, y, w, h, 24);
+    }
+  }
+
+  // Dark circle with an icon: a texture's key, or a function that draws it on a Graphics.
+  badge(x, y, r, icon, iconScale = 1) {
+    const g = this.add.graphics();
+    g.fillStyle(COLORS.ink, 1);
+    g.fillCircle(x, y + 4, r + 2);
+    g.fillStyle(COLORS.purple, 1);
+    g.fillCircle(x, y, r);
+    g.lineStyle(4, COLORS.ink, 1);
+    g.strokeCircle(x, y, r);
+    this.icon(x, y, r * 1.45, icon, iconScale);
+  }
+
+  // An icon that fits in a square of that size (drawn ones use iconScale instead).
+  icon(x, y, size, icon, iconScale = 1) {
+    if (typeof icon === 'function') {
+      const g = this.add.graphics({ x, y }).setScale(iconScale);
+      icon(g);
+      return g;
+    }
+    const image = this.add.image(x, y, icon);
+    return image.setScale(size / Math.max(image.width, image.height));
+  }
+
+  drawObjective() {
+    const { y, h } = OBJECTIVE;
+    this.tile(TILE_X, y, TILE_W, h);
+    const r = 32 * GROW;
+    const iconX = TILE_X + 24 + r;
+    this.badge(iconX, y + h / 2, r, 'target');
+    const x = iconX + r + 22;
+    uiText(this, x, y + h * 0.28, t('career.objective'), F(16), '#bfb3ff').setOrigin(0, 0.5);
+    const goal = titleText(this, x, y + h * 0.64, t(`career.obj.${this.career.objective}`), F(32), PALETTE.yellow).setOrigin(0, 0.5);
+    this.fit(goal, TILE_X + TILE_W - 24 - x);
+  }
+
+  // This season's two competitions side by side: the league and the cup. The one being
+  // played now has a yellow border and the "AHORA" tag.
   drawNow() {
     const c = this.career;
-    let text;
-    if (c.phase === 'cup') text = t('career.now.cup', { cup: t(`clubCup.${c.cupKind}`) });
-    else {
-      const league = careerLeague();
-      text = league && league.stage === 'zones'
-        ? t('career.now.league', { n: league.round + 1, total: totalRounds(league) })
-        : t('career.now.playoffs');
+    const league = careerLeague();
+    const inCup = c.phase === 'cup';
+    const zones = !inCup && league?.stage === 'zones';
+    const total = league ? totalRounds(league) : 0;
+    let leagueSub = t('career.tile.playoffs');
+    if (inCup) leagueSub = t('career.tile.done');
+    else if (zones) leagueSub = t('career.tile.round', { n: league.round + 1, total });
+    const w = (TILE_W - TILE_GAP) / 2;
+    this.competitionTile(TILE_X, w, {
+      icon: 'standings', title: t('career.tile.league'), sub: leagueSub, active: !inCup, progress: zones ? league.round / total : 1,
+    });
+    const kind = inCup ? c.cupKind : seasonCupKind(c);
+    this.competitionTile(TILE_X + w + TILE_GAP, w, kind
+      ? { icon: `${kind}Cup`, title: t(`clubCup.${kind}`), sub: t(inCup ? 'career.tile.playing' : 'career.tile.after'), active: inCup }
+      : { icon: 'trophy', title: t('career.tile.noCup'), sub: t('career.tile.noCupSub'), dim: true });
+  }
+
+  competitionTile(x, w, { icon, title, sub, active = false, dim = false, progress = null }) {
+    const { y, h } = BODY;
+    const cx = x + w / 2;
+    this.tile(x, y, w, h, { active, dim });
+    const art = this.icon(cx, y + h * 0.35, h * 0.46, icon);
+    if (dim) art.setTint(0x3a2a78).setAlpha(0.7);
+    this.fit(titleText(this, cx, y + h * 0.69, title, F(24), dim ? '#bfb3ff' : PALETTE.titleFill), w - 36);
+    this.fit(uiText(this, cx, y + h * 0.83, sub, F(16), active ? PALETTE.yellow : '#bfb3ff'), w - 36);
+    if (progress !== null) {
+      const g = this.add.graphics();
+      const bw = w - 60;
+      const bh = 10 * GROW;
+      const by = y + h * 0.915 - bh / 2;
+      g.fillStyle(COLORS.ink, 1);
+      g.fillRoundedRect(cx - bw / 2 - 3, by - 3, bw + 6, bh + 6, bh / 2 + 3);
+      const done = bw * Math.min(1, progress);
+      if (done >= bh) {
+        g.fillStyle(COLORS.yellow, 1);
+        g.fillRoundedRect(cx - bw / 2, by, done, bh, bh / 2);
+      }
     }
-    titleText(this, CX, BODY_Y + 30 * S, text, F(28));
-    const kind = c.phase === 'league' ? seasonCupKind(c) : null;
-    if (kind) uiText(this, CX, BODY_Y + 84 * S, t('career.cupAfter', { cup: t(`clubCup.${kind}`) }), F(18), PALETTE.cyan);
+    if (!active) return;
+    const tag = uiText(this, 0, 0, t('career.tile.now'), F(15), PALETTE.ink).setStroke(PALETTE.ink, 0);
+    const tw = tag.width + 28;
+    const th = 28 * GROW;
+    const g = this.add.graphics();
+    g.fillStyle(COLORS.yellow, 1);
+    g.fillRoundedRect(-tw / 2, -th / 2, tw, th, 10);
+    g.lineStyle(4, COLORS.ink, 1);
+    g.strokeRoundedRect(-tw / 2, -th / 2, tw, th, 10);
+    const pop = this.add.container(x + tw / 2 + 14, y + 6, [g, tag]).setAngle(-4);
+    this.tweens.add({ targets: pop, scale: 1.08, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   }
 
   // How the season went: the league, the board's verdict, the cup and what's next.
   drawSummary(entry) {
     const c = this.career;
     if (!entry) return;
-    const lines = [];
+    const lines = []; // [icon, text, color]
     const pos = this.entryPos(entry);
     let result = pos;
     if (entry.champion) result = `${this.entryChampion(entry)}  ·  ${pos}`;
     else if (entry.promoted) result = `${t('career.res.promoted')}  ·  ${pos}`;
     else if (entry.relegated) result = `${t('career.res.relegated')}  ·  ${pos}`;
-    lines.push([result, PALETTE.white, 22]);
+    lines.push([entry.champion ? 'trophy' : 'standings', result, PALETTE.white]);
     lines.push([
+      entry.objectiveMet ? drawCheckIcon : drawCrossIcon,
       t(entry.objectiveMet ? 'career.objMet' : 'career.objFailed', {
         n: Math.abs(entry.objectiveMet ? CAREER.prestige.objectiveMet : CAREER.prestige.objectiveFailed),
       }),
-      entry.objectiveMet ? '#7dff6b' : '#ff8a8a', 20,
+      entry.objectiveMet ? '#7dff6b' : '#ff8a8a',
     ]);
     if (entry.cup) {
-      lines.push([t('career.cupResult', { cup: t(`clubCup.${entry.cup}`), result: t(`career.cupRes.${entry.cupResult}`) }), PALETTE.cyan, 20]);
+      lines.push([`${entry.cup}Cup`, t('career.cupResult', { cup: t(`clubCup.${entry.cup}`), result: t(`career.cupRes.${entry.cupResult}`) }), PALETTE.cyan]);
     }
-    if (entry.fired) lines.push([t('career.fired'), '#ff8a8a', 20]);
+    if (entry.fired) lines.push([drawCrossIcon, t('career.fired'), '#ff8a8a']);
     const wc = c.worldCup;
-    if (wc?.status === 'offered') lines.push([t(`career.wc.offered.${worldCupTier(c.prestige)}`), PALETTE.yellow, 20]);
-    else if (wc?.status === 'playing') lines.push([t('career.wc.playing', { team: NATION_BY_ID[wc.nation].short }), PALETTE.yellow, 20]);
+    if (wc?.status === 'offered') lines.push(['worldCup', t(`career.wc.offered.${worldCupTier(c.prestige)}`), PALETTE.yellow]);
+    else if (wc?.status === 'playing') lines.push(['worldCup', t('career.wc.playing', { team: NATION_BY_ID[wc.nation].short }), PALETTE.yellow]);
     else if (wc?.status === 'done') {
-      const result = wc.result === 'champion' ? t('career.cupRes.champion') : worldCupName(wc.result) ?? t('career.cupRes.groups');
-      lines.push([t('career.wc.done', { team: NATION_BY_ID[wc.nation].short, result }), PALETTE.yellow, 20]);
+      const wcResult = wc.result === 'champion' ? t('career.cupRes.champion') : worldCupName(wc.result) ?? t('career.cupRes.groups');
+      lines.push(['worldCup', t('career.wc.done', { team: NATION_BY_ID[wc.nation].short, result: wcResult }), PALETTE.yellow]);
     }
-    if (c.status === 'over') lines.push([t('career.over'), '#ff8a8a', 20]);
+    if (c.status === 'over') lines.push([drawCrossIcon, t('career.over'), '#ff8a8a']);
     else if ((c.nextCups || c.nextAbroad) && !entry.fired) {
       const kind = nextCupKind(c);
-      lines.push([kind ? t('career.nextCup', { cup: t(`clubCup.${kind}`) }) : t('career.noCup'), PALETTE.yellow, 19]);
+      lines.push([kind ? `${kind}Cup` : drawCrossIcon, kind ? t('career.nextCup', { cup: t(`clubCup.${kind}`) }) : t('career.noCup'), PALETTE.yellow]);
     }
-    titleText(this, CX, BODY_Y - 14 * S, t('career.summary', { n: entry.season }), F(24));
-    lines.forEach(([text, color, size], i) => {
-      const line = uiText(this, CX, BODY_Y + 34 * S + i * SUMMARY_GAP, text, F(size), color);
-      if (line.width > GAME_W - 80) line.setScale((GAME_W - 80) / line.width);
+    const { y, h } = BODY;
+    this.tile(TILE_X, y, TILE_W, h);
+    this.fit(titleText(this, CX, y + 25 * S, t('career.summary', { n: entry.season }), F(22)), TILE_W - 40);
+    const area = { top: y + 44 * S, h: h - 52 * S };
+    const gap = Math.min(38 * S, area.h / lines.length);
+    const first = area.top + (area.h - gap * lines.length) / 2 + gap / 2;
+    lines.forEach(([icon, text, color], i) => {
+      const lineY = first + i * gap;
+      this.icon(TILE_X + 42, lineY, gap * 0.86, icon, GROW * 0.7);
+      const line = uiText(this, TILE_X + 76, lineY, text, F(19), color).setOrigin(0, 0.5);
+      this.fit(line, TILE_W - 96);
     });
   }
 
-  // Trophies and the last seasons.
+  // Trophies on the left; on the right the last seasons, each with its club's kit.
   drawHistory() {
     const c = this.career;
+    const { y, h } = HISTORY;
+    this.tile(TILE_X, y, TILE_W, h);
+    const cupX = TILE_X + 90;
+    const cup = this.icon(cupX, y + h * 0.42, h * 0.62, 'trophy');
+    if (!c.trophies.length) cup.setTint(0x3a2a78).setAlpha(0.8);
+    this.fit(uiText(this, cupX, y + h * 0.86, t('career.trophies', { n: c.trophies.length }), F(17), PALETTE.yellow), 150);
+    const lineX = TILE_X + 180;
+    const g = this.add.graphics();
+    g.lineStyle(3, 0xffffff, 0.15);
+    g.lineBetween(lineX, y + 20, lineX, y + h - 20);
+
+    const x = lineX + 22;
+    const right = TILE_X + TILE_W - 20;
+    uiText(this, x, y + 23 * S, t('career.history'), F(16), '#bfb3ff').setOrigin(0, 0.5);
     const done = c.history.filter((e) => c.phase === 'summary' || e.season < c.season);
-    uiText(this, CX, HISTORY_Y - 26 * S, `${t('career.trophies', { n: c.trophies.length })}  ·  ${t('career.history')}`, F(17), '#bfb3ff');
     const rows = done.slice(-HISTORY_ROWS).reverse();
     if (!rows.length) {
-      uiText(this, CX, HISTORY_Y + 12 * S, t('career.noHistory'), F(17));
+      this.fit(uiText(this, x, y + h * 0.58, t('career.noHistory'), F(18)).setOrigin(0, 0.5), right - x);
       return;
     }
+    const gap = (h - 46 * S) / HISTORY_ROWS;
     rows.forEach((e, i) => {
-      const row = uiText(this, CX, HISTORY_Y + (12 + i * 32) * S, t('career.histRow', {
-        season: e.season, club: TEAM_BY_ID[e.club ?? c.userId]?.short ?? '', division: this.entryDivision(e), result: this.shortResult(e),
-      }), 17);
-      if (row.width > GAME_W - 60) row.setScale((GAME_W - 60) / row.width);
+      const rowY = y + 40 * S + (i + 0.5) * gap;
+      const season = titleText(this, x, rowY, t('career.tile.season', { n: e.season }), F(18), PALETTE.yellow).setOrigin(0, 0.5);
+      const kitR = gap * 0.42;
+      const kitX = x + Math.max(season.width, 44 * GROW) + 8 + kitR;
+      const club = TEAM_BY_ID[e.club ?? c.userId];
+      if (club) this.icon(kitX, rowY, kitR * 2, kitTexture(this, club.home, ''));
+      const textX = kitX + kitR + 12;
+      // The league and, under it, the cup.
+      const [league, cupText] = this.resultParts(e);
+      const main = uiText(this, textX, rowY - (cupText ? gap * 0.2 : 0), league, F(cupText ? 14 : 16)).setOrigin(0, 0.5);
+      this.fit(main, right - textX);
+      if (cupText) this.fit(uiText(this, textX, rowY + gap * 0.23, cupText, F(13), PALETTE.cyan).setOrigin(0, 0.5), right - textX);
     });
   }
 
-  shortResult(e) {
-    const parts = [];
-    if (e.champion) parts.push(this.entryChampion(e));
-    else if (e.promoted) parts.push(t('career.res.promoted'));
-    else if (e.relegated) parts.push(t('career.res.relegated'));
-    else parts.push(this.entryPos(e));
+  // A season in short: [how the league went, how the cup went (if there was one)].
+  resultParts(e) {
+    let league = this.entryPos(e);
+    if (e.champion) league = this.entryChampion(e);
+    else if (e.promoted) league = t('career.res.promoted');
+    else if (e.relegated) league = t('career.res.relegated');
+    // The champion's text already says which league it was.
+    const parts = [e.champion ? league : `${this.entryDivision(e)}  ·  ${league}`];
     if (e.cupResult) parts.push(`${t(`clubCup.${e.cup}`)}: ${t(`career.cupRes.${e.cupResult}`)}`);
-    return parts.join('  ·  ');
+    return parts;
   }
 
   drawButtons() {
@@ -240,10 +391,16 @@ export default class CareerScene extends Phaser.Scene {
     else if (c.phase === 'summary') label = t(c.fired ? 'career.pickClub' : 'career.next');
     else if (c.phase === 'cup') label = t('career.play.cup');
     else label = t('career.play.league');
-    const quit = button(this, 125, BUTTONS_Y, 190, 70 * GROW, t('common.quit'), () => this.openQuit(), F(20));
-    const cabinet = button(this, 330, BUTTONS_Y, 200, 70 * GROW, t('career.cabinet'), () => this.openCabinet(), F(20));
-    const main = button(this, 600, BUTTONS_Y, 350, 82 * GROW, label, () => this.mainAction(), F(label.length > 16 ? 22 : 26));
+    const h = 82 * GROW;
+    const quit = this.smallButton(132, 164, h, t('common.quit'), drawExitIcon, () => this.openQuit());
+    const cabinet = this.smallButton(310, 164, h, t('career.cabinet'), 'trophy', () => this.openCabinet());
+    const main = button(this, 588, BUTTONS_Y, 350, h, label, () => this.mainAction(), F(26));
     main.setPrimary(true);
+    const mainText = main.container.list[1].setX(26);
+    this.fit(mainText, 262);
+    const play = this.add.graphics({ x: 26 - (mainText.width * mainText.scaleX) / 2 - 30, y: 0 }).setScale(1.2);
+    drawPlayIcon(play);
+    main.container.add(play);
     this.tweens.add({ targets: main.container, scale: 1.04, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.buttons = [
       { btn: quit, action: () => this.openQuit() },
@@ -252,6 +409,14 @@ export default class CareerScene extends Phaser.Scene {
     ];
     if (SHOW_FOCUS) this.buttons.forEach((b, i) => b.btn.zone.on('pointerover', () => this.focusButton(i)));
     this.focusButton(2, true);
+  }
+
+  // A secondary button: its icon over a small label.
+  smallButton(x, w, h, label, icon, onClick) {
+    const btn = button(this, x, BUTTONS_Y, w, h, label, onClick, F(16));
+    this.fit(btn.container.list[1].setY(h * 0.24), w - 20);
+    btn.container.add(this.icon(0, -h * 0.16, h * 0.5, icon, GROW * 0.85));
+    return btn;
   }
 
   focusButton(index, silent = false) {

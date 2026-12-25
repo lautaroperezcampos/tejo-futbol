@@ -118,7 +118,9 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   `tejo-futbol-carrera-v1`, aparte de todo lo demás. `syncCareer` avanza la carrera cuando
   terminan su liga o su copa.
 - `src/scenes/CareerScene.js` — la pantalla de la carrera: club, temporada, objetivo,
-  prestigio, qué se juega ahora o el resumen de la temporada, títulos y botones. La liga y la
+  prestigio, qué se juega ahora o el resumen de la temporada, títulos y botones. Todo va en
+  tarjetas con íconos (`tile`, `badge`, `icon`): objetivo, liga y copa (borde amarillo y "AHORA" en
+  la que se juega) y vitrina. La liga y la
   copa se juegan en `LeagueScene` y `ClubCupScene` con la `storage` de la carrera: ahí el
   botón de volver va a `Career`, no se puede abandonar y al terminar el botón dice "CONTINUAR
   LA CARRERA".

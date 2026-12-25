@@ -234,6 +234,11 @@ export const MOBILE_LAYOUT = {
     kick: { x: 170, dy: 55, r: 118 },
     dash: { x: 355, dy: -100, r: 78 },
   },
+  // Match clock: a tag hanging from the scoreboard bar, over the pitch's top left corner.
+  // It turns see-through (fade) when the ball goes under it.
+  clock: { x: 14, y: 6, h: 68, font: 42, pad: 20, fade: 0.35 },
+  // The pause card is drawn this much bigger than on a PC (less if the screen is short).
+  pauseScale: 1.36,
   // Replay strips (GameScene.startReplay): the top one (topH) under the scoreboard bar;
   // the bottom one this gap above the controls, with the "saltar repetición" button (w x h)
   // and pad above and below it.
