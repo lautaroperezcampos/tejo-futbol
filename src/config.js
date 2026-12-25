@@ -321,6 +321,9 @@ export const CAREER = {
   prestige: {
     objectiveMet: 10, objectiveFailed: -5, league: 15, promotion: 10, lib: 25, sud: 15, ucl: 30, uel: 18, start: 0,
   },
+  // The season's dates (src/career/calendar.js): the year of the first one, the month it
+  // starts (0 = January) and how many weeks it lasts, in each continent.
+  calendar: { firstYear: 2027, america: { month: 1, weeks: 42 }, europe: { month: 7, weeks: 40 } },
   firedAfter: 2, // objectives missed in a row before the board sacks the coach
   // Offers from other clubs at the end of each season: the best club that calls is as
   // strong as baseStrength + perPrestige x prestige (strength is 0..1). count offers are

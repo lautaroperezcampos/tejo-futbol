@@ -1,13 +1,13 @@
-// Lightweight particle system: plain objects drawn into one Graphics every frame,
-// instead of one game object per particle.
+// Lightweight particle system: plain objects drawn with one Brush every frame.
+import Brush from './Brush.js';
+
 const MAX_PARTICLES = 600;
 
 const rand = (range) => (Array.isArray(range) ? range[0] + Math.random() * (range[1] - range[0]) : range);
 
 export default class Particles {
-  constructor(scene, depth, blendMode) {
-    this.g = scene.add.graphics().setDepth(depth);
-    if (blendMode !== undefined) this.g.setBlendMode(blendMode);
+  constructor(scene, depth) {
+    this.g = new Brush(scene, depth);
     this.list = [];
   }
 
@@ -51,16 +51,7 @@ export default class Particles {
       const color = p.gradient ? p.colors[Math.min(p.colors.length - 1, Math.floor(t * p.colors.length))] : p.color;
       g.fillStyle(color, p.alpha * (1 - t));
       if (p.shape === 'rect') {
-        const c = Math.cos(p.rot);
-        const s = Math.sin(p.rot);
-        const hw = size;
-        const hh = size * 0.45;
-        g.fillPoints([
-          { x: p.x + c * hw - s * hh, y: p.y + s * hw + c * hh },
-          { x: p.x - c * hw - s * hh, y: p.y - s * hw + c * hh },
-          { x: p.x - c * hw + s * hh, y: p.y - s * hw - c * hh },
-          { x: p.x + c * hw + s * hh, y: p.y + s * hw - c * hh },
-        ], true);
+        g.fillRotatedRect(p.x, p.y, size * 2, size * 0.9, p.rot);
       } else {
         g.fillCircle(p.x, p.y, size);
       }

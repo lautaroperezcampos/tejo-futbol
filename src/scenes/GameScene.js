@@ -8,7 +8,7 @@ import {
 import { t, botLevelName } from '../i18n.js';
 import { makeTextures, kitTexture, SPRITE_SCALE } from '../art.js';
 import {
-  titleText, uiText, ribbon, goTo, wipeIn, optionsButton, openOptions, iconButton, button,
+  titleText, uiText, ribbon, goTo, wipeIn, optionsButton, openOptions, iconButton, button, bake,
   drawPlayIcon, drawGearIcon, drawExitIcon, drawPauseIcon, SHOW_KEY_HINTS,
 } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
@@ -19,6 +19,7 @@ import {
 import Bot from '../game/Bot.js';
 import { pollPads, pad, padToast, BTN } from '../gamepads.js';
 import Particles from '../game/Particles.js';
+import Brush from '../game/Brush.js';
 import Hazards from '../game/Hazards.js';
 import Replay from '../game/Replay.js';
 import {
@@ -123,12 +124,12 @@ export default class GameScene extends Phaser.Scene {
     this.netGfx = this.add.graphics().setDepth(0.5);
     this.bigGoalGfx = this.add.graphics().setDepth(0.6);
     this.crowdGfx = this.add.graphics().setDepth(0.5);
-    this.shadows = this.add.graphics().setDepth(1);
+    this.shadows = new Brush(this, 1);
     this.dust = new Particles(this, 1.5);
-    this.trailGfx = this.add.graphics().setDepth(2);
+    this.trailGfx = new Brush(this, 2);
     // Normal blending: additive fire washes out to white over the bright grass.
     this.fire = new Particles(this, 2.5);
-    this.rings = this.add.graphics().setDepth(3);
+    this.rings = new Brush(this, 3);
 
     // p1 defends this.p1Side (the bottom goal unless they picked the top one), p2 the
     // other. Kits have no number: the eyes go there.
@@ -139,7 +140,7 @@ export default class GameScene extends Phaser.Scene {
     this.p2Name = p2Name;
     this.p1 = this.makePlayer(kitTexture(this, p1Kit, '', PLAYER_R), this.p1Side, p1Kit);
     this.p2 = this.makePlayer(kitTexture(this, p2Kit, '', PLAYER_R), this.p1Side === 'top' ? 'bottom' : 'top', p2Kit);
-    this.eyesGfx = this.add.graphics().setDepth(4.5);
+    this.eyesGfx = new Brush(this, 4.5);
 
     // The ball image sits in a container: the container stretches along the velocity,
     // the image inside spins.
@@ -354,7 +355,7 @@ export default class GameScene extends Phaser.Scene {
       this.hudRows[p === this.p1 ? 'p1' : 'p2'] = { x: kitX, y: rowY, score };
     }
     // The dash rings, redrawn every frame.
-    this.dashBars = this.add.graphics().setDepth(9.5);
+    this.dashBars = new Brush(this, 9.5);
 
     if (timed) {
       g.lineStyle(2, 0xffffff, 0.15);
@@ -389,9 +390,12 @@ export default class GameScene extends Phaser.Scene {
     g.fillRect(0, top - 400, GAME_W, barH + 400);
     g.fillStyle(COLORS.ink, 1);
     g.fillRect(0, top + barH - 8, GAME_W, 8);
-    g.fillRoundedRect(CENTER_X - 84, cy - 36, 168, 72, 18);
-    g.lineStyle(5, COLORS.yellow, 1);
-    g.strokeRoundedRect(CENTER_X - 84, cy - 36, 168, 72, 18);
+    const box = this.add.graphics({ x: CENTER_X, y: cy }).setDepth(8);
+    box.fillStyle(COLORS.ink, 1);
+    box.fillRoundedRect(-84, -36, 168, 72, 18);
+    box.lineStyle(5, COLORS.yellow, 1);
+    box.strokeRoundedRect(-84, -36, 168, 72, 18);
+    bake(this, box, 'hud-score-box', 88, 40);
 
     this.hudRows = {};
     for (const [key, dir] of [['p1', -1], ['p2', 1]]) {
@@ -404,7 +408,7 @@ export default class GameScene extends Phaser.Scene {
       this.hudRows[key] = { x: kitX, y: cy, score };
     }
     titleText(this, CENTER_X, cy, '-', 34).setDepth(9);
-    this.dashBars = this.add.graphics().setDepth(9.5);
+    this.dashBars = new Brush(this, 9.5);
     if (this.timeLeft !== null) {
       const { x, y, h, font, pad } = MOBILE_LAYOUT.clock;
       const bg = this.add.graphics();
@@ -422,11 +426,12 @@ export default class GameScene extends Phaser.Scene {
       bg.fillRoundedRect(0, 0, w, h, 20);
       bg.lineStyle(4, COLORS.yellow, 1);
       bg.strokeRoundedRect(0, 0, w, h, 20);
-      this.clockTag = this.add.container(x, top + barH + y, [bg, icon, this.clockText]).setDepth(9);
+      const tag = [bake(this, bg, `hud-clock-${Math.round(w)}`, w + 4, h + 4), bake(this, icon, 'hud-clock-icon', 20, 20), this.clockText];
+      this.clockTag = this.add.container(x, top + barH + y, tag).setDepth(9);
       this.clockTag.box = { right: x + w, bottom: y + h };
       this.updateClock();
     }
-    // The ball speed tag isn't shown on phones, but it's kept up to date like on a PC.
+    // The ball speed tag isn't shown on phones.
     this.speedText = this.add.text(0, 0, '', {}).setVisible(false);
     // On a phone this corner button is the pause: it opens only the pause menu (the options
     // are a button inside it), and tapping it again resumes.
@@ -447,7 +452,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.pitch === 'rain') {
       // Darker sky over everything, and drops falling over the screen (fixed camera).
       this.asUI(() => this.add.rectangle(0, 0, GAME_W, GAME_H, COLORS.ink, PITCH.rainTint).setOrigin(0).setDepth(1.9));
-      this.rainGfx = this.asUI(() => this.add.graphics().setDepth(7));
+      this.rainGfx = this.asUI(() => new Brush(this, 7));
       this.drops = Array.from({ length: PITCH.rainDrops }, () => ({
         x: Math.random() * (GAME_W + 200), y: Math.random() * GAME_H,
         len: 14 + Math.random() * 14, speed: 900 + Math.random() * 500,
@@ -695,9 +700,7 @@ export default class GameScene extends Phaser.Scene {
       const full = p.dash >= 1;
       const pulse = full ? 0.7 + 0.3 * Math.sin(now / 110) : 0.9;
       g.lineStyle(4, full ? COLORS.yellow : 0xffffff, pulse);
-      g.beginPath();
-      g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, p.dash), false);
-      g.strokePath();
+      g.strokeArc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, p.dash));
     }
   }
 
@@ -714,6 +717,9 @@ export default class GameScene extends Phaser.Scene {
 
   updateClock() {
     const secs = Math.ceil(Math.max(0, this.timeLeft) / 1000);
+    // Changing a text (even to the same colour) draws it all over again: only once a second.
+    if (secs === this.clockShown) return;
+    this.clockShown = secs;
     this.clockText.setText(`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`);
     this.clockText.setColor(secs <= 10 ? PALETTE.p2 : PALETTE.white);
   }
@@ -827,11 +833,10 @@ export default class GameScene extends Phaser.Scene {
     if (!this.stallText) this.stallText = titleText(this, 0, 0, '', 34).setDepth(6);
     const secs = Math.ceil(left / 1000);
     if (this.stallText.text !== String(secs)) {
-      this.stallText.setText(String(secs)).setScale(1.5);
+      this.stallText.setText(String(secs)).setColor(secs <= 2 ? PALETTE.p2 : PALETTE.yellow).setScale(1.5);
       this.tweens.add({ targets: this.stallText, scale: 1, duration: 200, ease: 'Back.Out' });
       sfx.tick();
     }
-    this.stallText.setColor(secs <= 2 ? PALETTE.p2 : PALETTE.yellow);
     this.stallText.setPosition(this.ball.x, this.ball.y - 38).setVisible(true);
   }
 
@@ -1485,8 +1490,8 @@ export default class GameScene extends Phaser.Scene {
       const bottom = this.add.rectangle(0, bottomY, GAME_W, bottomH, COLORS.ink, 0.92).setOrigin(0);
       const dot = this.add.circle(46, topY + topH / 2, 11, 0xff3040).setStrokeStyle(3, 0xffffff);
       const label = titleText(this, 72, topY + topH / 2, t('game.replay'), 36).setOrigin(0, 0.5);
-      const skip = uiText(this, GAME_W - 90, bottomY + bottomH / 2, t('game.skip'), 18, PALETTE.yellow).setOrigin(1, 0.5);
-      skip.setVisible(!this.mobile); // on a phone the touch button says it
+      // On a phone the touch button says it.
+      const skip = this.mobile ? null : uiText(this, GAME_W - 90, bottomY + bottomH / 2, t('game.skip'), 18, PALETTE.yellow).setOrigin(1, 0.5);
       if (this.mobile) {
         // Dot and word centered together on the screen.
         const dotGap = 34;
@@ -1503,7 +1508,7 @@ export default class GameScene extends Phaser.Scene {
         this.tweens.add({ targets: [bottom, skip], y: `-=${bottomH}`, duration: 250, ease: 'Cubic.Out' });
       }
       this.tweens.add({ targets: dot, alpha: 0.2, duration: 400, yoyo: true, repeat: -1 });
-      return this.add.container(0, 0, [top, bottom, dot, label, skip]).setDepth(15);
+      return this.add.container(0, 0, [top, bottom, dot, label, skip].filter(Boolean)).setDepth(15);
     });
     if (this.mobile) {
       const { w, h } = MOBILE_LAYOUT.skip;
@@ -2130,9 +2135,7 @@ export default class GameScene extends Phaser.Scene {
         this.rings.strokeCircle(p.x, p.y, r);
       } else if (p.dash > 0) {
         this.rings.lineStyle(3, 0xffffff, 0.35);
-        this.rings.beginPath();
-        this.rings.arc(p.x, p.y, r, -Math.PI / 2, -Math.PI / 2 + p.dash * Math.PI * 2);
-        this.rings.strokePath();
+        this.rings.strokeArc(p.x, p.y, r, -Math.PI / 2, -Math.PI / 2 + p.dash * Math.PI * 2);
       }
     }
     for (const p of [this.p1, this.p2]) {
@@ -2215,7 +2218,7 @@ export default class GameScene extends Phaser.Scene {
     if (!drawCrowd(this.crowdGfx, this.crowd, this.celebration, now)) this.celebration = null;
     this.updateCamera(realDt);
 
-    if (this.state === 'playing') this.speedText.setText(`x${(speed / BALL.baseSpeed).toFixed(1)}`);
+    if (this.state === 'playing' && !this.mobile) this.speedText.setText(`x${(speed / BALL.baseSpeed).toFixed(1)}`);
     if (this.state === 'playing') this.stats.topSpeed = Math.max(this.stats.topSpeed, speed / BALL.baseSpeed);
   }
 

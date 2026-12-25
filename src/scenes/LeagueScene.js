@@ -14,7 +14,7 @@ import { WORLD_LEAGUE_BY_ID } from '../league/worldTeams.js';
 import { flagTexture } from '../cup/flags.js';
 import { roundName } from '../cup/cup.js';
 import { drawBracket, drawTie, drawMatchList } from '../bracketView.js';
-import { loadCareer, saveCareer, careerNews } from '../career/career.js';
+import { loadCareer, saveCareer, careerNews, careerTurn, careerNext } from '../career/career.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
 import { tallY, STRETCH, GROW } from '../mobile.js';
@@ -64,6 +64,8 @@ export default class LeagueScene extends Phaser.Scene {
     this.world = isWorld(this.league);
     this.user = TEAM_BY_ID[this.league.userId];
     this.modal = null;
+    // In a career the cup may play first (or the season may be over).
+    this.waiting = this.career && !isFinished(this.league) && careerTurn() !== 'league';
 
     menuBackground(this, 0.62);
     this.content = this.add.container(0, 0);
@@ -82,7 +84,7 @@ export default class LeagueScene extends Phaser.Scene {
     backButton(this, () => (this.modal ? this.closeModal() : goTo(this, this.home())));
     this.drawFooter();
     this.render();
-    if (this.career) this.maybeShowNews();
+    if (this.career && !this.waiting) this.maybeShowNews();
 
     const onKey = (event) => {
       unlockAudio();
@@ -255,7 +257,7 @@ export default class LeagueScene extends Phaser.Scene {
   drawFooter() {
     const l = this.league;
     const btnY = tallY(1018);
-    const awaiting = this.awaitingBracket();
+    const awaiting = !this.waiting && this.awaitingBracket();
     const m = awaiting ? null : nextUserMatch(l);
 
     if (awaiting) {
@@ -287,10 +289,11 @@ export default class LeagueScene extends Phaser.Scene {
     // Footer buttons, left to right. Arrows / joystick move the yellow highlight and
     // Enter / A presses it; the main button starts highlighted.
     const footer = [];
-    if (isFinished(l)) {
+    if (isFinished(l) || this.waiting) {
+      const label = this.waiting ? 'career.goCup' : this.career ? 'career.continue' : 'league.new';
       this.viewBtn = button(this, CX - 220, btnY, 230, BTN_H, '', () => this.toggleView(), 20);
       footer.push([this.viewBtn, () => this.toggleView()]);
-      this.mainBtn = button(this, CX + 110, btnY, 360, BTN_H, t(this.career ? 'career.continue' : 'league.new'), () => this.mainAction(), 26);
+      this.mainBtn = button(this, CX + 110, btnY, 360, BTN_H, t(label), () => this.mainAction(), 26);
       footer.push([this.mainBtn, () => this.mainAction()]);
     } else if (this.b || this.world) {
       // Long seasons: the user can also let the computer play their match. A career's
@@ -388,12 +391,15 @@ export default class LeagueScene extends Phaser.Scene {
   }
 
   mainAction() {
+    // In a career the season goes on with whatever plays next.
+    if (this.career && (this.waiting || isFinished(this.league))) {
+      if (this.leaving) return;
+      sfx.confirm();
+      goTo(this, ...careerNext());
+      return;
+    }
     if (isFinished(this.league)) {
-      // In a career the season goes on (the hub works out what comes next).
-      if (this.career) {
-        sfx.confirm();
-        goTo(this, 'Career');
-      } else this.openResetModal();
+      this.openResetModal();
       return;
     }
     if (this.leaving) return;

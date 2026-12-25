@@ -10,13 +10,15 @@ import {
 import { sfx, unlockAudio } from '../sound.js';
 import { TEAM_BY_ID } from '../league/teams.js';
 import { NATION_BY_ID } from '../cup/nations.js';
-import { totalRounds } from '../league/league.js';
+import { totalRounds, isFinished as leagueOver } from '../league/league.js';
 import {
   loadCareer, syncCareer, nextSeason, clearCareer, careerLeague, currentEntry,
-  worldCupTier, worldCupName, CAREER_LEAGUE, CAREER_CUP, WORLD_CUP, clubLeague, seasonCupKind, nextCupKind,
+  worldCupTier, worldCupName, WORLD_CUP, clubLeague, nextCupKind,
+  careerCalendar, careerCup, careerNext, cupScreen, cupResult,
 } from '../career/career.js';
+import { isFinished as cupOver } from '../cup/clubCup.js';
+import { tile, tileIcon, fit, matchTile, drawCalendarIcon } from '../career/tiles.js';
 import { WORLD_LEAGUE_BY_ID } from '../league/worldTeams.js';
-import { EURO_KINDS } from '../cup/tournament.js';
 
 // The name of another country's league ("BRASIL"), by its id.
 const countryName = (country) => NATION_BY_ID[WORLD_LEAGUE_BY_ID[country].nation].short;
@@ -26,14 +28,16 @@ import { tallY, STRETCH, GROW } from '../mobile.js';
 
 const CX = GAME_W / 2;
 // Every y goes through tallY: on a phone the screen fills from top to bottom (src/mobile.js).
-const CARD = { x: 50, y: tallY(168), w: GAME_W - 100, h: 300 * STRETCH };
-// The tiles under the club card: the objective, what's played this season (or how it went)
-// and the trophies with the last seasons.
+const CARD = { x: 50, y: tallY(168), w: GAME_W - 100, h: 250 * STRETCH };
+// The tiles under the club card: the objective, the next match with the season's league and
+// cup under it (or how the season went) and the trophies with the last seasons.
 const TILE_X = CARD.x;
 const TILE_W = CARD.w;
 const TILE_GAP = 16;
-const OBJECTIVE = { y: tallY(492), h: 86 * STRETCH };
-const BODY = { y: tallY(598), h: 200 * STRETCH };
+const OBJECTIVE = { y: tallY(436), h: 80 * STRETCH };
+const BODY = { y: tallY(534), h: 264 * STRETCH };
+const NEXT = { x: TILE_X, y: BODY.y, w: TILE_W, h: 144 * STRETCH };
+const COMPS = { y: tallY(694), h: 104 * STRETCH };
 const HISTORY = { y: tallY(814), h: 160 * STRETCH };
 const BUTTONS_Y = tallY(1040);
 const S = STRETCH;
@@ -55,9 +59,10 @@ const drawCheckIcon = (g) => drawMark(g, 0x7dff6b, [[[-13, 1], [-4, 10], [13, -1
 const drawCrossIcon = (g) => drawMark(g, 0xff6b6b, [[[-10, -10], [10, 10]], [[10, -10], [-10, 10]]]);
 
 // Career hub: the club, the season, the board's objective and the prestige; what comes
-// next (the league, the cup) or how the season went; the trophies and the last seasons.
+// next (the next match, of the league or the cup, played at the same time) or how the season went; the trophies and the last seasons.
 // At the end of a season the main button opens the offers from other clubs (a sacked coach
-// must take one), and VITRINA shows the titles and the career's records.
+// must take one), CALENDARIO opens every match of the season (CalendarScene) and VITRINA
+// shows the titles and the career's records.
 // The league and the cup are played on their usual screens (with data.storage set to the
 // career's); coming back here moves the career on (syncCareer).
 export default class CareerScene extends Phaser.Scene {
@@ -102,7 +107,8 @@ export default class CareerScene extends Phaser.Scene {
       }
       const n = this.buttons.length;
       const c2 = event.code;
-      if (c2 === 'ArrowLeft' || c2 === 'KeyA') this.focusButton((this.focus + n - 1) % n);
+      if (c2 === 'KeyC') this.openCalendar();
+      else if (c2 === 'ArrowLeft' || c2 === 'KeyA') this.focusButton((this.focus + n - 1) % n);
       else if (c2 === 'ArrowRight' || c2 === 'KeyD') this.focusButton((this.focus + 1) % n);
       else if (c2 === 'Enter' || c2 === 'Space') this.buttons[this.focus].action();
       else if (c2 === 'Escape') goTo(this, 'Menu');
@@ -117,17 +123,17 @@ export default class CareerScene extends Phaser.Scene {
   drawClub() {
     const c = this.career;
     sportsCard(this, CARD);
-    const kit = this.add.image(CX - 190, CARD.y + CARD.h / 2 + 6, kitTexture(this, this.club.home, '10')).setScale(1.25 * GROW);
+    const kit = this.add.image(CX - 190, CARD.y + CARD.h / 2 + 6, kitTexture(this, this.club.home, '10')).setScale(1.1 * GROW);
     this.tweens.add({ targets: kit, y: kit.y - 10, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     const x = CX + 90;
-    titleText(this, x, CARD.y + 96 * S, this.club.short, F(this.club.short.length > 8 ? 44 : 54));
-    if (this.club.city) uiText(this, x, CARD.y + 146 * S, this.club.city.toUpperCase(), F(18), '#bfb3ff');
-    uiText(this, x, CARD.y + 190 * S, this.divisionOf(c.userId), F(24), PALETTE.yellow);
+    titleText(this, x, CARD.y + 74 * S, this.club.short, F(this.club.short.length > 8 ? 44 : 54));
+    if (this.club.city) uiText(this, x, CARD.y + 118 * S, this.club.city.toUpperCase(), F(18), '#bfb3ff');
+    uiText(this, x, CARD.y + 156 * S, this.divisionOf(c.userId), F(24), PALETTE.yellow);
     // Prestige, in a pill with a star.
     const g = this.add.graphics();
     const pw = 260 * GROW;
     const ph = 44 * GROW;
-    const py = CARD.y + 246 * S;
+    const py = CARD.y + 206 * S;
     g.fillStyle(COLORS.ink, 1);
     g.fillRoundedRect(x - pw / 2, py - ph / 2 + 4, pw, ph, ph / 2);
     g.fillStyle(COLORS.yellow, 1);
@@ -164,32 +170,12 @@ export default class CareerScene extends Phaser.Scene {
 
   // ---------- tiles ----------
 
-  // Shrinks a text (or image) that's wider than max.
   fit(obj, max) {
-    if (obj.width * obj.scaleX > max) obj.setScale(max / obj.width);
-    return obj;
+    return fit(obj, max);
   }
 
-  // Purple tile with the look of the menu cards. active: yellow border (what's played now);
-  // dim: darker (what isn't played).
-  tile(x, y, w, h, { active = false, dim = false } = {}) {
-    const g = this.add.graphics();
-    g.fillStyle(COLORS.ink, 1);
-    g.fillRoundedRect(x, y + 8, w, h, 24);
-    g.fillStyle(COLORS.purpleDark, 1);
-    g.fillRoundedRect(x, y, w, h, 24);
-    if (active) {
-      g.fillStyle(COLORS.purple, 1);
-      g.fillRoundedRect(x, y, w, h, 24);
-    }
-    g.fillStyle(0xffffff, dim ? 0.05 : 0.12);
-    g.fillRoundedRect(x + 12, y + 10, w - 24, 26, 12);
-    g.lineStyle(active ? 11 : 5, COLORS.ink, 1);
-    g.strokeRoundedRect(x, y, w, h, 24);
-    if (active) {
-      g.lineStyle(5, COLORS.yellow, 1);
-      g.strokeRoundedRect(x, y, w, h, 24);
-    }
+  tile(x, y, w, h, options) {
+    return tile(this, x, y, w, h, options);
   }
 
   // Dark circle with an icon: a texture's key, or a function that draws it on a Graphics.
@@ -204,15 +190,8 @@ export default class CareerScene extends Phaser.Scene {
     this.icon(x, y, r * 1.45, icon, iconScale);
   }
 
-  // An icon that fits in a square of that size (drawn ones use iconScale instead).
   icon(x, y, size, icon, iconScale = 1) {
-    if (typeof icon === 'function') {
-      const g = this.add.graphics({ x, y }).setScale(iconScale);
-      icon(g);
-      return g;
-    }
-    const image = this.add.image(x, y, icon);
-    return image.setScale(size / Math.max(image.width, image.height));
+    return tileIcon(this, x, y, size, icon, iconScale);
   }
 
   drawObjective() {
@@ -227,50 +206,66 @@ export default class CareerScene extends Phaser.Scene {
     this.fit(goal, TILE_X + TILE_W - 24 - x);
   }
 
-  // This season's two competitions side by side: the league and the cup. The one being
-  // played now has a yellow border and the "AHORA" tag.
+  // The next match (tapping it opens the calendar) and, under it, how the season's league
+  // and cup are going.
   drawNow() {
     const c = this.career;
     const league = careerLeague();
-    const inCup = c.phase === 'cup';
-    const zones = !inCup && league?.stage === 'zones';
+    const cup = careerCup(c);
+    this.next = careerCalendar(c).find((e) => e.next);
+    if (this.next) {
+      matchTile(this, NEXT, this.next, c.cupKind, { active: true });
+      this.nowTag(NEXT.x, NEXT.y, t('cal.next'));
+      const zone = this.add.zone(CX, NEXT.y + NEXT.h / 2, NEXT.w, NEXT.h).setInteractive({ useHandCursor: true });
+      zone.on('pointerdown', () => this.openCalendar());
+    }
+
     const total = league ? totalRounds(league) : 0;
+    const zones = league?.stage === 'zones';
     let leagueSub = t('career.tile.playoffs');
-    if (inCup) leagueSub = t('career.tile.done');
+    if (!league || leagueOver(league)) leagueSub = t('career.tile.done');
     else if (zones) leagueSub = t('career.tile.round', { n: league.round + 1, total });
     const w = (TILE_W - TILE_GAP) / 2;
     this.competitionTile(TILE_X, w, {
-      icon: 'standings', title: t('career.tile.league'), sub: leagueSub, active: !inCup, progress: zones ? league.round / total : 1,
+      icon: 'standings', title: t('career.tile.league'), sub: leagueSub, progress: zones ? league.round / total : 1,
     });
-    const kind = inCup ? c.cupKind : seasonCupKind(c);
-    this.competitionTile(TILE_X + w + TILE_GAP, w, kind
-      ? { icon: `${kind}Cup`, title: t(`clubCup.${kind}`), sub: t(inCup ? 'career.tile.playing' : 'career.tile.after'), active: inCup }
-      : { icon: 'trophy', title: t('career.tile.noCup'), sub: t('career.tile.noCupSub'), dim: true });
+    const x = TILE_X + w + TILE_GAP;
+    if (!cup) {
+      this.competitionTile(x, w, { icon: 'trophy', title: t('career.tile.noCup'), sub: t('career.tile.noCupSub'), dim: true });
+      return;
+    }
+    const out = cupOver(cup) || cup.eliminated;
+    const sub = out ? t(`career.cupRes.${cupResult(cup)}`) : t('career.tile.playing');
+    this.competitionTile(x, w, { icon: `${c.cupKind}Cup`, title: t(`clubCup.${c.cupKind}`), sub });
   }
 
-  competitionTile(x, w, { icon, title, sub, active = false, dim = false, progress = null }) {
-    const { y, h } = BODY;
-    const cx = x + w / 2;
-    this.tile(x, y, w, h, { active, dim });
-    const art = this.icon(cx, y + h * 0.35, h * 0.46, icon);
+  // A competition: its icon on the left, its name and how it's going.
+  competitionTile(x, w, { icon, title, sub, dim = false, progress = null }) {
+    const { y, h } = COMPS;
+    this.tile(x, y, w, h, { dim });
+    const size = h * 0.62;
+    const art = this.icon(x + 18 + size / 2, y + h / 2, size, icon);
     if (dim) art.setTint(0x3a2a78).setAlpha(0.7);
-    this.fit(titleText(this, cx, y + h * 0.69, title, F(24), dim ? '#bfb3ff' : PALETTE.titleFill), w - 36);
-    this.fit(uiText(this, cx, y + h * 0.83, sub, F(16), active ? PALETTE.yellow : '#bfb3ff'), w - 36);
-    if (progress !== null) {
-      const g = this.add.graphics();
-      const bw = w - 60;
-      const bh = 10 * GROW;
-      const by = y + h * 0.915 - bh / 2;
-      g.fillStyle(COLORS.ink, 1);
-      g.fillRoundedRect(cx - bw / 2 - 3, by - 3, bw + 6, bh + 6, bh / 2 + 3);
-      const done = bw * Math.min(1, progress);
-      if (done >= bh) {
-        g.fillStyle(COLORS.yellow, 1);
-        g.fillRoundedRect(cx - bw / 2, by, done, bh, bh / 2);
-      }
+    const left = x + size + 30;
+    const max = x + w - 18 - left;
+    this.fit(titleText(this, left, y + h * 0.34, title, F(23), dim ? '#bfb3ff' : PALETTE.titleFill).setOrigin(0, 0.5), max);
+    this.fit(uiText(this, left, y + h * 0.63, sub, F(16), '#bfb3ff').setOrigin(0, 0.5), max);
+    if (progress === null) return;
+    const g = this.add.graphics();
+    const bh = 9 * GROW;
+    const by = y + h * 0.84 - bh / 2;
+    g.fillStyle(COLORS.ink, 1);
+    g.fillRoundedRect(left - 3, by - 3, max + 6, bh + 6, bh / 2 + 3);
+    const done = max * Math.min(1, progress);
+    if (done >= bh) {
+      g.fillStyle(COLORS.yellow, 1);
+      g.fillRoundedRect(left, by, done, bh, bh / 2);
     }
-    if (!active) return;
-    const tag = uiText(this, 0, 0, t('career.tile.now'), F(15), PALETTE.ink).setStroke(PALETTE.ink, 0);
+  }
+
+  // Yellow tag over a tile's corner.
+  nowTag(x, y, label) {
+    const tag = uiText(this, 0, 0, label, F(15), PALETTE.ink).setStroke(PALETTE.ink, 0);
     const tw = tag.width + 28;
     const th = 28 * GROW;
     const g = this.add.graphics();
@@ -278,8 +273,8 @@ export default class CareerScene extends Phaser.Scene {
     g.fillRoundedRect(-tw / 2, -th / 2, tw, th, 10);
     g.lineStyle(4, COLORS.ink, 1);
     g.strokeRoundedRect(-tw / 2, -th / 2, tw, th, 10);
-    const pop = this.add.container(x + tw / 2 + 14, y + 6, [g, tag]).setAngle(-4);
-    this.tweens.add({ targets: pop, scale: 1.08, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const pop = this.add.container(x + tw / 2 + 14, y - 2, [g, tag]).setAngle(-2);
+    this.tweens.add({ targets: pop, scale: 1.06, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   }
 
   // How the season went: the league, the board's verdict, the cup and what's next.
@@ -389,15 +384,16 @@ export default class CareerScene extends Phaser.Scene {
     else if (c.phase === 'summary' && c.worldCup?.status === 'offered') label = t('career.wc.go');
     else if (c.phase === 'summary' && c.worldCup?.status === 'playing') label = t('career.wc.play');
     else if (c.phase === 'summary') label = t(c.fired ? 'career.pickClub' : 'career.next');
-    else if (c.phase === 'cup') label = t('career.play.cup');
+    else if (c.phase === 'cup' || this.next?.comp === 'cup') label = t('career.play.cup');
     else label = t('career.play.league');
     const h = 82 * GROW;
-    const quit = this.smallButton(132, 164, h, t('common.quit'), drawExitIcon, () => this.openQuit());
-    const cabinet = this.smallButton(310, 164, h, t('career.cabinet'), 'trophy', () => this.openCabinet());
-    const main = button(this, 588, BUTTONS_Y, 350, h, label, () => this.mainAction(), F(26));
+    const quit = this.smallButton(112, 124, h, t('common.quit'), drawExitIcon, () => this.openQuit());
+    const cabinet = this.smallButton(246, 124, h, t('career.cabinet'), 'trophy', () => this.openCabinet());
+    const calendar = this.smallButton(380, 124, h, t('cal.title'), drawCalendarIcon, () => this.openCalendar());
+    const main = button(this, 613, BUTTONS_Y, 314, h, label, () => this.mainAction(), F(26));
     main.setPrimary(true);
     const mainText = main.container.list[1].setX(26);
-    this.fit(mainText, 262);
+    this.fit(mainText, 226);
     const play = this.add.graphics({ x: 26 - (mainText.width * mainText.scaleX) / 2 - 30, y: 0 }).setScale(1.2);
     drawPlayIcon(play);
     main.container.add(play);
@@ -405,10 +401,11 @@ export default class CareerScene extends Phaser.Scene {
     this.buttons = [
       { btn: quit, action: () => this.openQuit() },
       { btn: cabinet, action: () => this.openCabinet() },
+      { btn: calendar, action: () => this.openCalendar() },
       { btn: main, action: () => this.mainAction() },
     ];
     if (SHOW_FOCUS) this.buttons.forEach((b, i) => b.btn.zone.on('pointerover', () => this.focusButton(i)));
-    this.focusButton(2, true);
+    this.focusButton(3, true);
   }
 
   // A secondary button: its icon over a small label.
@@ -445,10 +442,16 @@ export default class CareerScene extends Phaser.Scene {
         goTo(this, 'Career');
       }
     } else if (c.phase === 'cup') {
-      goTo(this, EURO_KINDS.includes(c.cupKind) ? 'Tournament' : 'ClubCup', { kind: c.cupKind, storage: CAREER_CUP });
+      goTo(this, ...cupScreen(c));
     } else {
-      goTo(this, 'League', { storage: CAREER_LEAGUE });
+      goTo(this, ...careerNext());
     }
+  }
+
+  openCalendar() {
+    if (this.leaving || this.modal) return;
+    sfx.confirm();
+    goTo(this, 'Calendar');
   }
 
   // ---------- panels ----------

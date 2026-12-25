@@ -56,11 +56,9 @@ export function drawEyes(g, p, ball, now, mood) {
     if (mood === 'happy') {
       // "^" shaped closed eyes.
       g.lineStyle(3.5 * k, INK, 1);
-      g.beginPath();
-      g.moveTo(ex - px * 5 * k + dx * 1, ey - py * 5 * k + dy * 1);
-      g.lineTo(ex + dx * 4 * k, ey + dy * 4 * k);
-      g.lineTo(ex + px * 5 * k + dx * 1, ey + py * 5 * k + dy * 1);
-      g.strokePath();
+      const top = { x: ex + dx * 4 * k, y: ey + dy * 4 * k };
+      g.lineBetween(ex - px * 5 * k + dx * 1, ey - py * 5 * k + dy * 1, top.x, top.y);
+      g.lineBetween(top.x, top.y, ex + px * 5 * k + dx * 1, ey + py * 5 * k + dy * 1);
       continue;
     }
     if (blinking) {

@@ -1,8 +1,10 @@
 // Career mode: the user is the coach of a club (Primera, B Nacional or one of their own)
 // and plays season after season. Each season is the club's league (saved under
-// LEAGUE_KEYS.career) and then, if the club qualified the season before, one of the two
-// club cups (src/cup/clubCup.js, saved under CUP_KEY). The other division is simulated, so
-// clubs go up and down on both sides.
+// LEAGUE_KEYS.career) and, if the club qualified the season before, one of the two club
+// cups (src/cup/clubCup.js, saved under CAREER_CUP), both at the same time: the calendar
+// (src/career/calendar.js) says which one plays next. In the first season the clubs of the
+// last real cups are in them. The other division is simulated, so clubs go up and down on
+// both sides.
 //   Primera: the playoff finalists and the next best of the whole table (CAREER.libPlaces
 //     in all, the last one through the preliminary round) go to next season's Copa Gloria
 //     Eterna; the next CAREER.sudPlaces to the Copa Sudamérica. The last
@@ -36,12 +38,15 @@ import {
 import { NATIONS } from '../cup/nations.js';
 import {
   newClubCup, loadClubCup, saveClubCup, clearClubCup, isFinished as cupOver,
+  nextUserMatch as nextClubCupMatch, simulateToEnd as simulateClubCup,
 } from '../cup/clubCup.js';
-import { ARG_LIB, ARG_SUD } from '../cup/clubs.js';
+import { ARG_LIB, ARG_SUD, cupClubs } from '../cup/clubs.js';
 import {
   newTournament, loadTournament, saveTournament, euroCupClubs, EURO_KINDS,
+  nextUserMatch as nextTournamentMatch, simulateToEnd as simulateTournament, simulateRound as simulateTournamentRound,
 } from '../cup/tournament.js';
-import { mainStandings } from '../league/league.js';
+import { mainStandings, simulateToEnd as simulateLeague } from '../league/league.js';
+import { nextCompetition, currentWeek, seasonCalendar } from './calendar.js';
 import { WORLD_LEAGUES, WORLD_LEAGUE_BY_ID } from '../league/worldTeams.js';
 import { CAREER, LEAGUE_B, WORLD_RULES } from '../config.js';
 
@@ -111,13 +116,18 @@ function placesFrom(country, order) {
   return places;
 }
 
-// Before a season has been played there: the strongest clubs take the places.
-function placesByStrength(country) {
+// Before a season has been played there: in South America, the clubs that are in the cups'
+// own lists (the last real ones, src/cup/clubs.js); in Europe, the strongest.
+function firstPlaces(country) {
   const order = [...WORLD_LEAGUE_BY_ID[country].teams].sort((x, y) => TEAM_BY_ID[y].strength - TEAM_BY_ID[x].strength);
-  return { country, order, places: placesFrom(country, order) };
+  const places = placesFrom(country, order);
+  for (const kind of ['lib', 'sud']) {
+    if (places[kind]) places[kind] = order.filter((id) => cupClubs(kind).includes(id));
+  }
+  return { country, order, places };
 }
 
-// The cup the user's club plays this season after the league (places won last season), or null.
+// The cup the user's club plays this season (places won last season), or null.
 export function seasonCupKind(career) {
   const user = career.userId;
   if (clubLeague(user)) {
@@ -170,7 +180,7 @@ function startSeason(career) {
   if (division === 'W') {
     const country = clubLeague(career.userId);
     // The places of this season's cups: last season's table, if it was this league.
-    if (career.abroadCups?.country !== country) career.abroadCups = placesByStrength(country);
+    if (career.abroadCups?.country !== country) career.abroadCups = firstPlaces(country);
     saveLeague(newLeague(career.userId, career.difficulty, career.hazards, { format: 'world', country, storage: CAREER_LEAGUE }));
   } else {
     saveLeague(newLeague(career.userId, career.difficulty, career.hazards, {
@@ -178,8 +188,11 @@ function startSeason(career) {
     }));
   }
   career.phase = 'league';
-  career.cupKind = null;
   career.objective = boardObjective(career);
+  career.calendar = true;
+  career.cupFrom = 0;
+  career.cupKind = seasonCupKind(career);
+  if (career.cupKind) createCup(career, career.cupKind);
   saveCareer(career);
 }
 
@@ -237,19 +250,80 @@ export function careerCup(career) {
   return EURO_KINDS.includes(career.cupKind) ? loadTournament(career.cupKind, CAREER_CUP) : loadClubCup(career.cupKind, CAREER_CUP);
 }
 
-// Moves the career on when its league or its cup has ended (CareerScene calls it every
-// time it opens). Returns true if something changed.
+// Careers saved before the calendar played the cup after the league: if the league is still
+// on, its cup starts now, with its matches spread over what's left of the season.
+function addCalendar(career) {
+  if (career.calendar || career.phase !== 'league') return;
+  const league = careerLeague();
+  if (!league) return;
+  career.calendar = true;
+  career.cupFrom = currentWeek(career, league);
+  career.cupKind = seasonCupKind(career);
+  if (career.cupKind) createCup(career, career.cupKind);
+  saveCareer(career);
+}
+
+// Plays the league or the cup without the user while they have no match in it: they're
+// out, or they rest a round.
+function playWithoutUser(career, league, cup) {
+  if (league && !leagueOver(league) && !nextUserMatch(league)) simulateLeague(league);
+  if (!cup) return;
+  const euro = EURO_KINDS.includes(career.cupKind);
+  const next = euro ? nextTournamentMatch : nextClubCupMatch;
+  while (!cupOver(cup) && !next(cup)) {
+    if (!euro) simulateClubCup(cup);
+    else if (cup.eliminated) simulateTournament(cup);
+    else simulateTournamentRound(cup);
+  }
+}
+
+// What the user plays next: 'league', 'cup' or null. Screens of the league and the cup use
+// it to know if it's their turn.
+export function careerTurn() {
+  const career = loadCareer();
+  if (!career || career.phase !== 'league' || !career.calendar) return null;
+  return nextCompetition(career, careerLeague(), careerCup(career));
+}
+
+// The screen where the career goes on, [scene, data]: the competition that plays next, or
+// the hub when the season (or the career) is over.
+export function careerNext() {
+  const career = loadCareer();
+  if (!career) return ['Menu', {}];
+  syncCareer(career);
+  const turn = careerTurn();
+  if (turn === 'league') return ['League', { storage: CAREER_LEAGUE }];
+  if (turn === 'cup') return cupScreen(career);
+  return ['Career', {}];
+}
+
+export function cupScreen(career) {
+  return [EURO_KINDS.includes(career.cupKind) ? 'Tournament' : 'ClubCup', { kind: career.cupKind, storage: CAREER_CUP }];
+}
+
+export function careerCalendar(career) {
+  return seasonCalendar(career, careerLeague(), careerCup(career));
+}
+
+// Moves the career on (CareerScene calls it every time it opens): plays what the user isn't
+// in and, when both the league and the cup have ended, finishes the season. Returns true if
+// something changed.
 export function syncCareer(career) {
   if (career.status !== 'playing') return false;
+  addCalendar(career);
   if (career.phase === 'league') {
     const league = careerLeague();
-    if (league && leagueOver(league)) {
-      finishLeague(career, league);
+    const cup = careerCup(career);
+    playWithoutUser(career, league, cup);
+    if (league && leagueOver(league) && (!cup || cupOver(cup))) {
+      finishLeague(career, league, cup);
       return true;
     }
   } else if (career.phase === 'cup') {
+    // A career from before the calendar, in its cup (the league is already in the records).
     const cup = careerCup(career);
     if (cup && cupOver(cup)) {
+      addRecords(career, playedMatches(career).filter((m) => m.comp === 'cup'));
       finishCup(career, cup);
       return true;
     }
@@ -263,13 +337,13 @@ export function syncCareer(career) {
   return false;
 }
 
-// The user's league is over: the other division is simulated, promotions and relegations
-// are applied, next season's cup places are worked out, and the season goes on with this
-// season's cup if the club is in one.
-function finishLeague(career, league) {
+// The league and the cup are over: the other division is simulated, promotions and
+// relegations are applied, next season's cup places are worked out, and then the cup.
+function finishLeague(career, league, cup) {
+  addRecords(career, playedMatches(career));
   const division = userDivision(career);
   if (division === 'W') {
-    finishWorldLeague(career, league);
+    finishWorldLeague(career, league, cup);
     return;
   }
   const primera = division === 'A' ? league : simulateSeason('primera', career.divisions.A);
@@ -285,7 +359,6 @@ function finishLeague(career, league) {
   const up = b.promoted;
 
   const user = career.userId;
-  addRecords(career, leagueMatches(league));
   const entry = {
     season: career.season, club: user, division, objective: career.objective, cup: null, cupResult: null,
     champion: false, promoted: false, relegated: false, playoffs: false, nextCup: null,
@@ -329,21 +402,18 @@ function finishLeague(career, league) {
     saveCareer(career);
     return;
   }
-  // This season's cup (the places won last season).
-  const kind = career.cups.lib.includes(user) ? 'lib' : career.cups.sud.includes(user) ? 'sud' : null;
-  if (kind) startCup(career, kind);
+  if (cup) finishCup(career, cup);
   else endSeason(career);
   saveCareer(career);
 }
 
 // Another country's league is over: its places for next season's cups, the trophy and
 // the board's verdict (going down there gets the coach sacked: there's no B to go to).
-function finishWorldLeague(career, league) {
+function finishWorldLeague(career, league, cup) {
   const user = career.userId;
   const country = clubLeague(user);
   const order = mainStandings(league).map((r) => r.id);
   const places = placesFrom(country, order);
-  addRecords(career, leagueMatches(league));
   const entry = {
     season: career.season, club: user, division: 'W', country, objective: career.objective, cup: null, cupResult: null,
     position: order.indexOf(user) + 1, champion: league.champion === user || league.champion2 === user,
@@ -360,16 +430,12 @@ function finishWorldLeague(career, league) {
   career.failedInRow = entry.objectiveMet ? 0 : career.failedInRow + 1;
   career.history.push(entry);
   career.nextAbroad = { country, order, places };
-  const kind = seasonCupKind(career);
-  if (kind) startCup(career, kind);
+  if (cup) finishCup(career, cup);
   else endSeason(career);
   saveCareer(career);
 }
 
-function startCup(career, kind) {
-  career.phase = 'cup';
-  career.cupKind = kind;
-  career.history[career.history.length - 1].cup = kind;
+function createCup(career, kind) {
   const settings = { difficulty: career.difficulty, hazards: career.hazards, storage: CAREER_CUP };
   if (EURO_KINDS.includes(kind)) {
     // The European cups take this league's clubs from the career's table.
@@ -386,8 +452,8 @@ function startCup(career, kind) {
 function finishCup(career, cup) {
   const user = career.userId;
   const entry = career.history[career.history.length - 1];
+  entry.cup = cup.kind;
   entry.cupResult = cupResult(cup);
-  addRecords(career, cupMatches(cup));
   if (cup.champion === user) {
     career.trophies.push({ season: career.season, kind: cup.kind, club: user });
     const points = CAREER.prestige[cup.kind];
@@ -556,44 +622,12 @@ function emptyRecords() {
   };
 }
 
-// The user's matches of a finished league, in the order they were played: [{ gf, ga, rival }].
-function leagueMatches(league) {
-  const user = league.userId;
-  const list = [];
-  for (const round of league.results) {
-    for (const m of round) {
-      if (m.home === user) list.push({ gf: m.hg, ga: m.ag, rival: m.away });
-      else if (m.away === user) list.push({ gf: m.ag, ga: m.hg, rival: m.home });
-    }
-  }
-  for (const round of league.rounds) list.push(...tieMatches(round, user));
-  return list;
-}
-
-function cupMatches(cup) {
-  const user = cup.userId;
-  const list = tieMatches(cup.prelim ?? [], user);
-  for (const md of cup.groupResults) {
-    for (const m of md) {
-      if (m.home === user) list.push({ gf: m.hg, ga: m.ag, rival: m.away });
-      else if (m.away === user) list.push({ gf: m.ag, ga: m.hg, rival: m.home });
-    }
-  }
-  for (const round of cup.rounds) list.push(...tieMatches(round, user));
-  return list;
-}
-
-// Knockout ties the user played. A draw settled on penalties counts as a draw; a
-// home-and-away tie (club cups: l1 / l2) counts each leg as a match.
-function tieMatches(ties, user) {
-  const list = [];
-  for (const m of ties) {
-    if ((m.a !== user && m.b !== user) || m.ag === null) continue;
-    for (const g of m.legs === 2 ? [m.l1, m.l2].filter(Boolean) : [m]) {
-      list.push(m.a === user ? { gf: g.ag, ga: g.bg, rival: m.b } : { gf: g.bg, ga: g.ag, rival: m.a });
-    }
-  }
-  return list;
+// The user's matches of the season (league and cup), in the order they were played:
+// [{ comp, gf, ga, rival }]. A match settled on penalties counts as a draw.
+function playedMatches(career) {
+  return careerCalendar(career).filter((e) => e.played).map(({ comp, userIsHome, hg, ag, rival }) => ({
+    comp, rival, gf: userIsHome ? hg : ag, ga: userIsHome ? ag : hg,
+  }));
 }
 
 function addRecords(career, matches) {
@@ -624,9 +658,9 @@ function addRecords(career, matches) {
   }
 }
 
-// How far the user got in a cup: 'champion', 'final', 'semis', 'quarters', 'r16', 'groups'
+// How far the user got (or is) in a cup: 'champion', 'final', 'semis', 'quarters', 'r16', 'groups'
 // or 'prelim'.
-function cupResult(cup) {
+export function cupResult(cup) {
   if (cup.champion === cup.userId) return 'champion';
   const rounds = cup.rounds.filter((r) => r.some((m) => m.a === cup.userId || m.b === cup.userId));
   if (rounds.length) {

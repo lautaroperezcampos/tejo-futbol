@@ -24,7 +24,7 @@ import {
 export const CLUB_CUP_KEYS = { lib: 'tejo-futbol-copa-continental-v1', sud: 'tejo-futbol-copa-sur-v1' };
 const GROUP_NAMES = 'ABCDEFGH';
 // Home and away in a group of 4: [i, j] are positions in the group.
-const GROUP_SCHEDULE = [
+export const GROUP_SCHEDULE = [
   [[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]],
   [[1, 0], [3, 2]], [[2, 0], [3, 1]], [[3, 0], [2, 1]],
 ];

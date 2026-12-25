@@ -8,6 +8,7 @@
 // coordinates.
 import { GAME_W, COLORS, MOBILE_LAYOUT } from '../config.js';
 import { titleText } from '../ui.js';
+import Brush from './Brush.js';
 import { touchInverted, vibrate } from '../mobile.js';
 import { t } from '../i18n.js';
 
@@ -22,7 +23,7 @@ export default class TouchControls {
     this.bg.fillRect(0, band.top + offsetY, GAME_W, band.bottom - band.top + 400);
     this.bg.fillStyle(COLORS.ink, 1);
     this.bg.fillRect(0, band.top + offsetY, GAME_W, 8);
-    this.g = scene.add.graphics().setDepth(30);
+    this.g = new Brush(scene, 30);
     this.kickLabel = titleText(scene, 0, 0, t('touch.kick'), 34).setDepth(31);
     this.dashLabel = titleText(scene, 0, 0, t('touch.dash'), 26).setDepth(31);
 
@@ -177,8 +178,6 @@ export default class TouchControls {
     this.dashLabel.setPosition(pos.dash.x, dashY).setAlpha(ready ? 1 : 0.6);
     // The charge ring: fills clockwise from the top, yellow when full.
     g.lineStyle(9, ready ? COLORS.yellow : 0xffffff, ready ? 1 : 0.8);
-    g.beginPath();
-    g.arc(pos.dash.x, dashY, dash.r + 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, charge), false);
-    g.strokePath();
+    g.strokeArc(pos.dash.x, dashY, dash.r + 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, charge));
   }
 }

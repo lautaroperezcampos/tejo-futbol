@@ -115,6 +115,32 @@ export function menuBackground(scene, shade = 0) {
   if (shade) scene.add.rectangle(0, top, GAME_W, height, COLORS.ink, shade).setOrigin(0);
 }
 
+// Turns a Graphics that won't change any more into an image: a Graphics works out its
+// curves again on every frame. halfW, halfH: how far the drawing goes from the Graphics'
+// 0,0 on each side. key: the texture's name (the same drawing always uses the same one).
+export function bake(scene, g, key, halfW, halfH) {
+  const scale = 2; // drawn at double size, so it stays sharp if it grows
+  if (!scene.textures.exists(key)) {
+    // The same drawing, moved so that all of it falls inside the texture.
+    const { x, y, commandBuffer } = g;
+    g.commandBuffer = [];
+    g.translateCanvas(halfW * scale, halfH * scale).scaleCanvas(scale, scale);
+    g.commandBuffer.push(...commandBuffer);
+    g.setPosition(0, 0).generateTexture(key, Math.ceil(halfW * 2 * scale), Math.ceil(halfH * 2 * scale));
+    g.setPosition(x, y);
+  }
+  const image = scene.add.image(g.x, g.y, key).setScale(1 / scale).setDepth(g.depth);
+  g.destroy();
+  return image;
+}
+
+// A number for each drawing function (their names aren't kept in the final version).
+const iconIds = new Map();
+function iconId(drawIcon) {
+  if (!iconIds.has(drawIcon)) iconIds.set(drawIcon, iconIds.size);
+  return iconIds.get(drawIcon);
+}
+
 export function titleText(scene, x, y, text, size, color = PALETTE.titleFill) {
   return scene.add.text(x, y, text, {
     fontFamily: FONTS.title,
@@ -205,6 +231,7 @@ export function button(scene, x, y, w, h, label, onClick, fontSize = 26) {
   let focused = false;
   let primary = false;
   let pressed = false;
+  let look = null; // whether the text was last drawn as active
 
   const draw = () => {
     const active = pressed || primary || (SHOW_FOCUS && focused);
@@ -217,8 +244,10 @@ export function button(scene, x, y, w, h, label, onClick, fontSize = 26) {
     bg.fillRoundedRect(-w / 2 + 8, -h / 2 + 5, w - 16, h * 0.32, 9);
     bg.lineStyle(5, COLORS.ink, 1);
     bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 16);
-    text.setColor(active ? PALETTE.ink : PALETTE.white);
-    text.setStroke(PALETTE.ink, active ? 0 : 6);
+    // Every change draws the whole text again: only when it's needed, and all at once.
+    if (active === look) return;
+    look = active;
+    text.setStyle({ color: active ? PALETTE.ink : PALETTE.white, stroke: PALETTE.ink, strokeThickness: active ? 0 : 6 });
   };
   const setActive = (active) => {
     focused = active;
@@ -605,8 +634,6 @@ export function optionsButton(scene, x, y, scale = 1, onOpen = () => openOptions
   const r = 30;
   const g = scene.add.graphics();
   const badge = scene.add.graphics({ x: r * 0.72, y: r * 0.72 });
-  const container = scene.add.container(x, y, [g, badge]).setScale(scale);
-
   g.fillStyle(COLORS.ink, 1);
   g.fillCircle(0, 5, r);
   g.fillStyle(COLORS.purple, 1);
@@ -616,6 +643,8 @@ export function optionsButton(scene, x, y, scale = 1, onOpen = () => openOptions
   g.lineStyle(4, COLORS.ink, 1);
   g.strokeCircle(0, 0, r);
   drawIcon(g);
+  const face = bake(scene, g, `round-${iconId(drawIcon)}`, r + 4, r + 8);
+  const container = scene.add.container(x, y, [face, badge]).setScale(scale);
 
   const drawBadge = () => {
     badge.clear();

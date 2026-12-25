@@ -139,15 +139,16 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
 - **Clubes de otros países:** juegan la liga de su país con su sistema. Los lugares de copa
   de esa liga (los de "Copas de Europa" y de las ligas de Sudamérica) llevan a la Copa
   Libertad / Copa Sudamérica (Sudamérica) o a la Copa de Campeones / Copa Europa (Europa),
-  que se juegan después de la liga; en la primera temporada van los clubes más fuertes.
+  que se juegan durante la liga; en la primera temporada van los clubes de las últimas copas
+  (en Europa, los más fuertes).
   Ganar la copa chica da lugar en la grande del año siguiente. Esas ligas no tienen segunda
   división: si tu club desciende, te echan. Objetivo: los 2 más fuertes de la liga, "salir
   campeón"; hasta la cantidad de lugares de copa, "clasificar a una copa"; el resto, "no
   descender". Ganar la Copa de Campeones suma +30 de prestigio y la Copa Europa +18.
-- **Cada temporada:** primero la liga de tu división (la Primera o la B Nacional, igual que
-  en sus modos). Si el año anterior clasificaste, después jugás la **Copa Libertad** o la
-  **Copa Sudamérica**. En la primera temporada juegan las copas los clubes que vienen por
-  defecto. La otra división se simula entera, así que en las dos se sube y se baja.
+- **Cada temporada:** la liga de tu división (la Primera o la B Nacional, igual que en sus
+  modos) y, si el año anterior clasificaste, la **Copa Libertad** o la **Copa Sudamérica**,
+  las dos **al mismo tiempo**: la liga los domingos y la copa los miércoles. En la primera
+  temporada juegan las copas los clubes que vienen por defecto (los de las últimas reales). La otra división se simula entera, así que en las dos se sube y se baja.
 - **Clasificación a las copas** (tabla general de Primera, las dos zonas juntas): los dos
   finalistas y los siguientes mejores, 7 en total, van a la Libertad (el 7º arranca en la
   fase previa); los 6 siguientes, a la Sudamérica. Ganar la Sudamérica también da lugar
@@ -183,8 +184,12 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
   arranca con el cartel **¡CLÁSICO!** y los dos equipos en el medio de la cancha, la tribuna
   saltando, y la cuenta regresiva espera a que se vaya el cartel. La hinchada está más
   caliente: el canto de "vamos perdiendo" arranca antes y se repite más seguido.
-- La pantalla de la carrera muestra el club, la temporada, el objetivo, el prestigio, qué se
-  juega ahora (o cómo te fue al terminar la temporada), los títulos y las últimas temporadas.
+- **Calendario:** un mes por vez, con cada partido en su día (camiseta del rival, resultado,
+  color de la liga o de la copa y el próximo en amarillo). Al tocar un día se ve el partido;
+  los que dependen de clasificar aparecen "a definir". En Sudamérica la temporada va de
+  febrero a noviembre y en Europa, de agosto a mayo.
+- La pantalla de la carrera muestra el club, la temporada, el objetivo, el prestigio, el
+  próximo partido (o cómo te fue al terminar la temporada), los títulos y las últimas temporadas.
   **ABANDONAR** borra la carrera (pregunta antes).
 - Se guarda aparte: no toca la liga, las copas ni el editor.
 

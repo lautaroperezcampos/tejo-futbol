@@ -117,10 +117,19 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   hinchada usa `CLASSIC_CROWD` de `src/config.js`. Se guarda en
   `tejo-futbol-carrera-v1`, aparte de todo lo demás. `syncCareer` avanza la carrera cuando
   terminan su liga o su copa.
+- `src/career/calendar.js` — el calendario de la carrera: la liga (domingos) y la copa
+  (miércoles) se juegan al mismo tiempo, en fechas reales (`CAREER.calendar`). Cada
+  competencia tiene sus lugares en orden (fechas, rondas, ida y vuelta) con una fecha fija, y
+  `nextCompetition` dice cuál va. Solo lee; la carrera la mueve `career.js`: `careerTurn` (a
+  cuál le toca), `careerNext` (la pantalla donde sigue) y `syncCareer` (simula lo que el
+  usuario no juega y cierra la temporada cuando terminan las dos). Si no es su turno
+  (`this.waiting`), `LeagueScene` y `CupScene` muestran "SEGUIR CON LA COPA / LA LIGA". Las
+  carreras guardadas de antes suman su copa en lo que queda de la temporada (`addCalendar`).
+- `src/scenes/CalendarScene.js` — la pantalla del calendario: un mes por vez y, abajo, el
+  partido elegido. Lo que comparte con `CareerScene` está en `src/career/tiles.js`.
 - `src/scenes/CareerScene.js` — la pantalla de la carrera: club, temporada, objetivo,
-  prestigio, qué se juega ahora o el resumen de la temporada, títulos y botones. Todo va en
-  tarjetas con íconos (`tile`, `badge`, `icon`): objetivo, liga y copa (borde amarillo y "AHORA" en
-  la que se juega) y vitrina. La liga y la
+  prestigio, el próximo partido con la liga y la copa abajo (o el resumen de la temporada),
+  títulos y botones. Todo va en tarjetas con íconos (`tile`, `badge`, `icon`). La liga y la
   copa se juegan en `LeagueScene` y `ClubCupScene` con la `storage` de la carrera: ahí el
   botón de volver va a `Career`, no se puede abandonar y al terminar el botón dice "CONTINUAR
   LA CARRERA".
@@ -206,7 +215,12 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
 - `src/game/juice.js` — efectos: ojitos, red que se mueve, tribuna que salta, textos
   flotantes y detección de tiros al arco. La tribuna son imágenes de la hoja `fans` (`art.js`) en una
   capa que solo se muestra en el festejo: no dibujarla con `Graphics`, cuesta 20 ms por cuadro.
-- `src/game/Particles.js` — partículas livianas (polvo, pasto, fuego) dibujadas en un Graphics.
+- `src/game/Brush.js` — dibuja lo que cambia en cada cuadro del partido (ojos, aros, sombras,
+  partículas, controles táctiles) con imágenes ya hechas; se usa como un `Graphics`. **No usar
+  `Graphics` en el partido para cosas que se redibujan en cada cuadro** (recalcula cada círculo
+  punto por punto y baja los FPS); lo que no cambia se pasa a imagen con `bake()` de
+  `src/ui.js`. Tampoco llamar a `setText` / `setColor` en cada cuadro: solo si cambió.
+- `src/game/Particles.js` — partículas livianas (polvo, pasto, fuego) dibujadas con un Brush.
 - `src/game/Replay.js` — graba los últimos segundos para la repetición del gol.
 - `src/game/Hazards.js` — power-ups opcionales (hielo, jabón, arco gigante, hongo y poción):
   aparición, choque con la pelota (se los lleva `ball.lastTouch`, el último que la tocó),

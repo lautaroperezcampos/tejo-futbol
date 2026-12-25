@@ -140,6 +140,8 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
   fechas y **Mundial cada 4 temporadas**: según el prestigio te ofrecen dirigir una
   selección en la copa de 48. Mucho prestigio: podés elegir cualquiera de las 48. Prestigio
   medio: la mitad (las menos fuertes). Poco: unas pocas, de las más débiles.
+- [x] 47. En prueba: calendario de la carrera (liga y copa al mismo tiempo, con fechas) y más
+  cuadros por segundo en los partidos.
 
 ## Ideas para después
 - Controles táctiles para celular.

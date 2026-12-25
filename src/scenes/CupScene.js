@@ -10,6 +10,7 @@ import {
   loadCup, clearCup, nextUserMatch, recordUserMatch, simulateToEnd, groupStandings,
   currentRound, roundName, stageLabel, isFinished,
 } from '../cup/cup.js';
+import { careerTurn, careerNext, CAREER_CUP } from '../career/career.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
 import { tallY, STRETCH, GROW } from '../mobile.js';
@@ -125,6 +126,8 @@ export default class CupScene extends Phaser.Scene {
     }
     this.user = this.team(this.cup.userId);
     this.modal = null;
+    // In a career the league may play first (the World Cup is played on its own).
+    this.waiting = this.storage === CAREER_CUP && !this.logic.isFinished(this.cup) && careerTurn() === 'league';
 
     menuBackground(this, 0.62);
     this.content = this.add.container(0, 0);
@@ -222,9 +225,8 @@ export default class CupScene extends Phaser.Scene {
     const items = [];
     this.viewBtn = button(this, 130, btnY, 200, BTN_H, '', () => this.cycleView(), 19);
     items.push([this.viewBtn, () => this.cycleView()]);
-    if (this.logic.isFinished(c) && this.inCareer) {
-      // The career goes on from its hub.
-      const next = button(this, 500, btnY, 420, BTN_H, t('career.continue'), () => this.continueCareer(), 24);
+    if (this.waiting || (this.logic.isFinished(c) && this.inCareer)) {
+      const next = button(this, 500, btnY, 420, BTN_H, t(this.waiting ? 'career.goLeague' : 'career.continue'), () => this.continueCareer(), 24);
       items.push([next, () => this.continueCareer()]);
     } else if (this.logic.isFinished(c)) {
       const again = button(this, 500, btnY, 420, BTN_H, t('cup.new'), () => this.openResetModal(), 24);
@@ -248,7 +250,7 @@ export default class CupScene extends Phaser.Scene {
   continueCareer() {
     if (this.leaving) return;
     sfx.confirm();
-    goTo(this, 'Career');
+    goTo(this, ...(this.storage === CAREER_CUP ? careerNext() : ['Career', {}]));
   }
 
   focusFooter(index, silent = false) {
