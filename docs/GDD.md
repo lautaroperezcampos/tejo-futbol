@@ -269,10 +269,10 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
 
 ## Copa de naciones
 - 48 selecciones elegidas por historia y presente, repartidas como un Mundial de 48:
-  16 de Europa, 8 de Sudamérica, 6 de Norte y Centroamérica, 9 de África, 8 de Asia y
+  16 de Europa, 8 de Sudamérica, 5 de Norte y Centroamérica, 10 de África, 8 de Asia y
   1 de Oceanía. Colores reales (Croacia con cuadros); cada una tiene su fuerza y su
   bandera real. Noruega, Escocia, República Checa y Bosnia reemplazaron a Italia, Dinamarca,
-  Polonia y Serbia.
+  Polonia y Serbia; RD Congo, Sudáfrica y Cabo Verde, a Nigeria, Camerún y Jamaica.
 - Selector estilo FIFA: pestañas por confederación, una tarjeta grande con la bandera,
   la camiseta, el nivel, las estrellas y las Copas del Mundo ganadas, y abajo la tira de
   banderas de esa confederación. ← → recorre las 48 y ↑ ↓ pasa de una fila de banderas a

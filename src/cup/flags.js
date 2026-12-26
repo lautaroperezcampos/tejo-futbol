@@ -380,6 +380,31 @@ const FLAGS = {
     star(c, w * 0.58, h / 2, h * 0.09, '#d21034', 5, 0.42, Math.PI);
   },
   costamarfil: (c, w, h) => vBands(c, w, h, ['#ff8200', '#ffffff', '#009e60']),
+  congo: (c, w, h) => {
+    rect(c, 0, 0, w, h, '#007fff');
+    for (const [color, width] of [['#f7d618', 0.34], ['#ce1021', 0.22]]) {
+      c.strokeStyle = color;
+      c.lineWidth = h * width;
+      c.beginPath();
+      c.moveTo(0, h);
+      c.lineTo(w, 0);
+      c.stroke();
+    }
+  },
+  sudafrica: (c, w, h) => {
+    hBands(c, w, h, ['#e03c31', '#007749', '#001489']);
+    c.fillStyle = '#000000';
+    c.beginPath();
+    c.moveTo(0, h * 0.15);
+    c.lineTo(w * 0.35, h / 2);
+    c.lineTo(0, h * 0.85);
+    c.fill();
+  },
+  caboverde: (c, w, h) => {
+    rect(c, 0, 0, w, h, '#003893');
+    rect(c, 0, h * 0.5, w, h * 0.25, '#ffffff');
+    rect(c, 0, h * 0.58, w, h * 0.09, '#cf2027');
+  },
   tunez: (c, w, h) => {
     rect(c, 0, 0, w, h, '#e70013');
     circle(c, w / 2, h / 2, h * 0.26, '#ffffff');

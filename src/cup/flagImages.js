@@ -55,6 +55,9 @@ import no from 'flag-icons/flags/4x3/no.svg?url';
 import gbSct from 'flag-icons/flags/4x3/gb-sct.svg?url';
 import ba from 'flag-icons/flags/4x3/ba.svg?url';
 import cz from 'flag-icons/flags/4x3/cz.svg?url';
+import cd from 'flag-icons/flags/4x3/cd.svg?url';
+import za from 'flag-icons/flags/4x3/za.svg?url';
+import cv from 'flag-icons/flags/4x3/cv.svg?url';
 
 // Nation id (src/cup/nations.js) -> its flag file.
 const FILES = {
@@ -65,6 +68,7 @@ const FILES = {
   senegal: sn, nigeria: ng, camerun: cm, egipto: eg, ghana: gh, argelia: dz, costamarfil: ci, tunez: tn,
   japon: jp, corea: kr, iran: ir, australia: au, arabia: sa, qatar: qa, irak: iq, uzbekistan: uz,
   nzelanda: nz, noruega: no, escocia: gbSct, bosnia: ba, chequia: cz,
+  congo: cd, sudafrica: za, caboverde: cv,
   // Not among the 48 nations: only for their clubs in the cups of America.
   bolivia: bo, venezuela: ve,
 };
