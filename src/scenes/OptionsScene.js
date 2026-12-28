@@ -1,10 +1,10 @@
 import * as Phaser from 'phaser';
-import { GAME_W, GAME_H, COLORS, STUDIO_LOGO } from '../config.js';
+import { GAME_W, GAME_H, COLORS, STUDIO_LOGO, MOBILE_LAYOUT } from '../config.js';
 import {
   titleText, uiText, button, iconButton, controlsPanel, creditsPanel, openSoundPanel, drawGamepadIcon,
   drawSpeakerIcon, drawGlobeIcon, drawStarIcon, centerOnTallScreen, backButton, SHOW_KEY_HINTS,
 } from '../ui.js';
-import { MOBILE, touchInverted, setTouchInverted, GROW } from '../mobile.js';
+import { MOBILE, touchInverted, setTouchInverted, SCREEN_H } from '../mobile.js';
 import {
   sfx, unlockAudio, getChannel, isMuted, iconLevel, toggleMute, onVolumeChange,
 } from '../sound.js';
@@ -14,10 +14,10 @@ import {
 } from '../i18n.js';
 
 const CX = GAME_W / 2;
-// On a tall phone screen the card is wider and GROW times taller (src/mobile.js), centred.
-const G = GROW;
-const CARD = G > 1
-  ? { x: 50, y: (GAME_H - 700 * G) / 2, w: GAME_W - 100, h: 700 * G }
+// On a phone the card takes the screen's width and is up to 1.6 times taller, centred.
+const G = MOBILE ? Math.min(1.6, (SCREEN_H - MOBILE_LAYOUT.panelPad * 2) / 700) : 1;
+const CARD = MOBILE
+  ? { x: (GAME_W - MOBILE_LAYOUT.panelW) / 2, y: (GAME_H - 700 * G) / 2, w: MOBILE_LAYOUT.panelW, h: 700 * G }
   : { x: 110, y: 210, w: GAME_W - 220, h: 700 };
 const LANGUAGE = 2; // index of the language row
 const CREDITS = 3;

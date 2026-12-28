@@ -142,6 +142,8 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
   medio: la mitad (las menos fuertes). Poco: unas pocas, de las más débiles.
 - [x] 47. En prueba: calendario de la carrera (liga y copa al mismo tiempo, con fechas) y más
   cuadros por segundo en los partidos.
+- [x] 48. En prueba: joystick fijo, PATEAR entero en pantalla y todas las ventanas más grandes
+  en el celu.
 
 ## Ideas para después
 - Controles táctiles para celular.

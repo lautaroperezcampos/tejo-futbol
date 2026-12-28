@@ -6,6 +6,7 @@ import { makeTextures, kitTexture } from '../art.js';
 import {
   titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, menuBackground, backButton,
   sportsCard, starsOf, SHOW_FOCUS, drawStarIcon, drawExitIcon, drawPlayIcon,
+  fitWidth, growWindow, confirmWindow,
 } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { TEAM_BY_ID } from '../league/teams.js';
@@ -24,7 +25,7 @@ import { WORLD_LEAGUE_BY_ID } from '../league/worldTeams.js';
 const countryName = (country) => NATION_BY_ID[WORLD_LEAGUE_BY_ID[country].nation].short;
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
-import { tallY, STRETCH, GROW } from '../mobile.js';
+import { MOBILE, tallY, STRETCH, GROW } from '../mobile.js';
 
 const CX = GAME_W / 2;
 // Every y goes through tallY: on a phone the screen fills from top to bottom (src/mobile.js).
@@ -459,7 +460,7 @@ export default class CareerScene extends Phaser.Scene {
   // A dark layer and a card over the screen; the back button (and Esc) closes it.
   openPanel(height, title, sub = '') {
     const top = GAME_H / 2 - height / 2;
-    const w = 660;
+    const w = MOBILE ? 620 : 660; // on a phone growPanel makes it all bigger
     const dim = this.add.rectangle(0, -GAME_H, GAME_W, GAME_H * 3, COLORS.ink, 0.8).setOrigin(0).setInteractive();
     const card = this.add.graphics();
     card.fillStyle(COLORS.ink, 1);
@@ -468,11 +469,18 @@ export default class CareerScene extends Phaser.Scene {
     card.fillRoundedRect(CX - w / 2, top, w, height, 26);
     card.lineStyle(5, COLORS.ink, 1);
     card.strokeRoundedRect(CX - w / 2, top, w, height, 26);
-    const parts = [dim, card, titleText(this, CX, top + 56, title, 40)];
-    if (sub) parts.push(uiText(this, CX, top + 104, sub, 18, PALETTE.yellow));
-    parts.push(backButton(this, () => this.closeModal()));
-    this.modal = { sel: 0, buttons: [], parts, top };
+    const parts = [dim, card, fitWidth(titleText(this, CX, top + 56, title, 40), w - 40)];
+    if (sub) parts.push(fitWidth(uiText(this, CX, top + 104, sub, 18, PALETTE.yellow), w - 40));
+    const back = backButton(this, () => this.closeModal());
+    parts.push(back);
+    this.modal = { sel: 0, buttons: [], parts, top, fixed: [dim, back], box: { w, top, h: height } };
     return this.modal;
+  }
+
+  // Once the panel is complete.
+  growPanel() {
+    const { parts, fixed, box } = this.modal;
+    growWindow(parts.filter((p) => !fixed.includes(p)), box);
   }
 
   addToModal(...parts) {
@@ -508,6 +516,7 @@ export default class CareerScene extends Phaser.Scene {
       modal.buttons.push(stay);
     }
     modal.actions = [...offers.map((id) => () => this.takeOffer(id)), ...(c.fired ? [] : [() => this.takeOffer(null)])];
+    this.growPanel();
     modal.sel = modal.buttons.length - 1;
     this.selectModal(modal.sel);
   }
@@ -543,45 +552,39 @@ export default class CareerScene extends Phaser.Scene {
         ? t('career.rec.bestWin', { gf: r.bestWin.gf, ga: r.bestWin.ga, team: TEAM_BY_ID[r.bestWin.rival]?.short ?? '', season: r.bestWin.season })
         : t('career.rec.noWin'),
     ];
-    const height = 250 + lines.length * 36 + records.length * 36;
+    // On a phone the lines are bigger and have more room between them.
+    const l = MOBILE ? { gap: 50, size: 23, max: 580 } : { gap: 36, size: 19, max: 600 };
+    const height = 250 + (lines.length + records.length) * l.gap;
     const modal = this.openPanel(height, t('career.cabinet.title'), t('career.trophies', { n: c.trophies.length }));
     modal.parts.forEach((p) => p.setDepth(100));
     let y = modal.top + 150;
     lines.forEach((line) => {
-      const txt = uiText(this, CX, y, line, 19);
-      if (txt.width > 600) txt.setScale(600 / txt.width);
-      this.addToModal(txt);
-      y += 36;
+      this.addToModal(fitWidth(uiText(this, CX, y, line, l.size), l.max));
+      y += l.gap;
     });
     y += 20;
     this.addToModal(uiText(this, CX, y, t('career.cabinet.records'), 17, '#bfb3ff'));
     y += 40;
     records.forEach((line) => {
-      const txt = uiText(this, CX, y, line, 18, PALETTE.cyan);
-      if (txt.width > 600) txt.setScale(600 / txt.width);
-      this.addToModal(txt);
-      y += 36;
+      this.addToModal(fitWidth(uiText(this, CX, y, line, l.size - 1, PALETTE.cyan), l.max));
+      y += l.gap;
     });
+    this.growPanel();
   }
 
   // Abandoning throws the career away, so it asks first ("NO" selected by default).
   openQuit() {
     if (this.modal || this.leaving) return;
     sfx.select();
-    const dim = this.add.rectangle(0, -GAME_H, GAME_W, GAME_H * 3, COLORS.ink, 0.75).setOrigin(0).setInteractive();
-    const panel = this.add.graphics();
-    panel.fillStyle(COLORS.ink, 1);
-    panel.fillRoundedRect(CX - 316, 400, 632, 330, 26);
-    panel.fillStyle(COLORS.purpleDark, 1);
-    panel.fillRoundedRect(CX - 310, 394, 620, 330, 24);
-    panel.lineStyle(5, COLORS.ink, 1);
-    panel.strokeRoundedRect(CX - 310, 394, 620, 330, 24);
-    const heading = titleText(this, CX, 470, t('career.quitTitle'), 36);
-    const text = uiText(this, CX, 555, t('career.quitDetail', { team: this.club.short, season: this.career.season }), 19).setLineSpacing(6);
-    const no = button(this, CX - 150, 655, 260, 64, t('common.noKeep'), () => this.closeModal(), 22);
-    const yes = button(this, CX + 150, 655, 260, 64, t('common.yesQuit'), () => this.confirmQuit(), 22);
-    this.modal = { sel: 0, quit: true, buttons: [no, yes], parts: [dim, panel, heading, text, no.container, no.zone, yes.container, yes.zone] };
-    for (const part of this.modal.parts) part.setDepth(100);
+    const win = confirmWindow(this, {
+      title: t('career.quitTitle'),
+      detail: t('career.quitDetail', { team: this.club.short, season: this.career.season }),
+      no: t('common.noKeep'),
+      yes: t('common.yesQuit'),
+      onNo: () => this.closeModal(),
+      onYes: () => this.confirmQuit(),
+    });
+    this.modal = { sel: 0, quit: true, ...win };
     this.selectModal(0);
   }
 

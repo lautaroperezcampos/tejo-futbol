@@ -1,10 +1,10 @@
 // Shared cartoon UI pieces: chunky outlined text, buttons, the purple ribbon banner and
 // the striped wipe used between screens.
-import { COLORS, PALETTE, FONTS, GAME_W, GAME_H, BOT_LEVELS, CREATORS, STUDIO_LOGO } from './config.js';
+import { COLORS, PALETTE, FONTS, GAME_W, GAME_H, BOT_LEVELS, CREATORS, STUDIO_LOGO, MOBILE_LAYOUT } from './config.js';
 import { t, botLevelName } from './i18n.js';
 import { startLoop, stopLoop } from './music.js';
 import { unlockAudio, sfx, isMuted, toggleMute, onVolumeChange } from './sound.js';
-import { MOBILE, vibrate, tallY } from './mobile.js';
+import { MOBILE, vibrate, tallY, SCREEN_H } from './mobile.js';
 
 // A short squish when something is tapped, so the finger feels it (and a tiny buzz on
 // phones). setTimeout instead of a tween: tweens are stopped on the pause screen.
@@ -421,12 +421,15 @@ export function iconButton(scene, x, y, w, h, { title, sub = '', color = COLORS.
   badge.fillCircle(iconX, 0, h / 2 - 8);
   badge.lineStyle(4, COLORS.ink, 1);
   badge.strokeCircle(iconX, 0, h / 2 - 8);
-  const icon = scene.add.graphics({ x: iconX, y: 0 });
+  // Taller than the usual 92 (on a phone): the icon and the texts grow with it.
+  const k = Math.max(1, h / 92);
+  const icon = scene.add.graphics({ x: iconX, y: 0 }).setScale(k);
   drawIcon?.(icon);
   const textX = iconX + h / 2 + 4;
-  const label = scene.add.text(textX, sub ? -11 : 0, title, { fontFamily: FONTS.title, fontSize: '26px' }).setOrigin(0, 0.5);
-  const subText = scene.add.text(textX, 20, sub, {
-    fontFamily: FONTS.ui, fontStyle: '900', fontSize: '15px', color: PALETTE.white, stroke: PALETTE.ink, strokeThickness: 4,
+  const room = w / 2 - 16 - textX;
+  const label = scene.add.text(textX, 0, title, { fontFamily: FONTS.title, fontSize: `${Math.round(26 * k)}px` }).setOrigin(0, 0.5);
+  const subText = scene.add.text(textX, 20 * k, sub, {
+    fontFamily: FONTS.ui, fontStyle: '900', fontSize: `${Math.round(15 * k)}px`, color: PALETTE.white, stroke: PALETTE.ink, strokeThickness: 4,
   }).setOrigin(0, 0.5);
   const container = scene.add.container(x, y, [bg, badge, icon, label, subText]);
   const zone = scene.add.zone(x, y, w, h).setInteractive({ useHandCursor: true });
@@ -464,10 +467,73 @@ export function iconButton(scene, x, y, w, h, { title, sub = '', color = COLORS.
   const setLabel = (t, s = sub) => {
     label.setText(t);
     subText.setText(s);
-    label.setY(s ? -11 : 0);
+    place(s);
+  };
+  const place = (s) => {
+    label.setY(s ? -11 * k : 0);
+    fitWidth(label, room);
+    fitWidth(subText, room);
   };
   setActive(false);
+  place(sub);
   return { container, zone, icon, setActive, setLabel };
+}
+
+// Shrinks a text that's wider than `max`.
+export function fitWidth(text, max) {
+  return text.setScale(text.width > max ? max / text.width : 1);
+}
+
+// On a phone, a window drawn at its usual size grows to take almost the whole width of the
+// screen (less if it wouldn't fit in height), around the middle of the screen. parts: what
+// it's made of (not the dark layer nor the back button); w, top, h: the card's box.
+export function growWindow(parts, { w, top, h }) {
+  if (!MOBILE) return;
+  const { panelW, panelPad } = MOBILE_LAYOUT;
+  const scale = Math.min(panelW / w, (SCREEN_H - panelPad * 2) / h);
+  const middle = top + h / 2;
+  const sharpen = (part) => {
+    part.list?.forEach(sharpen);
+    if (part.type === 'Text') part.setResolution(Math.max(1, scale));
+  };
+  for (const part of parts) {
+    part.setPosition(GAME_W / 2 + (part.x - GAME_W / 2) * scale, GAME_H / 2 + (part.y - middle) * scale);
+    part.setScale(part.scaleX * scale, part.scaleY * scale);
+    sharpen(part);
+  }
+}
+
+// "¿Seguro?" window: a title, what's going to happen and two buttons, NO first. On a phone
+// it's bigger and the buttons go one under the other. The scene handles the keys. Returns
+// { buttons: [no, yes], parts }.
+export function confirmWindow(scene, { title, detail, no, yes, onNo, onYes }) {
+  const cx = GAME_W / 2;
+  const l = MOBILE
+    ? { w: MOBILE_LAYOUT.panelW, h: 640, title: 54, titleY: 100, text: 28, textY: 230, spacing: 12, bw: 620, bh: 108, font: 34 }
+    : { w: 620, h: 330, title: 40, titleY: 76, text: 19, textY: 161, spacing: 6, bw: 260, bh: 64, font: 22 };
+  const top = MOBILE ? (GAME_H - l.h) / 2 : 394;
+  // The dim layer swallows clicks so nothing behind the window reacts.
+  const dim = scene.add.rectangle(0, -GAME_H, GAME_W, GAME_H * 3, COLORS.ink, 0.75).setOrigin(0).setInteractive();
+  const card = scene.add.graphics();
+  card.fillStyle(COLORS.ink, 1);
+  card.fillRoundedRect(cx - l.w / 2 - 6, top + 6, l.w + 12, l.h, 26);
+  card.fillStyle(COLORS.purpleDark, 1);
+  card.fillRoundedRect(cx - l.w / 2, top, l.w, l.h, 24);
+  card.lineStyle(5, COLORS.ink, 1);
+  card.strokeRoundedRect(cx - l.w / 2, top, l.w, l.h, 24);
+  const heading = fitWidth(titleText(scene, cx, top + l.titleY, title, l.title), l.w - 50);
+  const text = fitWidth(uiText(scene, cx, top + l.textY, detail, l.text).setLineSpacing(l.spacing), l.w - 50);
+  const at = MOBILE
+    ? [{ x: cx, y: top + 395 }, { x: cx, y: top + 530 }]
+    : [{ x: cx - 150, y: top + 261 }, { x: cx + 150, y: top + 261 }];
+  const buttons = [[no, onNo], [yes, onYes]].map(([label, action], i) => {
+    const btn = button(scene, at[i].x, at[i].y, l.bw, l.bh, label, action, l.font);
+    fitWidth(btn.container.list[1], l.bw - 24);
+    return btn;
+  });
+  const parts = [dim, card, heading, text, ...buttons.flatMap((b) => [b.container, b.zone])];
+  for (const part of parts) part.setDepth(100);
+  return { buttons, parts };
 }
 
 // Opens the sound settings (SoundScene) over `scene`, which stays paused until they close.
@@ -821,8 +887,8 @@ export function controlsPanel(scene, onClose) {
 // its key presses to panel.key(code). Returns { container, key(code), close() }.
 export function creditsPanel(scene, onClose) {
   const cx = GAME_W / 2;
-  const left = 90;
-  const width = GAME_W - 180;
+  const left = MOBILE ? 130 : 90; // narrower on a phone, where growWindow makes it all bigger
+  const width = GAME_W - left * 2;
   const top = 250;
   const height = 620;
 
@@ -850,6 +916,7 @@ export function creditsPanel(scene, onClose) {
   ok.setPrimary(true);
   parts.push(ok.container, ok.zone);
 
+  growWindow(parts.slice(1), { w: width, top, h: height });
   const container = scene.add.container(0, 0, parts).setDepth(900);
   let closed = false;
   const close = () => {

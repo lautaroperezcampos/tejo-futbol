@@ -1,5 +1,7 @@
 import * as Phaser from 'phaser';
-import { GAME_W, GAME_H, COLORS, PALETTE, FONTS } from '../config.js';
+import {
+  GAME_W, GAME_H, COLORS, PALETTE, FONTS, MOBILE_LAYOUT,
+} from '../config.js';
 import {
   titleText, uiText, button, centerOnTallScreen, backButton, SHOW_KEY_HINTS,
 } from '../ui.js';
@@ -9,11 +11,31 @@ import {
 import { playSound } from '../music.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
+import { MOBILE, SCREEN_H } from '../mobile.js';
 
 const CX = GAME_W / 2;
-const CARD = { x: 50, y: 220, w: GAME_W - 100, h: 690 };
-const ROW = { first: 400, gap: 96, h: 80 };
-const BAR = { left: 345, seg: 22, gap: 3 }; // ten segments, one per 10 %
+// On a phone it's bigger: the bar goes under its label and takes the whole width. S squeezes
+// it a bit on a short screen.
+const S = MOBILE ? Math.min(1, (SCREEN_H - MOBILE_LAYOUT.panelPad * 2) / 1090) : 1;
+const L = MOBILE
+  ? {
+    card: { x: (GAME_W - MOBILE_LAYOUT.panelW) / 2, y: (GAME_H - 1090 * S) / 2, w: MOBILE_LAYOUT.panelW, h: 1090 * S },
+    row: { first: 262 * S, gap: 214 * S, h: 200 * S },
+    // y, ramp...: from the middle of the row; segH: the first segment's height and what each adds.
+    bar: { left: 122, seg: 52, gap: 6, y: 78 * S, segH: 50 * S, ramp: 4.5 * S, zoneY: 46 * S, zoneH: 104 * S, arrow: 48, arrowGap: 42, arrowW: 72 },
+    title: { y: 82 * S, size: 80 }, label: { y: -66 * S, size: 34 }, sub: { y: -30 * S, size: 20 }, percent: { y: -52 * S, size: 40 },
+    mute: { y: 872 * S, h: 100 * S, size: 30 }, done: { y: 1000 * S, w: 420, h: 104 * S, size: 38 },
+  }
+  : {
+    card: { x: 50, y: 220, w: GAME_W - 100, h: 690 },
+    row: { first: 180, gap: 96, h: 80 },
+    bar: { left: 345, seg: 22, gap: 3, y: 20, segH: 18, ramp: 2.4, zoneY: 0, zoneH: 80, arrow: 22, arrowGap: 26, arrowW: 40 },
+    title: { y: 70, size: 60 }, label: { y: -11, size: 22 }, sub: { y: 17, size: 13 }, percent: { y: 0, size: 20 },
+    mute: { y: 472, h: 66, size: 22 }, done: { y: 568, w: 240, h: 64, size: 26 },
+  };
+const CARD = L.card;
+const ROW = { ...L.row, first: CARD.y + L.row.first };
+const BAR = L.bar; // ten segments, one per 10 %
 // Each label and the line under it come from src/lang/ (sound.<ch> and sound.<ch>.sub).
 const SLIDERS = ['music', 'crowd', 'sfx'];
 const MUTE_ROW = SLIDERS.length;
@@ -52,13 +74,13 @@ export default class SoundScene extends Phaser.Scene {
     g.strokeRoundedRect(x, y, w, h, 28);
     // Clicks on the card land here instead of on the dim layer, which closes it.
     this.add.zone(CX, y + h / 2, w, h).setInteractive();
-    titleText(this, CX, y + 70, t('options.sound'), 60);
+    titleText(this, CX, y + L.title.y, t('options.sound'), L.title.size);
     backButton(this, () => this.close());
 
     this.rows = SLIDERS.map((ch, i) => this.makeSlider(ch, ROW.first + i * ROW.gap, i));
-    this.muteBtn = button(this, CX, ROW.first + MUTE_ROW * ROW.gap + 4, w - 100, 66, '', () => this.pressMute(), 22);
+    this.muteBtn = button(this, CX, y + L.mute.y, w - 100, L.mute.h, '', () => this.pressMute(), L.mute.size);
     this.muteBtn.zone.on('pointerover', () => this.setFocus(MUTE_ROW));
-    this.doneBtn = button(this, CX, ROW.first + DONE_ROW * ROW.gap + 4, 240, 64, t('common.ready'), () => this.close(), 26);
+    this.doneBtn = button(this, CX, y + L.done.y, L.done.w, L.done.h, t('common.ready'), () => this.close(), L.done.size);
     this.doneBtn.zone.on('pointerover', () => this.setFocus(DONE_ROW));
     uiText(this, CX, y + h - 28, t('sound.hint'), 14, '#bfb3ff').setVisible(SHOW_KEY_HINTS);
 
@@ -89,19 +111,19 @@ export default class SoundScene extends Phaser.Scene {
   // Label + ◀ [ten segments] ▶ + percentage. Every part is clickable.
   makeSlider(ch, y, index) {
     const bg = this.add.graphics();
-    uiText(this, CARD.x + 40, y - 11, t(`sound.${ch}`), 22).setOrigin(0, 0.5);
-    uiText(this, CARD.x + 40, y + 17, t(`sound.${ch}.sub`), 13, '#bfb3ff').setOrigin(0, 0.5);
+    uiText(this, CARD.x + 40, y + L.label.y, t(`sound.${ch}`), L.label.size).setOrigin(0, 0.5);
+    uiText(this, CARD.x + 40, y + L.sub.y, t(`sound.${ch}.sub`), L.sub.size, '#bfb3ff').setOrigin(0, 0.5);
     const bar = this.add.graphics();
-    const percent = this.add.text(CARD.x + CARD.w - 40, y, '', {
-      fontFamily: FONTS.title, fontSize: '20px', color: PALETTE.white, stroke: PALETTE.ink, strokeThickness: 5,
+    const percent = this.add.text(CARD.x + CARD.w - 40, y + L.percent.y, '', {
+      fontFamily: FONTS.title, fontSize: `${L.percent.size}px`, color: PALETTE.white, stroke: PALETTE.ink, strokeThickness: 5,
     }).setOrigin(1, 0.5);
 
     const rowZone = this.add.zone(CX, y, CARD.w - 40, ROW.h).setInteractive();
     rowZone.on('pointerover', () => this.setFocus(index));
     const barW = 10 * BAR.seg + 9 * BAR.gap;
-    for (const [dir, ax] of [[-1, BAR.left - 26], [1, BAR.left + barW + 26]]) {
-      const arrow = titleText(this, ax, y, dir < 0 ? '◀' : '▶', 22, PALETTE.yellow);
-      const zone = this.add.zone(ax, y, 40, ROW.h).setInteractive({ useHandCursor: true });
+    for (const [dir, ax] of [[-1, BAR.left - BAR.arrowGap], [1, BAR.left + barW + BAR.arrowGap]]) {
+      const arrow = titleText(this, ax, y + BAR.zoneY, dir < 0 ? '◀' : '▶', BAR.arrow, PALETTE.yellow);
+      const zone = this.add.zone(ax, y + BAR.zoneY, BAR.arrowW, BAR.zoneH).setInteractive({ useHandCursor: true });
       zone.on('pointerover', () => this.setFocus(index));
       zone.on('pointerdown', () => {
         this.setFocus(index, true);
@@ -112,7 +134,7 @@ export default class SoundScene extends Phaser.Scene {
     // Clicking a segment sets that level (the first one again turns it off).
     for (let i = 0; i < 10; i++) {
       const sx = BAR.left + i * (BAR.seg + BAR.gap) + BAR.seg / 2;
-      const zone = this.add.zone(sx, y, BAR.seg + BAR.gap, ROW.h).setInteractive({ useHandCursor: true });
+      const zone = this.add.zone(sx, y + BAR.zoneY, BAR.seg + BAR.gap, BAR.zoneH).setInteractive({ useHandCursor: true });
       zone.on('pointerover', () => this.setFocus(index));
       zone.on('pointerdown', () => {
         const level = (i + 1) / 10;
@@ -160,11 +182,11 @@ export default class SoundScene extends Phaser.Scene {
       row.bar.clear();
       for (let i = 0; i < 10; i++) {
         const sx = BAR.left + i * (BAR.seg + BAR.gap);
-        const segH = 18 + i * 2.4; // a little ramp, like a volume meter
+        const segH = BAR.segH + i * BAR.ramp; // a little ramp, like a volume meter
         row.bar.fillStyle(COLORS.ink, 1);
-        row.bar.fillRoundedRect(sx, row.y + 20 - segH + 3, BAR.seg, segH, 5);
+        row.bar.fillRoundedRect(sx, row.y + BAR.y - segH + 3, BAR.seg, segH, 5);
         row.bar.fillStyle(i < on ? (muted ? 0x8a84a8 : COLORS.yellow) : 0x3a2a78, 1);
-        row.bar.fillRoundedRect(sx, row.y + 20 - segH, BAR.seg, segH, 5);
+        row.bar.fillRoundedRect(sx, row.y + BAR.y - segH, BAR.seg, segH, 5);
       }
       row.percent.setText(muted ? t('sound.muted') : `${on * 10}%`).setColor(muted ? '#ff9aa3' : PALETTE.white);
     }
@@ -177,7 +199,7 @@ export default class SoundScene extends Phaser.Scene {
     this.rows.forEach((row, i) => {
       const on = i === index;
       row.bg.clear();
-      if (!on) return;
+      if (!on || MOBILE) return; // no focus to show on a phone
       row.bg.fillStyle(COLORS.purple, 1);
       row.bg.fillRoundedRect(CARD.x + 20, row.y - ROW.h / 2, CARD.w - 40, ROW.h, 18);
       row.bg.lineStyle(4, COLORS.yellow, 1);

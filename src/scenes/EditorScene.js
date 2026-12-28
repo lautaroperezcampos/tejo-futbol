@@ -5,7 +5,7 @@ import {
 import { makeTextures, kitTexture } from '../art.js';
 import {
   titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton, menuBackground, backButton,
-  tabBar, groupStepper, pressFeedback, SHOW_FOCUS,
+  tabBar, groupStepper, pressFeedback, SHOW_FOCUS, growWindow,
 } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { TEAMS, CUSTOM_CLUBS } from '../league/teams.js';
@@ -18,7 +18,7 @@ import {
 import { floatText } from '../game/juice.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
-import { tallY, STRETCH, GROW } from '../mobile.js';
+import { MOBILE, tallY, STRETCH, GROW } from '../mobile.js';
 
 const CX = GAME_W / 2;
 // Every y goes through tallY: on a phone the screen fills from top to bottom (src/mobile.js).
@@ -361,6 +361,7 @@ export default class EditorScene extends Phaser.Scene {
       parts.push(square, zone);
       return { g, hex };
     });
+    growWindow(parts.slice(1), { w, top, h });
     parts.push(backButton(this, () => this.closePalette()));
     parts.forEach((part) => part.setDepth(200));
     const index = Math.max(0, colors.indexOf(current));
@@ -428,17 +429,17 @@ export default class EditorScene extends Phaser.Scene {
     const code = field.key === 'short';
     const [minLen, maxLen] = code ? EDITOR.codeLength : [1, EDITOR.nameLength];
     const box = document.createElement('div');
-    box.style.cssText = 'position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(29,18,64,0.85);font-family:Bungee,sans-serif;color:#fff;';
+    box.style.cssText = 'position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:rgba(29,18,64,0.85);font-family:Bungee,sans-serif;color:#fff;';
     const label = document.createElement('div');
     label.textContent = t(field.label);
-    label.style.cssText = 'font-size:22px;color:#ffd23f;';
+    label.style.cssText = `font-size:${MOBILE ? 30 : 22}px;color:#ffd23f;`;
     const input = document.createElement('input');
     input.value = this.club[field.key] ?? '';
     input.maxLength = maxLen;
-    input.style.cssText = `font:22px Bungee,sans-serif;text-align:center;width:min(80vw,360px);padding:10px;border-radius:12px;border:4px solid #1d1240;${code ? 'text-transform:uppercase;' : ''}`;
+    input.style.cssText = `font:${MOBILE ? 28 : 22}px Bungee,sans-serif;text-align:center;box-sizing:border-box;width:min(${MOBILE ? '90vw,460px' : '80vw,360px'});padding:${MOBILE ? 16 : 10}px;border-radius:12px;border:4px solid #1d1240;${code ? 'text-transform:uppercase;' : ''}`;
     const ok = document.createElement('button');
     ok.textContent = t('common.ready');
-    ok.style.cssText = 'font:20px Bungee,sans-serif;padding:10px 28px;border-radius:14px;border:4px solid #1d1240;background:#ffd23f;color:#1d1240;';
+    ok.style.cssText = `font:${MOBILE ? 28 : 20}px Bungee,sans-serif;padding:${MOBILE ? '16px 48px' : '10px 28px'};border-radius:14px;border:4px solid #1d1240;background:#ffd23f;color:#1d1240;`;
     box.append(label, input, ok);
     document.body.appendChild(box);
     input.focus();

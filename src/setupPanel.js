@@ -2,11 +2,11 @@
 // the cup's format and size) and a "¡A JUGAR!" button, drawn over the current screen.
 // Up/down picks a row, left/right (or the ◀ ▶ buttons at its sides, Enter, or tapping
 // one half of the row) changes its value.
-import { GAME_W, GAME_H, COLORS, PALETTE, SETUP_ROW } from './config.js';
+import { GAME_W, GAME_H, COLORS, PALETTE, SETUP_ROW, MOBILE_LAYOUT } from './config.js';
 import {
-  titleText, uiText, button, levelLabel, backButton, pressFeedback, SHOW_FOCUS, SHOW_KEY_HINTS, BACK_POS,
+  titleText, uiText, button, levelLabel, backButton, pressFeedback, SHOW_FOCUS, SHOW_KEY_HINTS, fitWidth,
 } from './ui.js';
-import { tallY, GROW } from './mobile.js';
+import { MOBILE, SCREEN_H } from './mobile.js';
 import { sfx } from './sound.js';
 import { t } from './i18n.js';
 
@@ -60,13 +60,14 @@ export default class SetupPanel {
     this.rows = rows;
 
     // Without icons the heading goes up and the rows with it.
-    // On a tall phone screen everything is GROW times bigger (src/mobile.js), centred.
-    const G = GROW;
+    // On a phone it takes the screen's width and everything is up to 1.6 times bigger, centred.
+    const usual = 350 - (icons.length ? 0 : 100) + rows.length * SETUP_ROW.gap;
+    const G = MOBILE ? Math.min(1.6, (SCREEN_H - MOBILE_LAYOUT.panelPad * 4) / usual) : 1;
     const lift = (icons.length ? 0 : 100) * G;
     const gap = SETUP_ROW.gap * G;
     const height = 240 * G - lift + rows.length * gap + 110 * G;
-    const top = G > 1 ? (GAME_H - height) / 2 : rows.length > 4 ? 150 : rows.length > 2 ? 230 : 290;
-    const half = Math.min(310 * G, GAME_W / 2 - 24);
+    const top = MOBILE ? (GAME_H - height) / 2 : rows.length > 4 ? 150 : rows.length > 2 ? 230 : 290;
+    const half = MOBILE ? MOBILE_LAYOUT.panelW / 2 : 310;
     const dim = scene.add.rectangle(0, -GAME_H, GAME_W, GAME_H * 3, COLORS.ink, 0.78).setOrigin(0).setInteractive();
     const panel = scene.add.graphics();
     panel.fillStyle(COLORS.ink, 1);
@@ -82,8 +83,8 @@ export default class SetupPanel {
       parts.push(scene.add.image(x, top + 62 * G, texture).setScale(scale * G));
     });
     if (vs && icons.length === 2) parts.push(titleText(scene, cx, top + 62 * G, t('common.vs'), Math.round(34 * G), PALETTE.yellow));
-    parts.push(titleText(scene, cx, top + 140 * G - lift, title, Math.round(40 * G)));
-    parts.push(uiText(scene, cx, top + 186 * G - lift, subtitle, Math.round(17 * G), PALETTE.yellow));
+    parts.push(fitWidth(titleText(scene, cx, top + 140 * G - lift, title, Math.round(40 * G)), half * 2 - 40));
+    parts.push(fitWidth(uiText(scene, cx, top + 186 * G - lift, subtitle, Math.round(17 * G), PALETTE.yellow), half * 2 - 40));
 
     // Each row: a bar with the value between a ◀ and a ▶ button. Tapping the bar's left
     // half goes back too, and its right half forward.
@@ -117,7 +118,7 @@ export default class SetupPanel {
       }
     });
     const hazardsY = top + 250 * G - lift + (rows.length - 1) * gap;
-    parts.push(uiText(scene, cx, hazardsY + 48 * G, t('setup.hazardsHint'), Math.round(15 * G), PALETTE.cyan));
+    parts.push(fitWidth(uiText(scene, cx, hazardsY + 48 * G, t('setup.hazardsHint'), Math.round(15 * G), PALETTE.cyan), half * 2 - 40));
 
     this.play = button(scene, cx, top + height - 60 * G, (lift ? 400 : 340) * G, 70 * G, playLabel, () => this.start(), Math.round(30 * G));
     this.play.zone.on('pointerover', () => this.focus(rows.length));

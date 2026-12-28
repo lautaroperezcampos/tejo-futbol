@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { GAME_W, GAME_H, COLORS, PALETTE, FONTS, LEAGUE, LEAGUE_B } from '../config.js';
 import { makeTextures, kitTexture } from '../art.js';
-import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground, backButton, SHOW_KEY_HINTS } from '../ui.js';
+import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground, backButton, SHOW_KEY_HINTS, confirmWindow, growWindow } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { TEAM_BY_ID, matchKits } from '../league/teams.js';
 import {
@@ -160,6 +160,7 @@ export default class LeagueScene extends Phaser.Scene {
     ok.setPrimary(true);
     parts.push(ok.container, ok.zone);
     for (const part of parts) part.setDepth(100);
+    growWindow(parts.slice(1), { w: 600, top, h });
     this.modal = { news: true, sel: 0, buttons: [ok], parts };
   }
 
@@ -453,26 +454,15 @@ export default class LeagueScene extends Phaser.Scene {
       ? t('league.newDetail')
       : t('league.quitDetail', { team: this.user.short, round: Math.min(this.league.round + 1, totalRounds(this.league)), total: totalRounds(this.league) });
 
-    // The dim layer swallows clicks so nothing behind the dialog reacts.
-    const dim = this.add.rectangle(0, -GAME_H, GAME_W, GAME_H * 3, COLORS.ink, 0.75).setOrigin(0).setInteractive();
-    const panel = this.add.graphics();
-    panel.fillStyle(COLORS.ink, 1);
-    panel.fillRoundedRect(CX - 316, 400, 632, 330, 26);
-    panel.fillStyle(COLORS.purpleDark, 1);
-    panel.fillRoundedRect(CX - 310, 394, 620, 330, 24);
-    panel.lineStyle(5, COLORS.ink, 1);
-    panel.strokeRoundedRect(CX - 310, 394, 620, 330, 24);
-    const heading = titleText(this, CX, 470, title, 40);
-    const text = uiText(this, CX, 555, detail, 19).setLineSpacing(6);
-    const no = button(this, CX - 150, 655, 260, 64, t(finished ? 'common.no' : 'common.noKeep'), () => this.closeModal(), 22);
-    const yes = button(this, CX + 150, 655, 260, 64, t(finished ? 'common.yesNew' : 'common.yesQuit'), () => this.confirmReset(), 22);
-
-    this.modal = {
-      sel: 0,
-      buttons: [no, yes],
-      parts: [dim, panel, heading, text, no.container, no.zone, yes.container, yes.zone],
-    };
-    for (const part of this.modal.parts) part.setDepth(100);
+    const win = confirmWindow(this, {
+      title,
+      detail,
+      no: t(finished ? 'common.no' : 'common.noKeep'),
+      yes: t(finished ? 'common.yesNew' : 'common.yesQuit'),
+      onNo: () => this.closeModal(),
+      onYes: () => this.confirmReset(),
+    });
+    this.modal = { sel: 0, ...win };
     this.selectModal(0);
   }
 

@@ -1,5 +1,6 @@
 // On-screen controls for phones, in the strip under the pitch. One half is the joystick,
-// only for moving: it appears wherever the thumb lands and follows it if it goes too far.
+// only for moving: it's always in the same place, and a touch anywhere in its half moves
+// the knob towards the thumb.
 // The other half has two buttons in a diagonal: a big KICK near the edge and a smaller
 // DASH above it and towards the middle, so the thumb can roll from DASH down to KICK for
 // a power shot. The DASH ring fills up with the charge and shines yellow when it's ready.
@@ -27,7 +28,7 @@ export default class TouchControls {
     this.kickLabel = titleText(scene, 0, 0, t('touch.kick'), 34).setDepth(31);
     this.dashLabel = titleText(scene, 0, 0, t('touch.dash'), 26).setDepth(31);
 
-    this.joy = null; // { id, base, finger }
+    this.joy = null; // { id, finger }
     this.kickId = null;
     this.dashId = null;
     this.kickPressed = false;
@@ -65,12 +66,14 @@ export default class TouchControls {
   }
 
   down(pointer) {
-    if (pointer.y < this.band.top) return;
+    // Not while the pause menu or the end card cover the controls.
+    if (this.scene.paused || this.scene.state === 'over') return;
     const control = this.controlAt(pointer.x, pointer.y);
+    // DASH sticks out of the strip, over the pitch.
+    if (pointer.y < this.band.top && control !== 'dash') return;
     if (control === 'joy') {
       if (this.joy) return;
-      const at = { x: pointer.x, y: pointer.y };
-      this.joy = { id: pointer.id, base: { ...at }, finger: { ...at } };
+      this.joy = { id: pointer.id, finger: { x: pointer.x, y: pointer.y } };
     } else if (control === 'dash') {
       if (this.dashId !== null) return;
       this.dashId = pointer.id;
@@ -86,16 +89,7 @@ export default class TouchControls {
   move(pointer) {
     const j = this.joy;
     if (!j || pointer.id !== j.id) return;
-    const { joyR } = MOBILE_LAYOUT.touch;
     j.finger = { x: pointer.x, y: pointer.y };
-    // The base follows a thumb that goes past the edge.
-    const dx = j.finger.x - j.base.x;
-    const dy = j.finger.y - j.base.y;
-    const len = Math.hypot(dx, dy);
-    if (len > joyR) {
-      j.base.x = j.finger.x - (dx / len) * joyR;
-      j.base.y = j.finger.y - (dy / len) * joyR;
-    }
   }
 
   up(pointer) {
@@ -110,8 +104,9 @@ export default class TouchControls {
     const { joyR, deadZone, fullSpeedAt } = MOBILE_LAYOUT.touch;
     let move = { x: 0, y: 0 };
     if (this.joy) {
-      const dx = (this.joy.finger.x - this.joy.base.x) / joyR;
-      const dy = (this.joy.finger.y - this.joy.base.y) / joyR;
+      const base = this.layout.joy;
+      const dx = (this.joy.finger.x - base.x) / joyR;
+      const dy = (this.joy.finger.y - base.y) / joyR;
       const len = Math.hypot(dx, dy);
       if (len > deadZone) {
         const speed = Math.min(1, (len - deadZone) / (fullSpeedAt - deadZone));
@@ -138,7 +133,7 @@ export default class TouchControls {
     g.clear();
 
     // Joystick.
-    const base = this.joy ? this.joy.base : pos.joy;
+    const base = pos.joy;
     const knob = this.joy ? this.joy.finger : pos.joy;
     const kx = knob.x - base.x;
     const ky = knob.y - base.y;

@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { GAME_W, GAME_H, COLORS, PALETTE, FONTS } from '../config.js';
 import { makeTextures } from '../art.js';
 import { flagTexture } from '../cup/flags.js';
-import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground, backButton, SHOW_KEY_HINTS } from '../ui.js';
+import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground, backButton, SHOW_KEY_HINTS, confirmWindow } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { matchKits } from '../league/teams.js';
 import { NATION_BY_ID } from '../cup/nations.js';
@@ -540,20 +540,15 @@ export default class CupScene extends Phaser.Scene {
     const finished = this.logic.isFinished(this.cup);
     const title = t(finished ? 'cup.newTitle' : 'cup.quitTitle');
     const detail = finished ? t('cup.newDetail') : t('cup.quitDetail', { team: this.user.short });
-    const dim = this.add.rectangle(0, -GAME_H, GAME_W, GAME_H * 3, COLORS.ink, 0.75).setOrigin(0).setInteractive();
-    const panel = this.add.graphics();
-    panel.fillStyle(COLORS.ink, 1);
-    panel.fillRoundedRect(CX - 316, 400, 632, 330, 26);
-    panel.fillStyle(COLORS.purpleDark, 1);
-    panel.fillRoundedRect(CX - 310, 394, 620, 330, 24);
-    panel.lineStyle(5, COLORS.ink, 1);
-    panel.strokeRoundedRect(CX - 310, 394, 620, 330, 24);
-    const heading = titleText(this, CX, 470, title, 40);
-    const text = uiText(this, CX, 555, detail, 19).setLineSpacing(6);
-    const no = button(this, CX - 150, 655, 260, 64, t('common.no'), () => this.closeModal(), 22);
-    const yes = button(this, CX + 150, 655, 260, 64, t(finished ? 'common.yesNew' : 'common.yesQuit'), () => this.confirmReset(), 22);
-    this.modal = { sel: 0, buttons: [no, yes], parts: [dim, panel, heading, text, no.container, no.zone, yes.container, yes.zone] };
-    for (const part of this.modal.parts) part.setDepth(100);
+    const win = confirmWindow(this, {
+      title,
+      detail,
+      no: t('common.no'),
+      yes: t(finished ? 'common.yesNew' : 'common.yesQuit'),
+      onNo: () => this.closeModal(),
+      onYes: () => this.confirmReset(),
+    });
+    this.modal = { sel: 0, ...win };
     this.selectModal(0);
   }
 

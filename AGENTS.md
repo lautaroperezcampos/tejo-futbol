@@ -257,6 +257,10 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   `src/game/TouchControls.js` (joystick y los botones DASH y PATEAR en diagonal) abajo. La cámara de UI
   queda corrida para que lo armado para 820 x 1120 caiga sobre la cancha: en pantalla,
   y = y de UI - `uiCam.scrollY`. Medidas en `MOBILE_LAYOUT` de `src/config.js`.
+  El joystick es fijo (no se mueve de lugar) y PATEAR tiene que entrar entero en `minBand`.
+  Las ventanas ocupan casi todo el ancho del celu (`MOBILE_LAYOUT.panelW`): en los menús con
+  `growWindow` y las de "¿seguro?" con `confirmWindow` (`src/ui.js`); en el partido (pausa y
+  fin) con `GameScene.growPanel`. Una ventana nueva tiene que usar alguna de esas.
   `GameScene` ya tiene un método `touch()` (la pelota tocó algo): los controles táctiles
   son `this.touchPad`.
 - `GameScene` usa dos cámaras: la principal (zoom/seguimiento) y una de UI fija. Todo

@@ -220,9 +220,9 @@ export const MOBILE_LAYOUT = {
   // looks bigger, and slides sideways following the ball. If the screen is short, it also
   // follows up and down, leaving at least minBand at the bottom for the touch controls.
   viewW: 600,
-  minBand: 280,
+  minBand: 340,
   touch: {
-    joyX: 200, // joystick resting place, from its side
+    joyX: 190, // the joystick's place (it never moves), from its side
     joyR: 130, // how far the knob goes from the centre
     knobR: 56,
     deadZone: 0.15, // fraction of joyR that doesn't move the player
@@ -230,15 +230,17 @@ export const MOBILE_LAYOUT = {
     // gets to the edge, so a short push is enough to run.
     fullSpeedAt: 0.45,
     // The buttons, in a diagonal on the other side: x from that side, dy from the middle
-    // of the strip (positive: lower).
-    kick: { x: 170, dy: 55, r: 118 },
-    dash: { x: 355, dy: -100, r: 78 },
+    // of the strip (positive: lower). The whole KICK has to fit in minBand.
+    kick: { x: 160, dy: 24, r: 118 },
+    dash: { x: 355, dy: -112, r: 78 },
   },
   // Match clock: a tag hanging from the scoreboard bar, over the pitch's top left corner.
   // It turns see-through (fade) when the ball goes under it.
   clock: { x: 14, y: 6, h: 68, font: 42, pad: 20, fade: 0.35 },
-  // The pause card is drawn this much bigger than on a PC (less if the screen is short).
-  pauseScale: 1.36,
+  // Windows (pause, end of the match, options, confirmations...) take this much of the
+  // 820 of the screen's width, and leave at least panelPad above and below.
+  panelW: 776,
+  panelPad: 60,
   // Replay strips (GameScene.startReplay): the top one (topH) under the scoreboard bar;
   // the bottom one this gap above the controls, with the "saltar repetición" button (w x h)
   // and pad above and below it.

@@ -9,7 +9,7 @@ import { t, botLevelName } from '../i18n.js';
 import { makeTextures, kitTexture, SPRITE_SCALE } from '../art.js';
 import {
   titleText, uiText, ribbon, goTo, wipeIn, optionsButton, openOptions, iconButton, button, bake,
-  drawPlayIcon, drawGearIcon, drawExitIcon, drawPauseIcon, SHOW_KEY_HINTS,
+  drawPlayIcon, drawGearIcon, drawExitIcon, drawPauseIcon, SHOW_KEY_HINTS, fitWidth,
 } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import {
@@ -277,6 +277,22 @@ export default class GameScene extends Phaser.Scene {
   // A dark layer over the whole screen (on a phone it's taller than the usual layout).
   screenShade(alpha) {
     return this.add.rectangle(0, this.uiCam.scrollY, GAME_W, this.scale.height, COLORS.ink, alpha).setOrigin(0);
+  }
+
+  // Phone: a window built around the usual layout (w wide, height tall from top, with its
+  // title sticking out 50 above) grows to the screen's width, in the middle of the screen.
+  growPanel(panel, w, top, height) {
+    if (!this.mobile) return;
+    const { panelW, panelPad } = MOBILE_LAYOUT;
+    const screenH = this.scale.height;
+    const scale = Math.min(panelW / w, (screenH - panelPad * 2) / (height + 50));
+    const middle = this.uiCam.scrollY + screenH / 2;
+    panel.setScale(scale).setPosition(CENTER_X * (1 - scale), middle - (top + height / 2 - 25) * scale);
+    const sharpen = (part) => {
+      part.list?.forEach(sharpen);
+      if (part.type === 'Text') part.setResolution(Math.max(1, scale));
+    };
+    sharpen(panel);
   }
 
   asUI(fn) {
@@ -1029,26 +1045,31 @@ export default class GameScene extends Phaser.Scene {
       ...(this.hazardsOn ? [[t('game.statPowerups'), (k) => st[k].powerups]] : []),
       [t('game.statControl'), (k) => pct(k), '%'],
     ];
-    const rowsTop = top + 300;
-    const rowGap = 42;
+    // On a phone everything has more room and bigger letters (and then growPanel).
+    const l = this.mobile
+      ? { head: 285, dy: 32, rowGap: 58, label: 21, number: 34, extras: 19, line: 34, btnGap: 122, btnH: 106 }
+      : { head: 250, dy: 0, rowGap: 42, label: 16, number: 26, extras: 15, line: 28, btnGap: 92, btnH: 78 };
+    const { rowGap, dy } = l;
+    const rowsTop = top + l.head + 50 + (rowGap - 42) / 2;
     const extrasY = rowsTop + rows.length * rowGap + 12;
-    const buttonsTop = extrasY + 92;
-    const height = buttonsTop - top + buttons.length * 92 + 10;
+    const buttonsTop = extrasY + 64 + l.line;
+    const height = buttonsTop - top + buttons.length * l.btnGap + 10;
 
     this.asUI(() => {
-      const parts = [this.screenShade(0.65)];
+      const shade = this.screenShade(this.mobile ? 0.8 : 0.65);
+      const parts = [];
       const card = this.add.graphics();
       card.fillStyle(COLORS.ink, 1);
       card.fillRoundedRect(cx - w / 2 - 6, top + 8, w + 12, height, 30);
       card.fillStyle(COLORS.purpleDark, 1);
       card.fillRoundedRect(cx - w / 2, top, w, height, 28);
       card.fillStyle(COLORS.purple, 1);
-      card.fillRoundedRect(cx - w / 2, top, w, 250, { tl: 28, tr: 28, bl: 0, br: 0 });
+      card.fillRoundedRect(cx - w / 2, top, w, l.head, { tl: 28, tr: 28, bl: 0, br: 0 });
       card.fillStyle(0xffffff, 0.14);
       card.fillRoundedRect(cx - w / 2 + 14, top + 12, w - 28, 44, 18);
       card.lineStyle(6, COLORS.ink, 1);
       card.strokeRoundedRect(cx - w / 2, top, w, height, 28);
-      card.lineBetween(cx - w / 2, top + 250, cx + w / 2, top + 250);
+      card.lineBetween(cx - w / 2, top + l.head, cx + w / 2, top + l.head);
       parts.push(card, titleText(this, cx, top - 10, title, 76));
 
       // Header: kits, names, score, a trophy over the winner and the verdict.
@@ -1056,20 +1077,20 @@ export default class GameScene extends Phaser.Scene {
         const p = this[key];
         const kit = key === 'p1' ? this.p1Kit : this.p2Kit;
         const name = key === 'p1' ? this.p1Name : this.p2Name;
-        const img = this.add.image(x, top + 120, kitTexture(this, kit, key === 'p1' ? '10' : '9')).setScale(p === winner ? 0.85 : 0.7);
+        const img = this.add.image(x, top + 120 + dy, kitTexture(this, kit, key === 'p1' ? '10' : '9')).setScale(p === winner ? 0.85 : 0.7);
         if (winner && p !== winner) img.setAlpha(0.75);
-        parts.push(img, uiText(this, x, top + 185, name.toUpperCase(), 16));
+        parts.push(img, uiText(this, x, top + 185 + dy, name.toUpperCase(), this.mobile ? 20 : 16));
         if (p === winner) {
-          const trophy = this.add.image(x, top + 52, 'trophy').setScale(0.17);
-          this.tweens.add({ targets: trophy, y: top + 44, angle: { from: -8, to: 8 }, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+          const trophy = this.add.image(x, top + 52 + dy, 'trophy').setScale(0.17);
+          this.tweens.add({ targets: trophy, y: top + 44 + dy, angle: { from: -8, to: 8 }, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
           parts.push(trophy);
         }
       }
-      parts.push(titleText(this, cx, top + 112, `${this.score.p1}  -  ${this.score.p2}`, 64, PALETTE.yellow));
-      if (verdict) parts.push(uiText(this, cx, top + 222, verdict[0], 22, verdict[1]));
+      parts.push(titleText(this, cx, top + 112 + dy, `${this.score.p1}  -  ${this.score.p2}`, 64, PALETTE.yellow));
+      if (verdict) parts.push(fitWidth(uiText(this, cx, top + 222 + dy, verdict[0], this.mobile ? 26 : 22, verdict[1]), w - 40));
 
       // Stats.
-      parts.push(uiText(this, cx, top + 272, t('game.stats'), 16, '#bfb3ff'));
+      parts.push(uiText(this, cx, top + l.head + 22, t('game.stats'), l.label, '#bfb3ff'));
       rows.forEach(([label, value, unit = ''], i) => {
         const y = rowsTop + i * rowGap;
         const a = value('p1');
@@ -1079,21 +1100,21 @@ export default class GameScene extends Phaser.Scene {
         band.fillRoundedRect(cx - w / 2 + 24, y - rowGap / 2 + 3, w - 48, rowGap - 6, 10);
         parts.push(
           band,
-          uiText(this, cx, y, label, 16, '#d9d3f5'),
-          titleText(this, cx - 210, y, `${a}${unit}`, 26, a > b ? PALETTE.yellow : PALETTE.titleFill),
-          titleText(this, cx + 210, y, `${b}${unit}`, 26, b > a ? PALETTE.yellow : PALETTE.titleFill),
+          uiText(this, cx, y, label, l.label, '#d9d3f5'),
+          titleText(this, cx - 210, y, `${a}${unit}`, l.number, a > b ? PALETTE.yellow : PALETTE.titleFill),
+          titleText(this, cx + 210, y, `${b}${unit}`, l.number, b > a ? PALETTE.yellow : PALETTE.titleFill),
         );
       });
       const secs = Math.round(this.playTime / 1000);
       const duration = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
       parts.push(
-        uiText(this, cx, extrasY + 10, t('game.extras', { speed: st.topSpeed.toFixed(1), rally: st.longestRally }), 15, PALETTE.cyan),
-        uiText(this, cx, extrasY + 38, t('game.played', { time: duration }), 15, PALETTE.cyan),
+        fitWidth(uiText(this, cx, extrasY + 10, t('game.extras', { speed: st.topSpeed.toFixed(1), rally: st.longestRally }), l.extras, PALETTE.cyan), w - 40),
+        uiText(this, cx, extrasY + 10 + l.line, t('game.played', { time: duration }), l.extras, PALETTE.cyan),
       );
 
       // Buttons: up/down (keys, cross or stick) or the mouse pick one, Enter / A presses it.
       this.endButtons = buttons.map((b, i) => {
-        const btn = iconButton(this, cx, buttonsTop + 40 + i * 92, w - 120, 78, b, () => this.endAction(i));
+        const btn = iconButton(this, cx, buttonsTop + l.btnH / 2 + 1 + i * l.btnGap, w - (this.mobile ? 60 : 120), l.btnH, { ...b, sub: this.mobile ? '' : b.sub }, () => this.endAction(i));
         btn.zone.on('pointerover', () => this.endFocus(i));
         btn.action = b.action;
         parts.push(btn.container, btn.zone);
@@ -1102,7 +1123,9 @@ export default class GameScene extends Phaser.Scene {
       this.endIndex = 0;
       this.endFocus(0, true);
 
-      const layer = this.add.container(0, 0, parts).setDepth(30).setAlpha(0);
+      const panel = this.add.container(0, 0, parts);
+      this.growPanel(panel, w, top, height);
+      const layer = this.add.container(0, 0, [shade, panel]).setDepth(this.mobile ? 50 : 30).setAlpha(0);
       this.tweens.add({ targets: layer, alpha: 1, duration: 250 });
     });
   }
@@ -1258,7 +1281,7 @@ export default class GameScene extends Phaser.Scene {
       pauseChant();
       pauseLoops();
       this.tweens.pauseAll();
-      this.pauseLayer = this.asUI(() => this.makePauseMenu()).setDepth(20);
+      this.pauseLayer = this.asUI(() => this.makePauseMenu()).setDepth(this.mobile ? 50 : 20);
     } else {
       resumeChant();
       resumeLoops();
@@ -1273,7 +1296,9 @@ export default class GameScene extends Phaser.Scene {
     const cx = CENTER_X;
     const w = 560;
     const top = 220;
-    const height = this.mobile ? 566 : 600; // no keyboard hint at the bottom on a phone
+    // On a phone the buttons are taller, and there's no keyboard hint at the bottom.
+    const l = this.mobile ? { first: 280, gap: 134, btnH: 112, height: 640 } : { first: 262, gap: 104, btnH: 84, height: 600 };
+    const { height } = l;
     const shade = this.screenShade(0.7);
     const parts = [];
 
@@ -1314,7 +1339,7 @@ export default class GameScene extends Phaser.Scene {
       { title: quitLabel, sub: quitSub, color: COLORS.p2, drawIcon: drawExitIcon, action: () => this.quitFromPause() },
     ];
     this.pauseButtons = items.map((item, i) => {
-      const btn = iconButton(this, cx, top + 262 + i * 104, w - 80, 84, item, () => this.pauseAction(i));
+      const btn = iconButton(this, cx, top + l.first + i * l.gap, w - 80, l.btnH, item, () => this.pauseAction(i));
       btn.zone.on('pointerover', () => this.pauseFocus(i));
       btn.action = item.action;
       parts.push(btn.container, btn.zone);
@@ -1325,13 +1350,7 @@ export default class GameScene extends Phaser.Scene {
     this.pauseIndex = 0;
     this.pauseFocus(0, true);
     const panel = this.add.container(0, 0, parts);
-    if (this.mobile) {
-      // Bigger, and centred on the pitch (the title sticks out 50 above the card).
-      const { band, barH } = this.mobile;
-      const room = band.top - barH - 40;
-      const scale = Math.min(MOBILE_LAYOUT.pauseScale, room / (height + 50));
-      panel.setScale(scale).setPosition(cx * (1 - scale), GAME_H / 2 - (top + height / 2 - 25) * scale);
-    }
+    this.growPanel(panel, w, top, height);
     return this.add.container(0, 0, [shade, panel]);
   }
 
@@ -1374,6 +1393,9 @@ export default class GameScene extends Phaser.Scene {
     sfx.back();
     this.togglePause();
     this.time.removeAllEvents();
+    this.clearReplay();
+    this.banner?.destroy();
+    this.banner = null;
     this.state = 'over';
     stopChant();
     stopMatchMusic();
@@ -1534,7 +1556,8 @@ export default class GameScene extends Phaser.Scene {
     if (this.replayT > clip[clip.length - 1].t + 350) this.endReplay();
   }
 
-  endReplay() {
+  // Takes away the replay's strips and its skip button.
+  clearReplay() {
     if (this.replayUI) this.replayUI.destroy();
     this.replayUI = null;
     if (this.skipButton) {
@@ -1542,6 +1565,10 @@ export default class GameScene extends Phaser.Scene {
       this.skipButton.zone.destroy();
       this.skipButton = null;
     }
+  }
+
+  endReplay() {
+    this.clearReplay();
     this.trail.length = 0;
     this.ball.vx = this.ball.vy = 0;
     this.state = 'goal';
