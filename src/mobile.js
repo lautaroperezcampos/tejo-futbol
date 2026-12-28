@@ -25,31 +25,6 @@ export const STRETCH = SCREEN_H / GAME_H;
 export const GROW = Math.min(STRETCH, 1.3);
 export const tallY = (y) => GAME_H / 2 + (y - GAME_H / 2) * STRETCH;
 
-// Joystick on the right and kick button on the left (chosen in the options).
-const INVERT_KEY = 'tejo-futbol-controles-invertidos';
-let inverted = loadInverted();
-
-function loadInverted() {
-  try {
-    return localStorage.getItem(INVERT_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-export function touchInverted() {
-  return inverted;
-}
-
-export function setTouchInverted(value) {
-  inverted = value;
-  try {
-    localStorage.setItem(INVERT_KEY, value ? '1' : '0');
-  } catch {
-    // Private mode: back to the usual side next time.
-  }
-}
-
 // A short buzz on phones that can (not iPhones).
 export function vibrate(ms) {
   if (MOBILE) navigator.vibrate?.(ms);

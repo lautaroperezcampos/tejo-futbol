@@ -4,7 +4,7 @@ import {
   titleText, uiText, button, iconButton, controlsPanel, creditsPanel, openSoundPanel, drawGamepadIcon,
   drawSpeakerIcon, drawGlobeIcon, drawStarIcon, centerOnTallScreen, backButton, SHOW_KEY_HINTS,
 } from '../ui.js';
-import { MOBILE, touchInverted, setTouchInverted, SCREEN_H } from '../mobile.js';
+import { MOBILE, SCREEN_H } from '../mobile.js';
 import {
   sfx, unlockAudio, getChannel, isMuted, iconLevel, toggleMute, onVolumeChange,
 } from '../sound.js';
@@ -15,16 +15,19 @@ import {
 
 const CX = GAME_W / 2;
 // On a phone the card takes the screen's width and is up to 1.6 times taller, centred.
-const G = MOBILE ? Math.min(1.6, (SCREEN_H - MOBILE_LAYOUT.panelPad * 2) / 700) : 1;
+const G = MOBILE ? Math.min(1.6, (SCREEN_H - MOBILE_LAYOUT.panelPad * 2) / 590) : 1;
 const CARD = MOBILE
-  ? { x: (GAME_W - MOBILE_LAYOUT.panelW) / 2, y: (GAME_H - 700 * G) / 2, w: MOBILE_LAYOUT.panelW, h: 700 * G }
+  ? { x: (GAME_W - MOBILE_LAYOUT.panelW) / 2, y: (GAME_H - 590 * G) / 2, w: MOBILE_LAYOUT.panelW, h: 590 * G }
   : { x: 110, y: 210, w: GAME_W - 220, h: 700 };
-const LANGUAGE = 2; // index of the language row
-const CREDITS = 3;
-const DONE = 4;
+// Index of each row. There's no CONTROLES on a phone: the buttons are on the screen.
+const CONTROLS = MOBILE ? -1 : 0;
+const SOUND = CONTROLS + 1;
+const LANGUAGE = SOUND + 1;
+const CREDITS = SOUND + 2;
+const DONE = SOUND + 3;
 
 // "OPCIONES", opened over any screen with openOptions() (ui.js, the gear button or O):
-// CONTROLES opens the controls panel on top of this one, SONIDO opens the sound panel
+// CONTROLES (only on a PC) opens the controls panel on top of this one, SONIDO opens the sound panel
 // (SoundScene), IDIOMA cycles through the languages and CRÉDITOS shows who made the game
 // (creditsPanel, same as the controls panel). The screen below stays paused
 // until this closes.
@@ -67,21 +70,21 @@ export default class OptionsScene extends Phaser.Scene {
     // Back (top left): closes the controls or credits panel if one is open, or the options.
     backButton(this, () => (this.controls ? this.controls.close() : this.close())).setDepth(950);
 
-    const controls = iconButton(this, CX, y + 175 * G, w - 90, 92 * G, {
-      title: t('options.controls'), sub: this.controlsSummary(), drawIcon: drawGamepadIcon,
-    }, () => this.press(0));
-    this.controlsRow = controls;
-    const sound = iconButton(this, CX, y + 285 * G, w - 90, 92 * G, {
+    const rowY = (i) => y + (175 + i * 110) * G;
+    const controls = MOBILE ? null : iconButton(this, CX, rowY(CONTROLS), w - 90, 92 * G, {
+      title: t('options.controls'), sub: t('options.controls.sub'), drawIcon: drawGamepadIcon,
+    }, () => this.press(CONTROLS));
+    const sound = iconButton(this, CX, rowY(SOUND), w - 90, 92 * G, {
       title: t('options.sound'), sub: this.soundSummary(), drawIcon: (icon) => drawSpeakerIcon(icon, iconLevel()),
-    }, () => this.press(1));
-    const language = iconButton(this, CX, y + 395 * G, w - 90, 92 * G, {
+    }, () => this.press(SOUND));
+    const language = iconButton(this, CX, rowY(LANGUAGE), w - 90, 92 * G, {
       title: t('options.language'), sub: this.languageSummary(), drawIcon: drawGlobeIcon,
     }, () => this.press(LANGUAGE));
-    const credits = iconButton(this, CX, y + 505 * G, w - 90, 92 * G, {
+    const credits = iconButton(this, CX, rowY(CREDITS), w - 90, 92 * G, {
       title: t('options.credits'), sub: t('options.credits.sub'), drawIcon: drawStarIcon,
     }, () => this.press(CREDITS));
-    const done = button(this, CX, y + 608 * G, 240 * G, 62 * G, t('common.ready'), () => this.press(DONE), Math.round(26 * G));
-    this.items = [controls, sound, language, credits, done];
+    const done = button(this, CX, rowY(DONE) - 7 * G, 240 * G, 62 * G, t('common.ready'), () => this.press(DONE), Math.round(26 * G));
+    this.items = [controls, sound, language, credits, done].filter(Boolean);
     this.items.forEach((item, i) => item.zone.on('pointerover', () => this.setFocus(i)));
     uiText(this, CX, y + h - 26, t('options.hint'), 14, '#bfb3ff').setVisible(SHOW_KEY_HINTS);
 
@@ -103,7 +106,6 @@ export default class OptionsScene extends Phaser.Scene {
       const n = this.items.length;
       if (c === 'ArrowUp' || c === 'KeyW') this.setFocus((this.focus + n - 1) % n);
       else if (c === 'ArrowDown' || c === 'KeyS') this.setFocus((this.focus + 1) % n);
-      else if ((c === 'ArrowLeft' || c === 'ArrowRight') && MOBILE && this.focus === 0) this.switchTouchSide();
       else if (c === 'ArrowLeft' || c === 'KeyA') this.changeLanguage(-1);
       else if (c === 'ArrowRight' || c === 'KeyD') this.changeLanguage(1);
       else if (c === 'Enter' || c === 'Space') this.press(this.focus);
@@ -124,18 +126,6 @@ export default class OptionsScene extends Phaser.Scene {
     return t('options.sound.summary', { music: pct('music'), crowd: pct('crowd'), sfx: pct('sfx') });
   }
 
-  // On a phone the controls row says which side the joystick is on, and switches it.
-  controlsSummary() {
-    if (!MOBILE) return t('options.controls.sub');
-    return t(touchInverted() ? 'options.touch.right' : 'options.touch.left');
-  }
-
-  switchTouchSide() {
-    setTouchInverted(!touchInverted());
-    sfx.select();
-    this.controlsRow.setLabel(t('options.controls'), this.controlsSummary());
-  }
-
   languageSummary() {
     return `◀  ${LANGUAGES.find((l) => l.id === getLang()).label}  ▶`;
   }
@@ -149,9 +139,8 @@ export default class OptionsScene extends Phaser.Scene {
   press(index) {
     if (this.controls || this.closing) return;
     this.setFocus(index, true);
-    if (index === 0 && MOBILE) this.switchTouchSide();
-    else if (index === 0) this.controls = controlsPanel(this, () => { this.controls = null; });
-    else if (index === 1) openSoundPanel(this);
+    if (index === CONTROLS) this.controls = controlsPanel(this, () => { this.controls = null; });
+    else if (index === SOUND) openSoundPanel(this);
     else if (index === LANGUAGE) this.changeLanguage(1);
     else if (index === CREDITS) this.controls = creditsPanel(this, () => { this.controls = null; });
     else this.close();

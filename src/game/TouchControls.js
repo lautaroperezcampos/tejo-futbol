@@ -4,13 +4,12 @@
 // The other half has two buttons in a diagonal: a big KICK near the edge and a smaller
 // DASH above it and towards the middle, so the thumb can roll from DASH down to KICK for
 // a power shot. The DASH ring fills up with the charge and shines yellow when it's ready.
-// Which half is which can be swapped in the options, also in the middle of a match.
 // Positions are screen positions in game units; offsetY turns them into the UI camera's
 // coordinates.
 import { GAME_W, COLORS, MOBILE_LAYOUT } from '../config.js';
 import { titleText } from '../ui.js';
 import Brush from './Brush.js';
-import { touchInverted, vibrate } from '../mobile.js';
+import { vibrate } from '../mobile.js';
 import { t } from '../i18n.js';
 
 export default class TouchControls {
@@ -45,22 +44,21 @@ export default class TouchControls {
     scene.input.on('pointerupoutside', this.up, this);
   }
 
-  // Where the joystick rests and where the two buttons are, mirrored when swapped.
+  // Where the joystick (on the left) and the two buttons are.
   get layout() {
     const { joyX, kick, dash } = MOBILE_LAYOUT.touch;
     const cy = (this.band.top + this.band.bottom) / 2;
-    const fromSide = (x) => (touchInverted() ? x : GAME_W - x);
     return {
-      joy: { x: touchInverted() ? GAME_W - joyX : joyX, y: cy },
-      kick: { x: fromSide(kick.x), y: cy + kick.dy },
-      dash: { x: fromSide(dash.x), y: cy + dash.dy },
+      joy: { x: joyX, y: cy },
+      kick: { x: GAME_W - kick.x, y: cy + kick.dy },
+      dash: { x: GAME_W - dash.x, y: cy + dash.dy },
     };
   }
 
   // Which control a touch belongs to: the joystick half, or the button closest to it.
   // DASH only takes touches close to it; the rest of that half is KICK.
   controlAt(x, y) {
-    if ((x < GAME_W / 2) !== touchInverted()) return 'joy';
+    if (x < GAME_W / 2) return 'joy';
     const { dash } = this.layout;
     return Math.hypot(x - dash.x, y - dash.y) < MOBILE_LAYOUT.touch.dash.r * 1.25 ? 'dash' : 'kick';
   }

@@ -58,7 +58,7 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   teclado: los botones se ponen amarillos solo mientras se tocan, salvo el principal de
   cada pantalla, que se marca con `setPrimary(true)`. Las líneas de ayuda de teclado y
   joystick ("↑ ↓ elegir · Enter / A...") se ocultan en el celular con `SHOW_KEY_HINTS`.
-- `src/scenes/OptionsScene.js` — "OPCIONES": botones CONTROLES (abre `controlsPanel`),
+- `src/scenes/OptionsScene.js` — "OPCIONES": botones CONTROLES (abre `controlsPanel`; no está en el celu),
   SONIDO (abre `SoundScene`), IDIOMA (← → cambia el idioma y redibuja la pantalla de atrás,
   salvo un partido en curso) y CRÉDITOS (abre `creditsPanel`, nombres en `CREATORS` de
   `src/config.js`). Se abre encima de cualquier pantalla (también desde la
@@ -241,7 +241,7 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   con los ojitos, hacia la pelota (`renderFrame`), así el cuello queda siempre donde miran.
 - `src/gamepads.js` — joystick (Gamepad API); `padMenu()` lo conecta a los menús.
 - `src/mobile.js` — versión celular: `MOBILE` (pantalla táctil, o `?celular` / `?pc` en el
-  link), lado de los controles (`touchInverted`), `vibrate()` y ajustes de la página.
+  link), `vibrate()` y ajustes de la página.
   `SCREEN_H` es el alto del juego: en celular, el de la forma de la pantalla (más de
   1120), así no quedan bandas. Las pantallas principales (selectores, carrera, liga, copas,
   editor, opciones y el panel "antes de jugar") pasan cada y por `tallY` de `src/mobile.js`

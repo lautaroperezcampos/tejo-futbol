@@ -347,8 +347,8 @@ pelota en el arco rival. La pelota nunca frena y con cada rebote se hace más r�
     por última vez (al empezar, hacia el arco rival).
   - PATEAR toma toda esa mitad de la franja menos la zona de DASH.
   - Vibra al patear, al cargarse el dash y al tirarlo (en Android; los iPhone no vibran).
-- En **OPCIONES → CONTROLES** se dan vuelta: joystick a la derecha y patear a la
-  izquierda. Se puede cambiar en medio del partido (desde la pausa) y queda guardado.
+- El joystick va siempre a la izquierda y los botones a la derecha. En el celu, OPCIONES no
+  tiene CONTROLES.
 - Los menús son los mismos de la PC y se manejan tocando, pero **ocupan toda la pantalla**:
   el fondo del estadio se estira hasta arriba y abajo (sin bandas violetas) y lo de
   siempre queda centrado.
