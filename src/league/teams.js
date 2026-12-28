@@ -184,9 +184,9 @@ export function setKitChoice(id, side) {
 // The kits of a friendly. user ('home' | 'away' | null) says which side is the player's club:
 // the player always wears the kit they picked; the rival wears its home kit, or its
 // alternative one if the home kit looks too much like the player's (against the same
-// club, always the other one). With no user, the home team wears its home kit and the
+// club, always the other one) unless rivalSide ('home' | 'away') was picked for it. With no user, the home team wears its home kit and the
 // visitor switches to the alternative one when the two would look too alike.
-export function pickKits(home, away, user = null) {
+export function pickKits(home, away, user = null, rivalSide = null) {
   if (user) {
     const mine = user === 'home' ? home : away;
     const other = user === 'home' ? away : home;
@@ -194,6 +194,7 @@ export function pickKits(home, away, user = null) {
     const myKit = mine[side];
     let rivalKit;
     if (other.id === mine.id) rivalKit = other[side === 'home' ? 'away' : 'home'];
+    else if (rivalSide) rivalKit = other[rivalSide];
     else {
       const clash = kitDistance(myKit, other.home) < 100;
       rivalKit = clash && kitDistance(myKit, other.away) > kitDistance(myKit, other.home) ? other.away : other.home;

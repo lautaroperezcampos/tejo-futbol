@@ -175,7 +175,7 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   suplente), fuerza, choque de camisetas y `CLASSICS` (los clásicos, en zonas opuestas).
   **No se usan nombres reales de clubes ni de torneos** (marcas registradas; la Play Store no
   los acepta). `TEAM_BY_ID` tiene todos los clubes: Primera, B y los propios del editor.
-  Camiseta del jugador: en `TeamSelectScene`, la grande es la que usa y tocando la chica (o C)
+  Camiseta del jugador: en `TeamSelectScene`, la grande es la que usa (también la del rival) y tocando la chica (o C)
   cambia entre titular y suplente; se guarda por club (`kitChoice` / `setKitChoice`,
   `tejo-futbol-camisetas`) y vale solo en los amistosos. En ligas, copas y carrera decide la
   localía (`matchKits(local, visitante)`): el local de titular y el visitante de suplente, o de

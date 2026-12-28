@@ -94,7 +94,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.teams) {
       // A club or a national team (their ids never repeat).
       const [t1, t2] = [this.teams.p1, this.teams.p2].map((id) => TEAM_BY_ID[id] ?? NATION_BY_ID[id]);
-      const kits = pickKits(t1, t2, 'home'); // player 1 picked first: their kit choice counts
+      const kits = pickKits(t1, t2, 'home', this.teams.p2Kit); // player 1 picked first: their kit choice counts
       const botTag = this.mode === 'bot' ? ` (${botLevelName(this.level)})` : '';
       return { p1Kit: kits.home, p2Kit: kits.away, p1Name: t1.short, p2Name: `${t2.short}${botTag}` };
     }

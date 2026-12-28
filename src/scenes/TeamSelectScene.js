@@ -68,6 +68,7 @@ export default class TeamSelectScene extends Phaser.Scene {
     this.country = data.country ?? null;
     this.friendly = { mode: data.mode, level: data.level };
     this.picks = [];
+    this.rivalSide = null; // the kit picked for the rival (null: the one that clashes less)
     this.euroGroups = null;
     this.setup = null;
     this.index = 0;
@@ -179,8 +180,7 @@ export default class TeamSelectScene extends Phaser.Scene {
 
     this.homeKit = this.add.image(CX - 60, tallY(345), kitTexture(this, this.team.home, '10')).setScale(1.7 * GROW);
     this.tweens.add({ targets: this.homeKit, y: tallY(345) - 12, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    // The small kit is the other one: tapping it (or C) swaps them when it's your club (its
-    // tap zone is made after the card's, so it sits on top of it).
+    // The small kit is the other one: tapping it (or C) swaps them in a friendly.
     this.awayKit = this.add.image(CX + 215, tallY(372), kitTexture(this, this.team.away, '10')).setScale(0.95 * GROW);
     this.otherKitText = uiText(this, CX + 215, tallY(372) + 74 * GROW, t('team.away'), Math.round(15 * GROW), '#aeb6c6');
     this.badge = levelBadge(this, CARD.x + 78, CARD.y + 84);
@@ -198,12 +198,12 @@ export default class TeamSelectScene extends Phaser.Scene {
       const zone = this.add.zone(ax, CARD.y + CARD.h / 2, 70, 120).setInteractive({ useHandCursor: true });
       zone.on('pointerdown', () => this.select((this.index + dir + this.teams.length) % this.teams.length));
     }
-    const cardZone = this.add.zone(CX, CARD.y + CARD.h / 2, CARD.w - 140, CARD.h).setInteractive({ useHandCursor: true });
-    cardZone.on('pointerdown', () => this.confirm());
-    // The small kit and its label: swap kits (picking the rival, where you can't, it picks).
+    // The card itself doesn't pick the team (the button does): a tap that missed the small
+    // kit used to pick it by accident.
+    if (this.purpose !== 'friendly') return;
     const swapZone = this.add.zone(this.awayKit.x, this.awayKit.y + 25 * GROW, 160 * GROW, 200 * GROW)
       .setInteractive({ useHandCursor: true });
-    swapZone.on('pointerdown', () => (this.choosingOwnKit() ? this.swapKit() : this.confirm()));
+    swapZone.on('pointerdown', () => this.swapKit());
   }
 
   // CLUBS / NATIONS, only for a friendly.
@@ -277,6 +277,7 @@ export default class TeamSelectScene extends Phaser.Scene {
     sfx.select();
     this.groupIndex = (index + this.groups.length) % this.groups.length;
     this.index = 0;
+    this.rivalSide = null;
     this.tag?.destroy();
     this.tag = null;
     this.makeStrip();
@@ -284,7 +285,8 @@ export default class TeamSelectScene extends Phaser.Scene {
   }
 
   updateTitles() {
-    this.showKits(); // after player 1 picks, the rival's kits can't be swapped
+    this.rivalSide = null;
+    this.showKits(); // after player 1 picks, the kits shown are the rival's
     if (this.purpose !== 'friendly') {
       this.titleTxt.setText(t('team.title.league'));
       const sub = {
@@ -312,6 +314,7 @@ export default class TeamSelectScene extends Phaser.Scene {
   select(index) {
     if (index === this.index) return;
     this.index = index;
+    this.rivalSide = null;
     sfx.select();
     this.show();
   }
@@ -365,28 +368,34 @@ export default class TeamSelectScene extends Phaser.Scene {
     this.tweens.add({ targets: this.awayKit, scale: 0.95 * GROW, duration: 260, ease: 'Back.Out' });
   }
 
-  // Choosing your own club in a friendly: you pick its kit too. In leagues, cups and the
-  // career it depends on where you play (matchKits), so both kits are just shown.
-  choosingOwnKit() {
-    return this.purpose === 'friendly' && this.picks.length === 0;
+  // The kit the team on the card will wear. In a friendly you can swap it, for your club and
+  // for the rival (which starts with the one that looks less like yours). In leagues, cups
+  // and the career it depends on where you play (matchKits), so both kits are just shown.
+  kitSide() {
+    const team = this.team;
+    if (this.purpose !== 'friendly') return 'home';
+    if (!this.picks.length) return kitChoice(team.id);
+    return pickKits(this.picks[0], team, 'home', this.rivalSide).away === team.away ? 'away' : 'home';
   }
 
-  // Big kit: the one you'll wear; small one: the other, "USAR ..." when you can swap.
+  // Big kit: the one it'll wear; small one: the other, "USAR ..." when you can swap.
   showKits() {
     const team = this.team;
-    const own = this.choosingOwnKit();
-    const side = own ? kitChoice(team.id) : 'home';
+    const side = this.kitSide();
     const other = side === 'home' ? 'away' : 'home';
     this.homeKit.setTexture(kitTexture(this, team[side], '10'));
     this.awayKit.setTexture(kitTexture(this, team[other], '10'));
     const label = t(other === 'away' ? 'team.away' : 'editor.home');
-    this.otherKitText.setText(own ? t('team.useKit', { kit: label }) : label);
+    this.otherKitText.setText(this.purpose === 'friendly' ? t('team.useKit', { kit: label }) : label);
   }
 
   swapKit() {
-    if (this.setup || !this.choosingOwnKit()) return;
+    if (this.setup || this.purpose !== 'friendly') return;
     const team = this.team;
-    setKitChoice(team.id, kitChoice(team.id) === 'home' ? 'away' : 'home');
+    const own = this.picks[0] ?? team;
+    // Your own club (also against itself: then the rival gets the kit you leave).
+    if (own.id === team.id) setKitChoice(team.id, kitChoice(team.id) === 'home' ? 'away' : 'home');
+    else this.rivalSide = this.kitSide() === 'home' ? 'away' : 'home';
     sfx.select();
     this.showKits();
     this.homePop?.stop();
@@ -501,7 +510,8 @@ export default class TeamSelectScene extends Phaser.Scene {
     }
     // Both may pick the same team: the second one then wears the alternative kit.
     const [t1, t2] = this.picks;
-    const kits = pickKits(t1, t2, 'home');
+    const p2Kit = this.rivalSide;
+    const kits = pickKits(t1, t2, 'home', p2Kit);
     const vsBot = this.friendly.mode === 'bot';
     // 1 vs 1: they pick which end player 1 defends (player 2 gets the other); it stays
     // the same for the whole match and is remembered for the next one.
@@ -555,7 +565,7 @@ export default class TeamSelectScene extends Phaser.Scene {
         goTo(this, 'Game', {
           mode: this.friendly.mode,
           level: difficulty ?? this.friendly.level,
-          teams: { p1: t1.id, p2: t2.id },
+          teams: { p1: t1.id, p2: t2.id, p2Kit },
           hazards,
           p1Side,
           goals: length.goals,
