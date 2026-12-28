@@ -140,9 +140,9 @@ export default class TournamentScene extends CupScene {
   // The European cups: green, straight to the round of 16; yellow, the playoff round.
   // The custom league: the leader is champion.
   rowMark(pos) {
-    if (this.cup.format === 'league') return pos === 1 ? COLORS.yellow : null;
+    if (this.cup.format === 'league') return pos === 1 ? COLORS.gold : null;
     if (pos <= EURO_CUP.direct) return 0x3dd68c;
-    if (pos <= EURO_CUP.playoff) return COLORS.yellow;
+    if (pos <= EURO_CUP.playoff) return COLORS.gold;
     return null;
   }
 

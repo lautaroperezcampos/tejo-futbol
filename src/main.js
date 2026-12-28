@@ -29,6 +29,7 @@ import CupDrawScene from './scenes/CupDrawScene.js';
 import EditorScene from './scenes/EditorScene.js';
 import { loadFlagImages } from './cup/flagImages.js';
 import { loadKitImages } from './kitImages.js';
+import { dressClubs } from './kitArt.js';
 
 // Phaser draws text and textures onto canvases, so the web fonts must be ready first.
 // If they can't load (offline), start anyway with the fallback fonts.
@@ -58,6 +59,7 @@ function applyTrailerLink() {
 // A copy of every save before anything else runs (see src/saves.js).
 backupSaves();
 // The editor's club names and colours (and the clubs created there).
+dressClubs();
 applyClubEdits();
 applyTrailerLink();
 setupMobilePage();

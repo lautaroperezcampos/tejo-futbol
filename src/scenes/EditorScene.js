@@ -303,6 +303,8 @@ export default class EditorScene extends Phaser.Scene {
     delete kit.image; // a hand-drawn kit becomes a pattern one once it's changed
     if (field.part === 'pattern') {
       const list = EDITOR.patterns;
+      delete kit.vertical;
+      delete kit.line;
       kit.pattern = list[(Math.max(0, list.indexOf(kit.pattern)) + dir + list.length) % list.length];
     } else {
       const list = EDITOR.colors;

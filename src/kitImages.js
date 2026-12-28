@@ -7,6 +7,10 @@ import { TEAM_BY_ID } from './league/teams.js';
 import { NATIONS } from './cup/nations.js';
 
 const images = {};
+// Outline, shine and shadow of the hand-drawn kits, on their own: they go over the shirts
+// the game paints (src/kitArt.js).
+const LIGHT = '_luz';
+export const kitLight = () => images[LIGHT] ?? null;
 
 // The visible part of the image (where it isn't transparent), so a drawing that isn't
 // exactly centred or square still fills the player.
@@ -48,7 +52,7 @@ function loadOne(name) {
 }
 
 export function loadKitImages() {
-  const names = new Set();
+  const names = new Set([LIGHT]);
   for (const team of [...Object.values(TEAM_BY_ID), ...NATIONS]) {
     for (const kit of [team.home, team.away]) if (kit?.image) names.add(kit.image);
   }

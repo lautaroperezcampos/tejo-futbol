@@ -371,7 +371,7 @@ export default class CupScene extends Phaser.Scene {
         const nation = this.team(r.id);
         const through = k < 2 || (k === 2 && thirdsGo);
         if (through) {
-          bg.fillStyle(k < 2 ? 0x3dd68c : COLORS.yellow, 0.9);
+          bg.fillStyle(k < 2 ? 0x3dd68c : COLORS.gold, 0.9);
           bg.fillRect(x + 4, ry - rowH / 2 + 3, 5, rowH - 6);
         }
         const isUser = r.id === c.userId;

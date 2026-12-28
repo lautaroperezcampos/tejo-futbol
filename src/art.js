@@ -4,7 +4,8 @@ import {
   GAME_W, GAME_H, FIELD, CORNER_R, MID_Y, CENTER_X, GOAL_W, GOAL_DEPTH,
   MOUTH_L, MOUTH_R, POST_R, PLAYER_R, KIT_MENU_R, KIT_NUMBER, BALL_R, PALETTE as C, FONTS,
 } from './config.js';
-import { kitImage } from './kitImages.js';
+import { kitImage, kitLight } from './kitImages.js';
+import { paintKit, kitDetails, KIT_CENTER, KIT_BODY_R } from './kitArt.js';
 
 // Sprites are drawn at 2x and shown at half scale so they stay sharp.
 export const SPRITE_SCALE = 0.5;
@@ -52,7 +53,7 @@ export function makeTextures(scene) {
 // Player texture for a team kit, built the first time it's needed. Returns its key.
 // radius: KIT_MENU_R for menus and the scoreboard; the match players use PLAYER_R.
 export function kitTexture(scene, kit, number, radius = KIT_MENU_R) {
-  const look = kitImage(kit) ? `img-${kit.image}` : `${kit.pattern}-${kit.colors.join('-')}`;
+  const look = kitImage(kit) ? `img-${kit.image}` : `${kit.pattern}-${kit.colors.join('-')}${kitDetails(kit)}`;
   const key = `kit-${look}-${number}${radius === KIT_MENU_R ? '' : `-r${radius}`}`;
   if (!scene.textures.exists(key)) {
     const size = (radius + 5) * 2 * S;
@@ -402,7 +403,6 @@ function drawKitNumber(ctx, c, R, number) {
 
 function drawPlayer(ctx, size, kit, number, radius = PLAYER_R) {
   const c = size / 2;
-  const r = radius * S - 2 * S;
 
   // A kit drawn by hand (src/kitImages.js): its visible part fills the player, outline
   // included, and only the number goes on top.
@@ -417,90 +417,28 @@ function drawPlayer(ctx, size, kit, number, radius = PLAYER_R) {
     return;
   }
 
+  // The rest are painted by the game (src/kitArt.js), with the same outline, shine and
+  // shadow as the drawn ones on top. If those didn't load, a plain outline.
+  const light = kitLight();
+  const box = light?.box ?? { x: 22, y: 20, w: 470, h: 470 };
+  const scale = (radius * S * 2) / Math.max(box.w, box.h);
   ctx.save();
-  circle(ctx, c, c, r);
+  ctx.translate(c - (box.x + box.w / 2) * scale, c - (box.y + box.h / 2) * scale);
+  ctx.scale(scale, scale);
+  ctx.save();
+  circle(ctx, KIT_CENTER.x, KIT_CENTER.y, KIT_BODY_R);
   ctx.clip();
-  drawKitPattern(ctx, c, r, kit);
-  // Cel shading: darker toward the bottom-right edge.
-  const shade = ctx.createRadialGradient(c - r * 0.25, c - r * 0.25, r * 0.55, c, c, r * 1.05);
-  shade.addColorStop(0, 'rgba(16, 19, 26, 0)');
-  shade.addColorStop(1, 'rgba(16, 19, 26, 0.4)');
-  ctx.fillStyle = shade;
-  ctx.fillRect(c - r, c - r, r * 2, r * 2);
+  paintKit(ctx, kit);
   ctx.restore();
-
-  // Shine.
-  ctx.save();
-  ctx.translate(c - r * 0.38, c - r * 0.45);
-  ctx.rotate(-0.6);
-  ctx.beginPath();
-  ctx.ellipse(0, 0, r * 0.3, r * 0.15, 0, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-  ctx.fill();
-  ctx.restore();
-
-  drawKitNumber(ctx, c, radius * S, number);
-
-  circle(ctx, c, c, r);
-  ctx.lineWidth = 4 * S;
-  ctx.strokeStyle = C.ink;
-  ctx.stroke();
-}
-
-// Fills the square around the (already clipped) player circle with the kit pattern.
-function drawKitPattern(ctx, c, r, kit) {
-  const [main, second = main] = kit.colors;
-  const x0 = c - r;
-  const d = r * 2;
-  ctx.fillStyle = main;
-  ctx.fillRect(x0, x0, d, d);
-  ctx.fillStyle = second;
-
-  switch (kit.pattern) {
-    case 'stripes': {
-      const w = d / 5;
-      for (let i = 1; i < 5; i += 2) ctx.fillRect(x0 + i * w, x0, w, d);
-      break;
-    }
-    case 'band':
-      ctx.fillRect(x0, c - d * 0.17, d, d * 0.34);
-      break;
-    case 'sash':
-      ctx.save();
-      ctx.translate(c, c);
-      ctx.rotate(Math.PI / 4);
-      ctx.fillRect(-r * 1.5, -r * 0.24, r * 3, r * 0.48);
-      ctx.restore();
-      break;
-    case 'halves':
-      ctx.fillRect(c, x0, r, d);
-      break;
-    case 'checks': { // checkerboard (Croatia)
-      const n = 5;
-      const sq = d / n;
-      for (let i = 0; i < n; i++) {
-        for (let j = 0; j < n; j++) if ((i + j) % 2) ctx.fillRect(x0 + i * sq, x0 + j * sq, sq + 0.5, sq + 0.5);
-      }
-      break;
-    }
-    case 'v':
-      ctx.beginPath();
-      ctx.moveTo(x0, x0);
-      ctx.lineTo(c, c + r * 0.45);
-      ctx.lineTo(x0 + d, x0);
-      ctx.lineWidth = r * 0.42;
-      ctx.lineJoin = 'miter';
-      ctx.strokeStyle = second;
-      ctx.stroke();
-      break;
-    case 'trim':
-      circle(ctx, c, c, r * 0.86);
-      ctx.lineWidth = r * 0.16;
-      ctx.strokeStyle = second;
-      ctx.stroke();
-      break;
-    default: // solid
+  if (light) ctx.drawImage(light.img, 0, 0);
+  else {
+    circle(ctx, KIT_CENTER.x, KIT_CENTER.y, KIT_BODY_R + 9);
+    ctx.lineWidth = 21;
+    ctx.strokeStyle = '#000000';
+    ctx.stroke();
   }
+  ctx.restore();
+  drawKitNumber(ctx, c, radius * S, number);
 }
 
 // Cartoon ice cube seen from slightly above: light blue block with a lighter top face.

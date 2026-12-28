@@ -592,7 +592,7 @@ export default class LeagueScene extends Phaser.Scene {
     const l = this.league;
     const phases = worldPhases(l);
     const system = worldSystem(l);
-    const gold = (i) => (i === 0 ? COLORS.yellow : null);
+    const gold = (i) => (i === 0 ? COLORS.gold : null);
     if (view === 'annual') {
       const uru = system === 'uruguay';
       this.renderTable('A', {
@@ -621,7 +621,7 @@ export default class LeagueScene extends Phaser.Scene {
     if (system === 'double') {
       const n = rules.relegated;
       opts.mark = (i, count) => {
-        if (i === 0) return COLORS.yellow;
+        if (i === 0) return COLORS.gold;
         if (i >= count - n) return 0xff4757;
         if (rules.playoff && i === count - n - 1) return 0xff9f1a;
         return null;
@@ -656,9 +656,9 @@ export default class LeagueScene extends Phaser.Scene {
   }
 
   rowMark(i, count) {
-    if (this.world) return i === 0 ? COLORS.yellow : null;
+    if (this.world) return i === 0 ? COLORS.gold : null;
     if (!this.b) return i < LEAGUE.qualifiers ? 0x3dd68c : null;
-    if (i === 0) return COLORS.yellow;
+    if (i === 0) return COLORS.gold;
     if (i < LEAGUE_B.reducidoTo) return 0x3dd68c;
     if (i >= count - LEAGUE_B.relegated) return 0xff4757;
     return null;

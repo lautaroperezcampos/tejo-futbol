@@ -175,6 +175,7 @@ export const PALETTE = {
   pink: '#ff5470',
   yellow: '#c6f135',
   green: '#2f9e5b',
+  gold: '#ffc42e', // the marks of the first places in the tables
   cyan: '#6fb4ff',
   white: '#ffffff',
   titleFill: '#ffffff',

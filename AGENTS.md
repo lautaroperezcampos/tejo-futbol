@@ -243,6 +243,10 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   lo devuelve.
   Las camisetas se dibujan derechas (mirando hacia arriba de la cancha); en el partido giran
   con los ojitos, hacia la pelota (`renderFrame`), así el cuello queda siempre donde miran.
+- `src/kitArt.js` — las camisetas sin PNG propio las pinta el juego con el mismo estilo: la tela
+  (`paintKit`: diseño, aro de `trim` y dibujo suave, `WEAVES`) y encima `public/kits/_luz.png`,
+  el borde, la luz y la sombra sacados de las dibujadas a mano. `dressClubs()` (al arrancar)
+  le da a cada club su dibujo, por turnos; los elegidos a mano están en `PICKED`.
 - `src/gamepads.js` — joystick (Gamepad API); `padMenu()` lo conecta a los menús.
 - `src/mobile.js` — versión celular: `MOBILE` (pantalla táctil, o `?celular` / `?pc` en el
   link), `vibrate()` y ajustes de la página.

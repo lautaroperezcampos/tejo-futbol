@@ -146,6 +146,8 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
   en el celu.
 - [x] 49. En prueba: marca nueva (logo derecho en verde y negro) y paleta "noche de cancha" en
   todo el juego: menús, tablas, carrera, partido y controles del celu.
+- [x] 50. En prueba: las 526 camisetas que no tenían dibujo propio las pinta el juego con el
+  mismo borde, luz y sombra que las dibujadas a mano.
 
 ## Ideas para después
 - Controles táctiles para celular.
