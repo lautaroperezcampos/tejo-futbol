@@ -69,7 +69,7 @@ function startGame() {
     parent: 'game',
     width: GAME_W,
     height: SCREEN_H,
-    backgroundColor: '#1d1240',
+    backgroundColor: '#16181d',
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,

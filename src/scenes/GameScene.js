@@ -32,7 +32,7 @@ import { mainColor, pickKits, TEAM_BY_ID } from '../league/teams.js';
 import { NATION_BY_ID } from '../cup/nations.js';
 
 const TRAIL_LEN = 12;
-const CONFETTI = [COLORS.pink, COLORS.yellow, COLORS.cyan, COLORS.purple, 0xffffff];
+const CONFETTI = [COLORS.pink, COLORS.yellow, COLORS.cyan, COLORS.p1, 0xffffff];
 const FIRE_ON = 0.72; // speed ratio where the ball catches fire...
 const FIRE_OFF = 0.55; // ...and where it goes out
 const FIRE_COLORS = [0xfff3a0, 0xffd23f, 0xff8a3d, 0xff4757];
@@ -1090,7 +1090,7 @@ export default class GameScene extends Phaser.Scene {
       if (verdict) parts.push(fitWidth(uiText(this, cx, top + 222 + dy, verdict[0], this.mobile ? 26 : 22, verdict[1]), w - 40));
 
       // Stats.
-      parts.push(uiText(this, cx, top + l.head + 22, t('game.stats'), l.label, '#bfb3ff'));
+      parts.push(uiText(this, cx, top + l.head + 22, t('game.stats'), l.label, '#aeb6c6'));
       rows.forEach(([label, value, unit = ''], i) => {
         const y = rowsTop + i * rowGap;
         const a = value('p1');
@@ -1100,7 +1100,7 @@ export default class GameScene extends Phaser.Scene {
         band.fillRoundedRect(cx - w / 2 + 24, y - rowGap / 2 + 3, w - 48, rowGap - 6, 10);
         parts.push(
           band,
-          uiText(this, cx, y, label, l.label, '#d9d3f5'),
+          uiText(this, cx, y, label, l.label, '#d5dae3'),
           titleText(this, cx - 210, y, `${a}${unit}`, l.number, a > b ? PALETTE.yellow : PALETTE.titleFill),
           titleText(this, cx + 210, y, `${b}${unit}`, l.number, b > a ? PALETTE.yellow : PALETTE.titleFill),
         );
@@ -1345,7 +1345,7 @@ export default class GameScene extends Phaser.Scene {
       parts.push(btn.container, btn.zone);
       return btn;
     });
-    parts.push(uiText(this, cx, top + height - 30, t('game.pauseHint'), 15, '#bfb3ff').setVisible(SHOW_KEY_HINTS));
+    parts.push(uiText(this, cx, top + height - 30, t('game.pauseHint'), 15, '#aeb6c6').setVisible(SHOW_KEY_HINTS));
 
     this.pauseIndex = 0;
     this.pauseFocus(0, true);

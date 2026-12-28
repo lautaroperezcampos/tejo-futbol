@@ -5,6 +5,8 @@ export const GAME_H = 1120;
 
 // Who made the game, in the credits panel. Names aren't translated.
 export const CREATORS = ['Lautaro Perez Campos', 'Fernando Rodriguez'];
+// The game's logo on the cover (w: its width on screen, in game units).
+export const LOGO = { key: 'gameLogo', file: 'logo-tejo-futbol.png', w: 650 };
 export const STUDIO_LOGO = { key: 'studioLogo', file: 'logo-lagartija.png', w: 250, h: 201 };
 
 // Playable area (inside the white lines). The stands and scoreboard sit around it.
@@ -160,23 +162,26 @@ export const PITCH = {
 export const GOAL_PAUSE = 1600; // ms celebrating before the kickoff
 export const KICKOFF_DELAY = 700; // ms the ball waits in the centre
 
-// Cartoon palette inspired by arcade football games: saturated colours, thick dark outlines.
+// Night-match palette (the brand's colours): near-black, dark greys and floodlight lime, with
+// blue and red for the two players. `yellow` is the highlight colour (the lime) and `purple`
+// / `purpleDark` the greys of buttons and panels: they kept the names of the first palette.
 export const PALETTE = {
-  ink: '#1d1240', // outlines and shadows
-  grassA: '#9be33b',
-  grassB: '#88d12e',
-  apron: '#5aa625',
-  purple: '#7b3fe4',
-  purpleDark: '#5a2bb0',
-  pink: '#ff4fa3',
-  yellow: '#ffd23f',
-  cyan: '#4be0ff',
+  ink: '#16181d', // outlines and shadows
+  grassA: '#4fa332',
+  grassB: '#46942b',
+  apron: '#2f6b20',
+  purple: '#3b4252',
+  purpleDark: '#242833',
+  pink: '#ff5470',
+  yellow: '#c6f135',
+  green: '#2f9e5b',
+  cyan: '#6fb4ff',
   white: '#ffffff',
-  titleFill: '#e6f9ff',
-  p1: '#2f8bff',
-  p1Dark: '#1b5fd1',
-  p2: '#ff4757',
-  p2Dark: '#c92a3a',
+  titleFill: '#ffffff',
+  p1: '#4a7dff',
+  p1Dark: '#2f5bd1',
+  p2: '#ff5470',
+  p2Dark: '#c9334d',
 };
 
 // Same colours as numbers, for Phaser APIs that want 0xRRGGBB.

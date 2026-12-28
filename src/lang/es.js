@@ -29,7 +29,6 @@ export const STRINGS = {
   'bot.hard': 'Difícil',
 
   // Main menu
-  'menu.subtitle': 'LIGA DE BARRIO',
   'menu.play': 'JUGAR',
   'menu.pickMode': 'SELECCIONÁ UN MODO',
   'league.worldTitle': 'LIGA DE {country}',

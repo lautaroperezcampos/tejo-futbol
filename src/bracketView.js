@@ -48,7 +48,7 @@ export function drawBracket(scene, add, rounds, userId, reveal = false) {
     });
   });
   drawTie(scene, add, CX - finalW / 2, midY, finalW, rounds[3]?.[0], userId, { compact: true, delay: reveal ? 16 * 70 : null });
-  if (rounds.flat().some((m) => m.pens)) add(uiText(scene, CX, bottom + 8, t('cup.pens'), 14, '#bfb3ff'));
+  if (rounds.flat().some((m) => m.pens)) add(uiText(scene, CX, bottom + 8, t('cup.pens'), 14, '#aeb6c6'));
 
   if (reveal) {
     lines.setAlpha(0);
@@ -71,7 +71,7 @@ export function drawTie(scene, add, x, y, w, m, userId, { compact = false, delay
     const cy = rowY + rowH / 2;
     const id = m?.[side];
     const isUser = id === userId;
-    g.fillStyle(isUser ? COLORS.yellow : (row ? 0x24164f : 0x2a1a5c), 1);
+    g.fillStyle(isUser ? COLORS.yellow : (row ? 0x1b1f28 : 0x272c38), 1);
     g.fillRoundedRect(0, rowY, w, rowH, row ? { tl: 0, tr: 0, bl: 8, br: 8 } : { tl: 8, tr: 8, bl: 0, br: 0 });
     if (!id) return;
     const team = TEAM_BY_ID[id];
@@ -120,7 +120,7 @@ export function drawMatchList(scene, add, list, userId, top, bottom) {
     const color = isUser ? PALETTE.ink : PALETTE.white;
     const style = (won) => ({
       fontFamily: FONTS.ui, fontStyle: '900', fontSize: `${fontSize}px`,
-      color: m.winner && !won ? (isUser ? '#6b5a00' : '#8f86b8') : color,
+      color: m.winner && !won ? (isUser ? '#4c5e08' : '#858d9c') : color,
     });
     const kitScale = rowH < 40 ? 0.18 : 0.24;
     add(scene.add.image(70, cy, kitTexture(scene, home.home, '')).setScale(kitScale));
@@ -130,5 +130,5 @@ export function drawMatchList(scene, add, list, userId, top, bottom) {
     add(scene.add.text(CX + 70, cy, away.short, style(m.winner === m.b)).setOrigin(0, 0.5));
     add(scene.add.image(GAME_W - 70, cy, kitTexture(scene, away.home, '')).setScale(kitScale));
   });
-  if (list.some((m) => m.pens)) add(uiText(scene, CX, bottom + 6, t('cup.pens'), 15, '#bfb3ff'));
+  if (list.some((m) => m.pens)) add(uiText(scene, CX, bottom + 6, t('cup.pens'), 15, '#aeb6c6'));
 }

@@ -86,7 +86,7 @@ export default class OptionsScene extends Phaser.Scene {
     const done = button(this, CX, rowY(DONE) - 7 * G, 240 * G, 62 * G, t('common.ready'), () => this.press(DONE), Math.round(26 * G));
     this.items = [controls, sound, language, credits, done].filter(Boolean);
     this.items.forEach((item, i) => item.zone.on('pointerover', () => this.setFocus(i)));
-    uiText(this, CX, y + h - 26, t('options.hint'), 14, '#bfb3ff').setVisible(SHOW_KEY_HINTS);
+    uiText(this, CX, y + h - 26, t('options.hint'), 14, '#aeb6c6').setVisible(SHOW_KEY_HINTS);
 
     // The sound row shows the current levels, also after changing them in the sound panel.
     const stop = onVolumeChange(() => {

@@ -128,7 +128,7 @@ export default class CareerScene extends Phaser.Scene {
     this.tweens.add({ targets: kit, y: kit.y - 10, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     const x = CX + 90;
     titleText(this, x, CARD.y + 74 * S, this.club.short, F(this.club.short.length > 8 ? 44 : 54));
-    if (this.club.city) uiText(this, x, CARD.y + 118 * S, this.club.city.toUpperCase(), F(18), '#bfb3ff');
+    if (this.club.city) uiText(this, x, CARD.y + 118 * S, this.club.city.toUpperCase(), F(18), '#aeb6c6');
     uiText(this, x, CARD.y + 156 * S, this.divisionOf(c.userId), F(24), PALETTE.yellow);
     // Prestige, in a pill with a star.
     const g = this.add.graphics();
@@ -202,7 +202,7 @@ export default class CareerScene extends Phaser.Scene {
     const iconX = TILE_X + 24 + r;
     this.badge(iconX, y + h / 2, r, 'target');
     const x = iconX + r + 22;
-    uiText(this, x, y + h * 0.28, t('career.objective'), F(16), '#bfb3ff').setOrigin(0, 0.5);
+    uiText(this, x, y + h * 0.28, t('career.objective'), F(16), '#aeb6c6').setOrigin(0, 0.5);
     const goal = titleText(this, x, y + h * 0.64, t(`career.obj.${this.career.objective}`), F(32), PALETTE.yellow).setOrigin(0, 0.5);
     this.fit(goal, TILE_X + TILE_W - 24 - x);
   }
@@ -246,11 +246,11 @@ export default class CareerScene extends Phaser.Scene {
     this.tile(x, y, w, h, { dim });
     const size = h * 0.62;
     const art = this.icon(x + 18 + size / 2, y + h / 2, size, icon);
-    if (dim) art.setTint(0x3a2a78).setAlpha(0.7);
+    if (dim) art.setTint(0x434b5c).setAlpha(0.7);
     const left = x + size + 30;
     const max = x + w - 18 - left;
-    this.fit(titleText(this, left, y + h * 0.34, title, F(23), dim ? '#bfb3ff' : PALETTE.titleFill).setOrigin(0, 0.5), max);
-    this.fit(uiText(this, left, y + h * 0.63, sub, F(16), '#bfb3ff').setOrigin(0, 0.5), max);
+    this.fit(titleText(this, left, y + h * 0.34, title, F(23), dim ? '#aeb6c6' : PALETTE.titleFill).setOrigin(0, 0.5), max);
+    this.fit(uiText(this, left, y + h * 0.63, sub, F(16), '#aeb6c6').setOrigin(0, 0.5), max);
     if (progress === null) return;
     const g = this.add.graphics();
     const bh = 9 * GROW;
@@ -333,7 +333,7 @@ export default class CareerScene extends Phaser.Scene {
     this.tile(TILE_X, y, TILE_W, h);
     const cupX = TILE_X + 90;
     const cup = this.icon(cupX, y + h * 0.42, h * 0.62, 'trophy');
-    if (!c.trophies.length) cup.setTint(0x3a2a78).setAlpha(0.8);
+    if (!c.trophies.length) cup.setTint(0x434b5c).setAlpha(0.8);
     this.fit(uiText(this, cupX, y + h * 0.86, t('career.trophies', { n: c.trophies.length }), F(17), PALETTE.yellow), 150);
     const lineX = TILE_X + 180;
     const g = this.add.graphics();
@@ -342,7 +342,7 @@ export default class CareerScene extends Phaser.Scene {
 
     const x = lineX + 22;
     const right = TILE_X + TILE_W - 20;
-    uiText(this, x, y + 23 * S, t('career.history'), F(16), '#bfb3ff').setOrigin(0, 0.5);
+    uiText(this, x, y + 23 * S, t('career.history'), F(16), '#aeb6c6').setOrigin(0, 0.5);
     const done = c.history.filter((e) => c.phase === 'summary' || e.season < c.season);
     const rows = done.slice(-HISTORY_ROWS).reverse();
     if (!rows.length) {
@@ -563,7 +563,7 @@ export default class CareerScene extends Phaser.Scene {
       y += l.gap;
     });
     y += 20;
-    this.addToModal(uiText(this, CX, y, t('career.cabinet.records'), 17, '#bfb3ff'));
+    this.addToModal(uiText(this, CX, y, t('career.cabinet.records'), 17, '#aeb6c6'));
     y += 40;
     records.forEach((line) => {
       this.addToModal(fitWidth(uiText(this, CX, y, line, l.size - 1, PALETTE.cyan), l.max));

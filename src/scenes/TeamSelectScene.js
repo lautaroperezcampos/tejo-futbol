@@ -182,13 +182,13 @@ export default class TeamSelectScene extends Phaser.Scene {
     // The small kit is the other one: tapping it (or C) swaps them when it's your club (its
     // tap zone is made after the card's, so it sits on top of it).
     this.awayKit = this.add.image(CX + 215, tallY(372), kitTexture(this, this.team.away, '10')).setScale(0.95 * GROW);
-    this.otherKitText = uiText(this, CX + 215, tallY(372) + 74 * GROW, t('team.away'), Math.round(15 * GROW), '#bfb3ff');
+    this.otherKitText = uiText(this, CX + 215, tallY(372) + 74 * GROW, t('team.away'), Math.round(15 * GROW), '#aeb6c6');
     this.badge = levelBadge(this, CARD.x + 78, CARD.y + 84);
     this.flag = this.add.image(FLAG.x, FLAG.y, flagTexture(this, 'argentina')).setAngle(-4).setScale(FLAG.scale).setVisible(false);
 
     this.nameText = titleText(this, CX, tallY(530), '', Math.round(50 * GROW));
     this.starsText = uiText(this, CX, tallY(592), '', Math.round(30 * GROW), PALETTE.yellow);
-    this.tagText = uiText(this, CX, tallY(645), '', Math.round(18 * GROW), '#bfb3ff');
+    this.tagText = uiText(this, CX, tallY(645), '', Math.round(18 * GROW), '#aeb6c6');
 
     // Big arrows on the sides of the card.
     for (const dir of [-1, 1]) {
@@ -243,7 +243,7 @@ export default class TeamSelectScene extends Phaser.Scene {
       return { thumb, frame, radius: step / 2 - 3, flag: nations ? img : null };
     });
     const rows = Math.ceil(this.teams.length / perRow);
-    this.counter = uiText(this, CX, STRIP.top + (rows - 1) * STRIP.rowGap + 44 * GROW, '', Math.round(16 * GROW), '#bfb3ff');
+    this.counter = uiText(this, CX, STRIP.top + (rows - 1) * STRIP.rowGap + 44 * GROW, '', Math.round(16 * GROW), '#aeb6c6');
     this.stripParts.push(this.counter);
     this.makeTabs();
   }

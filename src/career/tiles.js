@@ -10,7 +10,7 @@ import { t } from '../i18n.js';
 const F = (size) => Math.round(size * GROW); // text sizes, a bit bigger on a phone
 export const OUTCOME = {
   win: { color: 0x3dd68c, text: '#7dff6b' },
-  draw: { color: 0xbfb3ff, text: '#bfb3ff' },
+  draw: { color: 0xaeb6c6, text: '#aeb6c6' },
   loss: { color: 0xff5a5a, text: '#ff8a8a' },
 };
 
@@ -105,7 +105,7 @@ export function matchTile(scene, { x, y, w, h }, match, cupKind, { active = fals
   add(titleText(scene, mid, rowY, match.played ? `${match.hg} - ${match.ag}` : t('common.vs'), F(match.played ? 32 : 26)));
 
   let note = t(match.userIsHome ? 'cal.home' : 'cal.away');
-  let color = '#bfb3ff';
+  let color = '#aeb6c6';
   if (match.played) {
     color = OUTCOME[match.outcome].text;
     note = t(`cal.${match.outcome}`);

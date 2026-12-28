@@ -193,7 +193,7 @@ export default class CustomCupScene extends Phaser.Scene {
     this.footer = [{ btn: random, action: () => this.fillRandom() }, { btn: start, action: () => this.start() }];
     this.footer.forEach((item, i) => item.btn.zone.on('pointerover', () => this.setFocus(this.tiles.length + i, true)));
     if (!SHOW_FOCUS) start.setPrimary(n === size);
-    add(uiText(this, CX, 920, n === size ? t('custom.ready') : t('custom.tip'), 16, '#bfb3ff'));
+    add(uiText(this, CX, 920, n === size ? t('custom.ready') : t('custom.tip'), 16, '#aeb6c6'));
     add(uiText(this, CX, 1080, t('custom.hint'), 15).setVisible(SHOW_KEY_HINTS));
     this.focus = Math.min(this.focus, this.tiles.length + 1);
     this.paintTiles();

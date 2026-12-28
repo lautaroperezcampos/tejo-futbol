@@ -134,7 +134,7 @@ export default class CalendarScene extends Phaser.Scene {
     g.fillStyle(COLORS.ink, 0.6);
     g.fillRoundedRect(GRID.x - 14, GRID.y - 42 * STRETCH, GRID.w + 28, GRID.rowH * 6 + 78 * STRETCH, 22);
     // Weeks start on Monday.
-    t('cal.heads').split(',').forEach((d, i) => add(uiText(this, GRID.x + CELL_W * (i + 0.5), GRID.y - 22 * STRETCH, d, F(17), '#bfb3ff')));
+    t('cal.heads').split(',').forEach((d, i) => add(uiText(this, GRID.x + CELL_W * (i + 0.5), GRID.y - 22 * STRETCH, d, F(17), '#aeb6c6')));
     const first = Date.UTC(year, month, 1);
     const offset = (new Date(first).getUTCDay() + 6) % 7;
     const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
@@ -163,12 +163,12 @@ export default class CalendarScene extends Phaser.Scene {
         g.strokeRoundedRect(x + 1, y + 1, w - 2, h - 2, 12);
       }
     }
-    const dayColor = e?.next ? PALETTE.ink : e ? PALETTE.white : '#8f84c9';
+    const dayColor = e?.next ? PALETTE.ink : e ? PALETTE.white : '#8a92a3';
     add(uiText(this, x + 9, y + 15 * GROW, String(day), F(14), dayColor).setOrigin(0, 0.5).setStroke(PALETTE.ink, e?.next ? 0 : 3));
     if (!e) return;
 
     const cx = x + w / 2;
-    if (e.tbd) add(titleText(this, cx, y + h * 0.55, '?', F(30), '#bfb3ff'));
+    if (e.tbd) add(titleText(this, cx, y + h * 0.55, '?', F(30), '#aeb6c6'));
     else {
       const kits = matchKits(TEAM_BY_ID[e.home], TEAM_BY_ID[e.away]);
       const size = Math.min(w, h) * 0.5;

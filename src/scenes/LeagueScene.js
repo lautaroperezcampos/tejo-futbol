@@ -149,12 +149,12 @@ export default class LeagueScene extends Phaser.Scene {
     paper.lineBetween(CX - 260, top + 82, CX + 260, top + 82);
     paper.lineBetween(CX - 260, top + 88, CX + 260, top + 88);
     const masthead = uiText(this, CX, top + 50, t('news.masthead', { club: this.user.short }), 22, PALETTE.ink).setStroke(PALETTE.ink, 0);
-    const title = titleText(this, CX, top + 140, text(news.title), 40, PALETTE.yellow);
+    const title = titleText(this, CX, top + 140, text(news.title), 40);
     if (title.width > 540) title.setScale(540 / title.width);
     const body = uiText(this, CX, top + 205, text(news.text), 20, PALETTE.ink).setStroke(PALETTE.ink, 0).setWordWrapWidth(520).setAlign('center');
     const parts = [dim, paper, masthead, title, body];
     if (news.sub) {
-      parts.push(uiText(this, CX, top + 262, text(news.sub), 18, '#6a2c91').setStroke(PALETTE.ink, 0).setWordWrapWidth(520).setAlign('center'));
+      parts.push(uiText(this, CX, top + 262, text(news.sub), 18, '#4a5162').setStroke(PALETTE.ink, 0).setWordWrapWidth(520).setAlign('center'));
     }
     const ok = button(this, CX, top + h - 50, 240, 62, t('news.ok'), () => this.closeModal(), 24);
     ok.setPrimary(true);
@@ -536,7 +536,7 @@ export default class LeagueScene extends Phaser.Scene {
       const team = TEAM_BY_ID[r.id];
 
       if (isUser) g.fillStyle(COLORS.yellow, 1);
-      else g.fillStyle(i % 2 ? 0x2a1a5c : 0x24164f, 1);
+      else g.fillStyle(i % 2 ? 0x272c38 : 0x1b1f28, 1);
       g.fillRect(x0, y, w, ROW_H);
       const mark = opts.mark ? opts.mark(i, rows.length) : this.rowMark(i, rows.length);
       if (mark) {
@@ -570,7 +570,7 @@ export default class LeagueScene extends Phaser.Scene {
         add(this.add.text(cx, cy, String(stats[k]), style).setOrigin(0.5));
       });
     });
-    add(uiText(this, CX, TABLE_TOP + ROW_H * (rows.length + 1) + 26 * GROW, opts.legend ?? t(this.b ? 'leagueB.legend' : 'league.legend'), FS(15), '#bfb3ff'));
+    add(uiText(this, CX, TABLE_TOP + ROW_H * (rows.length + 1) + 26 * GROW, opts.legend ?? t(this.b ? 'leagueB.legend' : 'league.legend'), FS(15), '#aeb6c6'));
     if (opts.legend2) add(uiText(this, CX, TABLE_TOP + ROW_H * (rows.length + 1) + 50 * GROW, opts.legend2, FS(15), PALETTE.cyan));
   }
 
@@ -651,7 +651,7 @@ export default class LeagueScene extends Phaser.Scene {
       this.drawTie(CX - 180, y + 62, 360, round[0], false, i);
     });
     if (l.annualLeader && l.rounds.length === 1 && l.stage === 'playoffs') {
-      add(uiText(this, CX, TABLE_TOP + 200, t('world.annualLeader', { team: TEAM_BY_ID[l.annualLeader].short }), 19, '#bfb3ff'));
+      add(uiText(this, CX, TABLE_TOP + 200, t('world.annualLeader', { team: TEAM_BY_ID[l.annualLeader].short }), 19, '#aeb6c6'));
     }
   }
 
@@ -778,7 +778,7 @@ export default class LeagueScene extends Phaser.Scene {
   }
 
   confetti() {
-    const colors = [COLORS.pink, COLORS.yellow, COLORS.cyan, COLORS.purple, 0xffffff];
+    const colors = [COLORS.pink, COLORS.yellow, COLORS.cyan, COLORS.p1, 0xffffff];
     for (let i = 0; i < 40; i++) {
       const piece = this.add.rectangle(Phaser.Math.Between(0, GAME_W), -20, 9, 15, Phaser.Utils.Array.GetRandom(colors))
         .setStrokeStyle(2, COLORS.ink);

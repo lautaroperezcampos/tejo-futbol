@@ -3,6 +3,6 @@
   "appName": "Tejo Fútbol",
   "webDir": "dist",
   "android": {
-    "backgroundColor": "#1d1240"
+    "backgroundColor": "#16181d"
   }
 }

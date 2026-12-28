@@ -382,7 +382,7 @@ export default class CupScene extends Phaser.Scene {
         }).setOrigin(0, 0.5));
         const dg = r.dg > 0 ? `+${r.dg}` : `${r.dg}`;
         this.add2(this.add.text(x + w - 52, ry, dg, {
-          fontFamily: FONTS.ui, fontStyle: '900', fontSize: `${Math.round(fontSize * 0.8)}px`, color: '#bfb3ff',
+          fontFamily: FONTS.ui, fontStyle: '900', fontSize: `${Math.round(fontSize * 0.8)}px`, color: '#aeb6c6',
         }).setOrigin(1, 0.5));
         this.add2(this.add.text(x + w - 12, ry, String(r.pts), {
           fontFamily: FONTS.title, fontSize: `${fontSize}px`, color,
@@ -390,7 +390,7 @@ export default class CupScene extends Phaser.Scene {
       });
     });
     const note = t(thirdsGo ? 'cup.noteThirds' : 'cup.note');
-    this.add2(uiText(this, CX, BODY_BOTTOM + 8, note, 15, '#bfb3ff'));
+    this.add2(uiText(this, CX, BODY_BOTTOM + 8, note, 15, '#aeb6c6'));
   }
 
   // The current knockout round (or the final, once the cup is over).
@@ -406,7 +406,7 @@ export default class CupScene extends Phaser.Scene {
     const c = this.cup;
     this.add2(uiText(this, CX, BODY_TOP + 8, t('clubCup.prelim'), 24));
     this.matchList(c.prelim.map((m) => ({ a: m.a, b: m.b, ag: m.ag, bg: m.bg, pens: m.pens, winner: m.winner })), BODY_TOP + 44);
-    if (!c.prelim.some((m) => m.pens)) this.add2(uiText(this, CX, BODY_BOTTOM + 8, t('clubCup.prelimNote'), 15, '#bfb3ff'));
+    if (!c.prelim.some((m) => m.pens)) this.add2(uiText(this, CX, BODY_BOTTOM + 8, t('clubCup.prelimNote'), 15, '#aeb6c6'));
   }
 
   // Home-and-away round (club cups) whose first leg is played and second isn't: its ties,
@@ -467,7 +467,7 @@ export default class CupScene extends Phaser.Scene {
       const mid = x + colW / 2;
       const style = (won) => ({
         fontFamily: FONTS.ui, fontStyle: '900', fontSize: `${fontSize}px`,
-        color: m.winner && !won ? (isUser ? '#6b5a00' : '#8f86b8') : color,
+        color: m.winner && !won ? (isUser ? '#4c5e08' : '#858d9c') : color,
       });
       const na = this.team(m.a);
       const nb = this.team(m.b);
@@ -482,7 +482,7 @@ export default class CupScene extends Phaser.Scene {
       this.add2(this.add.text(mid + (cols === 2 ? 34 : 56), cy, nb.short, style(m.winner === m.b)).setOrigin(0, 0.5));
       this.add2(this.icon(x + colW - flagX, cy, nb.id, flagScale));
     });
-    if (list.some((m) => m.pens)) this.add2(uiText(this, CX, BODY_BOTTOM + 8, t('cup.pens'), 15, '#bfb3ff'));
+    if (list.some((m) => m.pens)) this.add2(uiText(this, CX, BODY_BOTTOM + 8, t('cup.pens'), 15, '#aeb6c6'));
   }
 
   renderFinal() {
@@ -519,7 +519,7 @@ export default class CupScene extends Phaser.Scene {
   }
 
   confetti() {
-    const colors = [COLORS.pink, COLORS.yellow, COLORS.cyan, COLORS.purple, 0xffffff];
+    const colors = [COLORS.pink, COLORS.yellow, COLORS.cyan, COLORS.p1, 0xffffff];
     for (let i = 0; i < 40; i++) {
       const piece = this.add.rectangle(Phaser.Math.Between(0, GAME_W), -20, 9, 15, Phaser.Utils.Array.GetRandom(colors))
         .setStrokeStyle(2, COLORS.ink);

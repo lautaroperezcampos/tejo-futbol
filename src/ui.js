@@ -754,7 +754,7 @@ export function keycap(scene, x, y, label, w = 48) {
   const g = scene.add.graphics();
   g.fillStyle(COLORS.ink, 1);
   g.fillRoundedRect(x - w / 2, y - h / 2 + 5, w, h, 10);
-  g.fillStyle(0xd9d3f5, 1);
+  g.fillStyle(0xd5dae3, 1);
   g.fillRoundedRect(x - w / 2, y - h / 2, w, h, 10);
   g.fillStyle(0xffffff, 1);
   g.fillRoundedRect(x - w / 2 + 4, y - h / 2 + 3, w - 8, h - 12, 8);
@@ -849,7 +849,7 @@ export function controlsPanel(scene, onClose) {
   const stick = scene.add.graphics();
   stick.fillStyle(COLORS.ink, 1);
   stick.fillCircle(pad[0], y + 82, 28);
-  stick.fillStyle(0x55507a, 1);
+  stick.fillStyle(0x4a5162, 1);
   stick.fillCircle(pad[0], y + 78, 24);
   stick.fillStyle(0xffffff, 1);
   stick.fillCircle(pad[0], y + 74, 14);
@@ -860,7 +860,7 @@ export function controlsPanel(scene, onClose) {
   parts.push(...padButton(scene, pad[2], y + 78, 'R1', COLORS.p1, 64), caption(pad[2], y + 128, t('controls.dash')));
   parts.push(...padButton(scene, pad[3], y + 78, 'START', COLORS.pink, 88), caption(pad[3], y + 128, t('controls.pause')));
 
-  parts.push(uiText(scene, cx, top + height - 118, t('controls.hint'), 16, '#bfb3ff').setVisible(SHOW_KEY_HINTS));
+  parts.push(uiText(scene, cx, top + height - 118, t('controls.hint'), 16, '#aeb6c6').setVisible(SHOW_KEY_HINTS));
   const ok = button(scene, cx, top + height - 60, 240, 62, t('common.ready'), () => close(), 26);
   ok.setPrimary(true);
   parts.push(ok.container, ok.zone);

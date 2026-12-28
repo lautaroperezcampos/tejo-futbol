@@ -28,7 +28,6 @@ export const STRINGS = {
   'bot.hard': 'Hard',
 
   // Main menu
-  'menu.subtitle': 'STREET LEAGUE',
   'menu.play': 'PLAY',
   'menu.pickMode': 'SELECT A MODE',
   'league.worldTitle': '{country} LEAGUE',

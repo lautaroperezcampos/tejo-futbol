@@ -167,7 +167,7 @@ export default class TouchControls {
       g.fillStyle(COLORS.yellow, 0.18 + 0.1 * Math.sin(now / 160));
       g.fillCircle(pos.dash.x, pos.dash.y + oy, dash.r + 26);
     }
-    const dashY = button(pos.dash, dash.r, ready ? COLORS.cyan : 0x6a5aa8, this.dashId !== null);
+    const dashY = button(pos.dash, dash.r, ready ? COLORS.cyan : 0x5a6273, this.dashId !== null);
     this.dashLabel.setPosition(pos.dash.x, dashY).setAlpha(ready ? 1 : 0.6);
     // The charge ring: fills clockwise from the top, yellow when full.
     g.lineStyle(9, ready ? COLORS.yellow : 0xffffff, ready ? 1 : 0.8);

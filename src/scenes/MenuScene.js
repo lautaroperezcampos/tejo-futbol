@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
-import { GAME_W, GAME_H, COLORS, PALETTE, FONTS, WORLD_RULES } from '../config.js';
-import { makeTextures, SPRITE_SCALE } from '../art.js';
+import { GAME_W, GAME_H, COLORS, PALETTE, FONTS, LOGO, WORLD_RULES } from '../config.js';
+import { makeTextures } from '../art.js';
 import {
   titleText, uiText, ribbon, goTo, wipeIn, playMenuMusic, optionsButton, openOptions, menuBackground,
   backButton, pressFeedback, SHOW_FOCUS, SHOW_KEY_HINTS,
@@ -56,10 +56,10 @@ const PAGES = {
 // Each card's page and colour; the place comes from layoutPages (it depends on how tall
 // the screen is).
 const CARDS = {
-  play: { page: 'home', color: COLORS.pink },
-  normal: { page: 'main', color: COLORS.p1 },
+  play: { page: 'home', color: COLORS.yellow },
+  normal: { page: 'main', color: SHOW_FOCUS ? COLORS.green : COLORS.yellow },
   tournament: { page: 'main', color: COLORS.purple },
-  career: { page: 'main', color: COLORS.cyan },
+  career: { page: 'main', color: COLORS.p1 },
   editor: { page: 'main', color: COLORS.pink },
   leagues: { page: 'tournament', color: COLORS.purple },
   cups: { page: 'tournament', color: COLORS.cyan },
@@ -83,6 +83,10 @@ export default class MenuScene extends Phaser.Scene {
     super('Menu');
   }
 
+  preload() {
+    if (!this.textures.exists(LOGO.key)) this.load.image(LOGO.key, `${import.meta.env.BASE_URL}${LOGO.file}`);
+  }
+
   create() {
     makeTextures(this);
     wipeIn(this);
@@ -93,20 +97,13 @@ export default class MenuScene extends Phaser.Scene {
     menuBackground(this);
     this.layoutPages();
 
-    // The cover: the big logo (burst + ball next to TEJO, ribbon underneath).
+    // The cover: the game's logo, breathing.
     const view = this.visibleArea();
     const logoY = view.top + view.h * 0.3;
-    const burst = this.add.image(196, -62, 'burst').setScale(0.9);
-    this.tweens.add({ targets: burst, angle: 360, duration: 12000, repeat: -1 });
-    const ball = this.add.image(196, -62, 'ball').setScale(SPRITE_SCALE * 2.2);
-    this.tweens.add({ targets: ball, angle: -360, duration: 4000, repeat: -1 });
-    this.logo = this.add.container(CX, logoY, [
-      burst, ball,
-      titleText(this, 0, -60, 'TEJO', 104),
-      titleText(this, 0, 50, 'FÚTBOL', 104),
-      ribbon(this, 0, 146, t('menu.subtitle'), 360, 48),
-    ]).setScale(1.3);
-    this.tweens.add({ targets: this.logo, scale: 1.34, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const mark = this.add.image(0, 0, LOGO.key);
+    mark.setScale(LOGO.w / mark.width);
+    this.logo = this.add.container(CX, logoY, [mark]);
+    this.tweens.add({ targets: this.logo, scale: 1.03, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
     this.cards = {
       play: this.makePlayCard(),
@@ -281,7 +278,9 @@ export default class MenuScene extends Phaser.Scene {
         this.press(key);
       });
     } else zone.on('pointerdown', () => this.press(key));
-    return { key, container, bg, title, zone };
+    const lines = children.filter((c) => c.type === 'Text' && c !== title);
+    lines.forEach((line) => line.setData('look', { color: line.style.color, stroke: line.style.strokeThickness }));
+    return { key, container, bg, title, lines, zone };
   }
 
   // A tapped card lights up and squishes for a moment, then opens.
@@ -421,7 +420,7 @@ export default class MenuScene extends Phaser.Scene {
     const textX = left + 58 + flag.displayWidth;
     const title = this.cardTitle(textX, -h * 0.22, name, 36, 0);
     const line1 = uiText(this, textX + 2, h * 0.1, about, 20).setOrigin(0, 0.5);
-    const line2 = uiText(this, textX + 2, h * 0.3, more, 19, going ? PALETTE.yellow : '#e9e4ff').setOrigin(0, 0.5);
+    const line2 = uiText(this, textX + 2, h * 0.3, more, 19, going ? PALETTE.yellow : '#e8ebf1').setOrigin(0, 0.5);
     const room = w / 2 - textX - 22;
     for (const txt of [title, line1, line2]) {
       if (txt.width > room) txt.setScale(room / txt.width);
@@ -494,8 +493,16 @@ export default class MenuScene extends Phaser.Scene {
     bg.lineStyle(6, COLORS.ink, 1);
     bg.strokeRoundedRect(-w / 2, -h / 2, w, h, r);
 
-    title.setColor(active ? PALETTE.ink : PALETTE.white);
-    title.setStroke(PALETTE.ink, active ? 0 : 7);
+    // White texts can't be read on the lime: there they go dark and without outline.
+    const lit = active || color === COLORS.yellow;
+    if (lit !== card.lit) {
+      card.lit = lit; // every change draws the texts again: only when it's needed
+      title.setColor(lit ? PALETTE.ink : PALETTE.white).setStroke(PALETTE.ink, lit ? 0 : 7);
+      for (const line of card.lines) {
+        const look = line.getData('look');
+        line.setColor(lit ? PALETTE.ink : look.color).setStroke(PALETTE.ink, lit ? 0 : look.stroke);
+      }
+    }
     // A lit card grows a little; it never tilts.
     this.tweens.killTweensOf(container);
     this.tweens.add({

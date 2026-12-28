@@ -144,6 +144,8 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
   cuadros por segundo en los partidos.
 - [x] 48. En prueba: joystick fijo, PATEAR entero en pantalla y todas las ventanas más grandes
   en el celu.
+- [x] 49. En prueba: marca nueva (logo derecho en verde y negro) y paleta "noche de cancha" en
+  todo el juego: menús, tablas, carrera, partido y controles del celu.
 
 ## Ideas para después
 - Controles táctiles para celular.

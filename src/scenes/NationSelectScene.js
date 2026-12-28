@@ -176,7 +176,7 @@ export default class NationSelectScene extends Phaser.Scene {
       return { thumb, frame };
     });
     const counterY = STRIP.top + (ids.length > 8 ? STRIP.rowGap : 0) + 58 * GROW;
-    this.counter = uiText(this, CX, counterY, '', 16, '#bfb3ff');
+    this.counter = uiText(this, CX, counterY, '', 16, '#aeb6c6');
     this.stripLayer.add(this.counter);
   }
 
@@ -270,7 +270,7 @@ export default class NationSelectScene extends Phaser.Scene {
         this.cupsLayer.add(this.add.image(label.x + label.width / 2 + 34 + i * 40, tallY(640) - 2, 'trophy').setScale(0.14));
       }
     } else {
-      this.cupsLayer.add(uiText(this, CX, tallY(640), t('nation.noCups'), 18, '#bfb3ff'));
+      this.cupsLayer.add(uiText(this, CX, tallY(640), t('nation.noCups'), 18, '#aeb6c6'));
     }
 
     // Little pop when the nation changes.

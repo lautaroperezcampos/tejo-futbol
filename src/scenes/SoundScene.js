@@ -82,7 +82,7 @@ export default class SoundScene extends Phaser.Scene {
     this.muteBtn.zone.on('pointerover', () => this.setFocus(MUTE_ROW));
     this.doneBtn = button(this, CX, y + L.done.y, L.done.w, L.done.h, t('common.ready'), () => this.close(), L.done.size);
     this.doneBtn.zone.on('pointerover', () => this.setFocus(DONE_ROW));
-    uiText(this, CX, y + h - 28, t('sound.hint'), 14, '#bfb3ff').setVisible(SHOW_KEY_HINTS);
+    uiText(this, CX, y + h - 28, t('sound.hint'), 14, '#aeb6c6').setVisible(SHOW_KEY_HINTS);
 
     const stop = onVolumeChange(() => this.refresh());
     this.events.once('shutdown', stop);
@@ -112,7 +112,7 @@ export default class SoundScene extends Phaser.Scene {
   makeSlider(ch, y, index) {
     const bg = this.add.graphics();
     uiText(this, CARD.x + 40, y + L.label.y, t(`sound.${ch}`), L.label.size).setOrigin(0, 0.5);
-    uiText(this, CARD.x + 40, y + L.sub.y, t(`sound.${ch}.sub`), L.sub.size, '#bfb3ff').setOrigin(0, 0.5);
+    uiText(this, CARD.x + 40, y + L.sub.y, t(`sound.${ch}.sub`), L.sub.size, '#aeb6c6').setOrigin(0, 0.5);
     const bar = this.add.graphics();
     const percent = this.add.text(CARD.x + CARD.w - 40, y + L.percent.y, '', {
       fontFamily: FONTS.title, fontSize: `${L.percent.size}px`, color: PALETTE.white, stroke: PALETTE.ink, strokeThickness: 5,
@@ -185,7 +185,7 @@ export default class SoundScene extends Phaser.Scene {
         const segH = BAR.segH + i * BAR.ramp; // a little ramp, like a volume meter
         row.bar.fillStyle(COLORS.ink, 1);
         row.bar.fillRoundedRect(sx, row.y + BAR.y - segH + 3, BAR.seg, segH, 5);
-        row.bar.fillStyle(i < on ? (muted ? 0x8a84a8 : COLORS.yellow) : 0x3a2a78, 1);
+        row.bar.fillStyle(i < on ? (muted ? 0x7c8494 : COLORS.yellow) : 0x434b5c, 1);
         row.bar.fillRoundedRect(sx, row.y + BAR.y - segH, BAR.seg, segH, 5);
       }
       row.percent.setText(muted ? t('sound.muted') : `${on * 10}%`).setColor(muted ? '#ff9aa3' : PALETTE.white);

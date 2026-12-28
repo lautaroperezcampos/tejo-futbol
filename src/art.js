@@ -10,7 +10,7 @@ import { kitImage } from './kitImages.js';
 export const SPRITE_SCALE = 0.5;
 const S = 2;
 
-const CROWD = [C.pink, C.yellow, C.cyan, C.purple, '#ff8a3d', '#ffffff', '#3dd68c', C.p1, C.p2];
+const CROWD = [C.pink, C.yellow, C.cyan, '#c9d0da', '#ff8a3d', '#ffffff', '#3dd68c', C.p1, C.p2];
 const SKIN = ['#f5c9a0', '#d9a074', '#a86b45', '#7a4a2c', '#ffd9b8'];
 
 export function makeTextures(scene) {
@@ -64,7 +64,7 @@ export function kitTexture(scene, kit, number, radius = KIT_MENU_R) {
 // Goal celebration fans: every shirt and skin colour, with the arms down and up, on one
 // sheet. Each fan is one image from it, so a jumping crowd only moves images around
 // instead of drawing hundreds of circles every frame.
-export const CROWD_COLORS = [C.pink, C.yellow, C.cyan, C.purple, '#ff8a3d', '#ffffff', '#3dd68c'];
+export const CROWD_COLORS = [C.pink, C.yellow, C.cyan, '#c9d0da', '#ff8a3d', '#ffffff', '#3dd68c'];
 export const CROWD_SKIN = ['#f5c9a0', '#d9a074', '#a86b45', '#7a4a2c'];
 export const FAN = { size: 24, headY: 8, scale: S }; // cell size and head height, in game px
 
@@ -160,14 +160,14 @@ function drawStadium(ctx, w, h) {
   const fh = bottom - top;
 
   const bg = ctx.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, '#34197a');
-  bg.addColorStop(1, '#22114f');
+  bg.addColorStop(0, '#232833');
+  bg.addColorStop(1, '#12151b');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
   drawCrowd(ctx, 0, 0, w, h, rand);
 
   // Darken the crowd so the pitch pops.
-  ctx.fillStyle = 'rgba(29, 18, 64, 0.45)';
+  ctx.fillStyle = 'rgba(16, 19, 26, 0.45)';
   ctx.fillRect(0, 0, w, h);
 
   // Advertising boards ring.
@@ -176,9 +176,9 @@ function drawStadium(ctx, w, h) {
   ctx.fillStyle = C.ink;
   ctx.fill();
   const band = ctx.createLinearGradient(0, 0, w, 0);
-  band.addColorStop(0, C.pink);
+  band.addColorStop(0, C.purpleDark);
   band.addColorStop(0.5, C.purple);
-  band.addColorStop(1, C.pink);
+  band.addColorStop(1, C.purpleDark);
   roundRect(ctx, left - 22, top - m + 6, fw + 44, fh + m * 2 - 12, CORNER_R + 24);
   ctx.fillStyle = band;
   ctx.fill();
@@ -223,7 +223,7 @@ function drawStadium(ctx, w, h) {
 
   // Markings, with a little cartoon drop shadow.
   ctx.save();
-  ctx.shadowColor = 'rgba(29, 18, 64, 0.35)';
+  ctx.shadowColor = 'rgba(16, 19, 26, 0.35)';
   ctx.shadowOffsetY = 3;
   ctx.strokeStyle = C.white;
   ctx.fillStyle = C.white;
@@ -280,7 +280,7 @@ function drawStadium(ctx, w, h) {
 
 function drawNet(ctx, y, isBottom) {
   const x = MOUTH_L;
-  ctx.fillStyle = 'rgba(29, 18, 64, 0.55)';
+  ctx.fillStyle = 'rgba(16, 19, 26, 0.55)';
   ctx.fillRect(x, y, GOAL_W, GOAL_DEPTH);
   // Criss-cross netting, clipped to the goal box.
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
@@ -315,24 +315,15 @@ function drawNet(ctx, y, isBottom) {
   ctx.lineCap = 'butt';
 }
 
-// ---------- menu background: sky, tilted stands, tilted pitch ----------
+// ---------- menu background: night sky, floodlights, tilted stands, tilted pitch ----------
 
 function drawMenuBg(ctx, w, h) {
   const rand = rng(21);
   const sky = ctx.createLinearGradient(0, 0, 0, h * 0.4);
-  sky.addColorStop(0, '#2fb8ff');
-  sky.addColorStop(1, '#a6ecff');
+  sky.addColorStop(0, '#10131a');
+  sky.addColorStop(1, '#2a3346');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
-
-  // Clouds.
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-  for (const [cx, cy, s] of [[120, 90, 1.2], [520, 60, 1], [720, 170, 0.8], [330, 190, 0.7]]) {
-    for (const [dx, dy, r] of [[0, 0, 34], [36, -14, 28], [70, 2, 30], [34, 14, 30]]) {
-      circle(ctx, cx + dx * s, cy + dy * s, r * s);
-      ctx.fill();
-    }
-  }
 
   ctx.save();
   ctx.translate(w / 2, h / 2);
@@ -340,15 +331,27 @@ function drawMenuBg(ctx, w, h) {
   ctx.translate(-w, -h / 2);
   const bigW = w * 2;
 
+  // Floodlights behind the stand.
+  for (const x of [w * 0.72, w * 1.27]) {
+    ctx.fillStyle = '#4a5162';
+    ctx.fillRect(x - 6, 90, 12, 100);
+    ctx.fillRect(x - 72, 42, 144, 54);
+    ctx.fillStyle = '#f7ffd9';
+    for (let k = 0; k < 10; k++) {
+      circle(ctx, x - 54 + (k % 5) * 27, 57 + Math.floor(k / 5) * 24, 9);
+      ctx.fill();
+    }
+  }
+
   // Stands band.
   const standsY = 180;
   const standsH = 230;
   ctx.fillStyle = C.purpleDark;
   ctx.fillRect(0, standsY, bigW, standsH);
   drawCrowd(ctx, 0, standsY + 10, bigW, standsH - 30, rand);
-  ctx.fillStyle = 'rgba(29, 18, 64, 0.25)';
+  ctx.fillStyle = 'rgba(16, 19, 26, 0.45)';
   ctx.fillRect(0, standsY, bigW, standsH);
-  ctx.fillStyle = C.pink;
+  ctx.fillStyle = C.yellow;
   ctx.fillRect(0, standsY + standsH - 26, bigW, 26);
   ctx.fillStyle = C.ink;
   ctx.fillRect(0, standsY + standsH - 30, bigW, 5);
@@ -366,8 +369,8 @@ function drawMenuBg(ctx, w, h) {
 
   // Light vignette at the bottom so text stays readable.
   const shade = ctx.createLinearGradient(0, h * 0.55, 0, h);
-  shade.addColorStop(0, 'rgba(29, 18, 64, 0)');
-  shade.addColorStop(1, 'rgba(29, 18, 64, 0.55)');
+  shade.addColorStop(0, 'rgba(16, 19, 26, 0)');
+  shade.addColorStop(1, 'rgba(16, 19, 26, 0.55)');
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, w, h);
 }
@@ -420,8 +423,8 @@ function drawPlayer(ctx, size, kit, number, radius = PLAYER_R) {
   drawKitPattern(ctx, c, r, kit);
   // Cel shading: darker toward the bottom-right edge.
   const shade = ctx.createRadialGradient(c - r * 0.25, c - r * 0.25, r * 0.55, c, c, r * 1.05);
-  shade.addColorStop(0, 'rgba(29, 18, 64, 0)');
-  shade.addColorStop(1, 'rgba(29, 18, 64, 0.4)');
+  shade.addColorStop(0, 'rgba(16, 19, 26, 0)');
+  shade.addColorStop(1, 'rgba(16, 19, 26, 0.4)');
   ctx.fillStyle = shade;
   ctx.fillRect(c - r, c - r, r * 2, r * 2);
   ctx.restore();
@@ -565,7 +568,7 @@ function drawHole(ctx, w, h) {
   ctx.fillStyle = '#6a4523';
   ctx.fill();
   ctx.lineWidth = 4;
-  ctx.strokeStyle = 'rgba(29, 18, 64, 0.8)';
+  ctx.strokeStyle = 'rgba(16, 19, 26, 0.8)';
   ctx.stroke();
 
   // The hole: dark radial gradient, deepest a bit below the middle.
@@ -649,9 +652,9 @@ function drawBigGoal(ctx, size) {
   ctx.stroke();
 
   // Net.
-  ctx.fillStyle = 'rgba(29, 18, 64, 0.35)';
+  ctx.fillStyle = 'rgba(16, 19, 26, 0.35)';
   ctx.fillRect(20 * s, 22 * s, 24 * s, 16 * s);
-  ctx.strokeStyle = 'rgba(29, 18, 64, 0.55)';
+  ctx.strokeStyle = 'rgba(16, 19, 26, 0.55)';
   ctx.lineWidth = 1.5 * s;
   ctx.beginPath();
   for (let x = 24; x < 44; x += 5) {
@@ -1291,7 +1294,7 @@ export function drawBall(ctx, size) {
   }
   const shade = ctx.createRadialGradient(c - r * 0.4, c - r * 0.4, r * 0.2, c, c, r * 1.1);
   shade.addColorStop(0, 'rgba(255, 255, 255, 0)');
-  shade.addColorStop(1, 'rgba(29, 18, 64, 0.35)');
+  shade.addColorStop(1, 'rgba(16, 19, 26, 0.35)');
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, size, size);
   ctx.restore();

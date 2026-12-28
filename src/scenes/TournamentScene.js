@@ -171,7 +171,7 @@ export default class TournamentScene extends CupScene {
       const y = top + rowH * (i + 1);
       const cy = y + rowH / 2;
       const isUser = r.id === c.userId;
-      g.fillStyle(isUser ? COLORS.yellow : i % 2 ? 0x2a1a5c : 0x24164f, 1);
+      g.fillStyle(isUser ? COLORS.yellow : i % 2 ? 0x272c38 : 0x1b1f28, 1);
       g.fillRect(x0, y, w, rowH);
       const mark = this.rowMark(r.pos);
       if (mark) {
@@ -195,7 +195,7 @@ export default class TournamentScene extends CupScene {
       });
     });
     const legend = c.format === 'swiss' ? t('tour.legendSwiss') : t('tour.legendLeague');
-    add(uiText(this, CX, top + rowH * (rows.length + 1) + 22, legend, 15, '#bfb3ff'));
+    add(uiText(this, CX, top + rowH * (rows.length + 1) + 22, legend, 15, '#aeb6c6'));
   }
 
   // How far the user got: the league formats say the position.

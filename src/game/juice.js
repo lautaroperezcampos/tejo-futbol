@@ -176,7 +176,7 @@ export function drawCrowd(g, { layer, fans }, celebration, now) {
   if (!celebration.shown) {
     celebration.shown = true;
     g.clear();
-    g.fillStyle(0x24124f, 1);
+    g.fillStyle(0x14171d, 1);
     g.fillRect(0, 96, 42, GAME_H - 96);
     g.fillRect(GAME_W - 42, 96, 42, GAME_H - 96);
     g.fillRect(0, GAME_H - 30, GAME_W, 30);

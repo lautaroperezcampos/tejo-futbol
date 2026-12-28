@@ -93,8 +93,8 @@ export default class EditorScene extends Phaser.Scene {
     const S = STRETCH;
     this.homeKit = this.add.image(CX - 120, PREVIEW_Y, '__DEFAULT').setScale(1.25 * GROW);
     this.awayKit = this.add.image(CX + 130, PREVIEW_Y + 10 * S, '__DEFAULT').setScale(0.9 * GROW);
-    uiText(this, CX - 120, PREVIEW_Y + 62 * S, t('editor.home'), FS(15), '#bfb3ff');
-    uiText(this, CX + 130, PREVIEW_Y + 62 * S, t('team.away'), FS(15), '#bfb3ff');
+    uiText(this, CX - 120, PREVIEW_Y + 62 * S, t('editor.home'), FS(15), '#aeb6c6');
+    uiText(this, CX + 130, PREVIEW_Y + 62 * S, t('team.away'), FS(15), '#aeb6c6');
     this.codeText = titleText(this, CX, PREVIEW_Y + 108 * S, '', FS(42));
     this.nameText = uiText(this, CX, PREVIEW_Y + 148 * S, '', FS(19), PALETTE.yellow);
 
@@ -432,14 +432,14 @@ export default class EditorScene extends Phaser.Scene {
     box.style.cssText = 'position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:rgba(29,18,64,0.85);font-family:Bungee,sans-serif;color:#fff;';
     const label = document.createElement('div');
     label.textContent = t(field.label);
-    label.style.cssText = `font-size:${MOBILE ? 30 : 22}px;color:#ffd23f;`;
+    label.style.cssText = `font-size:${MOBILE ? 30 : 22}px;color:#c6f135;`;
     const input = document.createElement('input');
     input.value = this.club[field.key] ?? '';
     input.maxLength = maxLen;
-    input.style.cssText = `font:${MOBILE ? 28 : 22}px Bungee,sans-serif;text-align:center;box-sizing:border-box;width:min(${MOBILE ? '90vw,460px' : '80vw,360px'});padding:${MOBILE ? 16 : 10}px;border-radius:12px;border:4px solid #1d1240;${code ? 'text-transform:uppercase;' : ''}`;
+    input.style.cssText = `font:${MOBILE ? 28 : 22}px Bungee,sans-serif;text-align:center;box-sizing:border-box;width:min(${MOBILE ? '90vw,460px' : '80vw,360px'});padding:${MOBILE ? 16 : 10}px;border-radius:12px;border:4px solid #16181d;${code ? 'text-transform:uppercase;' : ''}`;
     const ok = document.createElement('button');
     ok.textContent = t('common.ready');
-    ok.style.cssText = `font:${MOBILE ? 28 : 20}px Bungee,sans-serif;padding:${MOBILE ? '16px 48px' : '10px 28px'};border-radius:14px;border:4px solid #1d1240;background:#ffd23f;color:#1d1240;`;
+    ok.style.cssText = `font:${MOBILE ? 28 : 20}px Bungee,sans-serif;padding:${MOBILE ? '16px 48px' : '10px 28px'};border-radius:14px;border:4px solid #16181d;background:#c6f135;color:#16181d;`;
     box.append(label, input, ok);
     document.body.appendChild(box);
     input.focus();

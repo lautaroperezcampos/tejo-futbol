@@ -44,8 +44,12 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   4 temas que cambia en cada gol; un gol con un power-up activo pone el quinto), cantos de hinchada (bajan la música mientras suenan), grito de gol y "uuuh". Los cantos se disparan desde
   `GameScene.updateChant()`; la música del menú, con `playMenuMusic()` de `src/ui.js`.
 - `src/art.js` — todos los gráficos (cancha, tribuna, jugadores, pelota, explosión),
-  dibujados con Canvas 2D al iniciar. La única imagen es el logo del estudio
-  (`public/logo-lagartija.png`), que carga `OptionsScene` para los créditos.
+  dibujados con Canvas 2D al iniciar. Las únicas imágenes son el logo del juego
+  (`public/logo-tejo-futbol.png`, `LOGO` en `src/config.js`, lo carga `MenuScene`) y el del
+  estudio (`public/logo-lagartija.png`), que carga `OptionsScene` para los créditos.
+  Los colores salen de `PALETTE` (paleta "noche de cancha"): `yellow` es el verde flúo que
+  resalta y `purple` / `purpleDark` los grises de botones y paneles (conservan el nombre de
+  la paleta anterior). Sobre el verde flúo, los textos van en `ink` y sin contorno.
 - `src/ui.js` — textos con contorno, la cinta violeta de los carteles y el botón de
   opciones (`optionsButton`, engranaje arriba a la derecha en cada pantalla; también con
   la tecla O, y la M silencia todo). `openOptions(scene)` abre las opciones,
