@@ -162,14 +162,11 @@ export const PITCH = {
 export const GOAL_PAUSE = 1600; // ms celebrating before the kickoff
 export const KICKOFF_DELAY = 700; // ms the ball waits in the centre
 
-// Night-match palette (the brand's colours): near-black, dark greys and floodlight lime, with
+// The brand's palette: near-black, dark greys and floodlight lime, with
 // blue and red for the two players. `yellow` is the highlight colour (the lime) and `purple`
 // / `purpleDark` the greys of buttons and panels: they kept the names of the first palette.
 export const PALETTE = {
   ink: '#16181d', // outlines and shadows
-  grassA: '#4fa332',
-  grassB: '#46942b',
-  apron: '#2f6b20',
   purple: '#3b4252',
   purpleDark: '#242833',
   pink: '#ff5470',
@@ -184,6 +181,22 @@ export const PALETTE = {
   p2: '#ff5470',
   p2Dark: '#c9334d',
 };
+
+// The stadium by day (always in the menus) and by night. Matches take turns: one by day, the
+// next one by night (GameScene). `shade` is how much the crowd is darkened, `floor` what's
+// behind the fans, `apron` the grass around the pitch.
+export const STADIUM = {
+  day: {
+    grassA: '#6cc03a', grassB: '#5fb133', apron: '#478f29', floor: '#4a5162', shade: 0.12, fans: 0xffffff,
+    glow: 'rgba(255, 250, 190, 0.2)', edge: 'rgba(20, 60, 0, 0.08)',
+  },
+  night: {
+    grassA: '#2a6e35', grassB: '#225f2d', apron: '#173f20', floor: '#14171d', shade: 0.58, fans: 0xa4a8b4,
+    glow: 'rgba(225, 255, 190, 0.1)', edge: 'rgba(6, 12, 30, 0.5)',
+    lamp: 'rgba(225, 255, 170, 0.42)', // the floodlights' pools of light, from the four corners
+  },
+};
+export const MENU_SKY = { top: '#2fb8ff', bottom: '#a6ecff', cloud: 'rgba(255, 255, 255, 0.9)' };
 
 // Same colours as numbers, for Phaser APIs that want 0xRRGGBB.
 export const COLORS = Object.fromEntries(

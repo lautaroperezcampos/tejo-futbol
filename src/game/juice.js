@@ -87,7 +87,8 @@ export function drawEyes(g, p, ball, now, mood) {
 // ---------- goal net ripple ----------
 
 // The net bulges outward where the ball went in and wobbles for about a second.
-export function drawNetRipple(g, net, now) {
+// `apron`: the grass colour behind the net (0xRRGGBB).
+export function drawNetRipple(g, net, now, apron) {
   g.clear();
   if (!net) return false;
   const age = (now - net.t0) / 1000;
@@ -100,7 +101,7 @@ export function drawNetRipple(g, net, now) {
 
   // Cover the static netting so only the moving one shows.
   const y0 = Math.min(lineY, backY);
-  g.fillStyle(COLORS.apron, 1);
+  g.fillStyle(apron, 1);
   g.fillRect(MOUTH_L + 4, y0 + (net.top ? 4 : 0), GOAL_W - 8, GOAL_DEPTH - 4);
   g.fillStyle(INK, 0.55);
   g.fillRect(MOUTH_L + 4, y0 + (net.top ? 4 : 0), GOAL_W - 8, GOAL_DEPTH - 4);
@@ -133,8 +134,8 @@ export function drawNetRipple(g, net, now) {
 
 // Fans in the side and bottom stands: one image each (see makeFanSheet in art.js), all in
 // a layer that's hidden except while celebrating, over the static crowd, so they cost
-// nothing the rest of the time. Returns { layer, fans }.
-export function makeFans(scene) {
+// nothing the rest of the time. `tint` darkens them at night. Returns { layer, fans }.
+export function makeFans(scene, tint = 0xffffff) {
   const fans = [];
   const layer = scene.add.layer().setDepth(0.5).setVisible(false);
   let seed = 3;
@@ -146,7 +147,7 @@ export function makeFans(scene) {
     const color = Math.floor(rnd() * CROWD_COLORS.length);
     const skin = Math.floor(rnd() * CROWD_SKIN.length);
     const image = scene.add.image(x, y, 'fans', fanFrame(color, skin, false))
-      .setOrigin(0.5, FAN.headY / FAN.size).setScale(1 / FAN.scale);
+      .setOrigin(0.5, FAN.headY / FAN.size).setScale(1 / FAN.scale).setTint(tint);
     layer.add(image);
     fans.push({
       image, y, color, skin, armsUp: false, phase: rnd() * Math.PI * 2, speed: 14 + rnd() * 8,
@@ -162,7 +163,8 @@ export function makeFans(scene) {
   return { layer, fans };
 }
 
-export function drawCrowd(g, { layer, fans }, celebration, now) {
+// `floor`: the colour of the stands behind the fans (0xRRGGBB).
+export function drawCrowd(g, { layer, fans }, celebration, now, floor) {
   if (!celebration) return false;
   const age = (now - celebration.t0) / 1000;
   if (age > 2.2) {
@@ -176,7 +178,7 @@ export function drawCrowd(g, { layer, fans }, celebration, now) {
   if (!celebration.shown) {
     celebration.shown = true;
     g.clear();
-    g.fillStyle(0x14171d, 1);
+    g.fillStyle(floor, 1);
     g.fillRect(0, 96, 42, GAME_H - 96);
     g.fillRect(GAME_W - 42, 96, 42, GAME_H - 96);
     g.fillRect(0, GAME_H - 30, GAME_W, 30);

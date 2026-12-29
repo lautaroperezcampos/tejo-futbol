@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import {
   GAME_W, GAME_H, FIELD, CORNER_R, MID_Y, CENTER_X, MOUTH_L, MOUTH_R, POST_R, GOAL_DEPTH,
   PLAYER_R, PLAYER_SPEED, KICKOFF_OFFSET, BALL_R, BALL, KICK, WIN_GOALS, GOAL_PAUSE,
-  KICKOFF_DELAY, COLORS, PALETTE, FONTS, DASH, HAZARDS, SCORE_BOX, STALL, PITCH, MOBILE_LAYOUT, CROWD_HEAT,
+  KICKOFF_DELAY, COLORS, STADIUM, PALETTE, FONTS, DASH, HAZARDS, SCORE_BOX, STALL, PITCH, MOBILE_LAYOUT, CROWD_HEAT,
   CLASSIC_CROWD,
 } from '../config.js';
 import { t, botLevelName } from '../i18n.js';
@@ -43,6 +43,9 @@ const COUNTDOWN_STEP = 550;
 // The leg banner of a home-and-away tie shows this long after "¡YA!" (which lasts 560 ms).
 const LEG_BANNER_GAP = 750;
 
+// Whether the next match is played at night.
+let nextAtNight = Math.random() < 0.5;
+
 export default class GameScene extends Phaser.Scene {
   constructor() {
     super('Game');
@@ -80,6 +83,9 @@ export default class GameScene extends Phaser.Scene {
     this.pitch = this.pitchChoice === 'random'
       ? Phaser.Utils.Array.GetRandom(['normal', 'rain', 'rough'])
       : this.pitchChoice;
+    // Day and night take turns; the first match of the session is a coin toss.
+    this.night = data.night ?? nextAtNight;
+    nextAtNight = !this.night;
     this.endButtons = null;
     this.stallText = null;
     this.rainGfx = null;
@@ -112,7 +118,10 @@ export default class GameScene extends Phaser.Scene {
     this.setupCameras();
     wipeIn(this);
 
-    this.add.image(0, 0, 'field').setOrigin(0);
+    this.add.image(0, 0, this.night ? 'fieldNight' : 'field').setOrigin(0);
+    const look = this.night ? STADIUM.night : STADIUM.day;
+    this.apronColor = parseInt(look.apron.slice(1), 16);
+    this.floorColor = parseInt(look.floor.slice(1), 16);
 
     this.keys = this.input.keyboard.addKeys({
       w: 'W', a: 'A', s: 'S', d: 'D', space: 'SPACE',
@@ -176,7 +185,7 @@ export default class GameScene extends Phaser.Scene {
     }
 
     // Juice state.
-    this.crowd = makeFans(this);
+    this.crowd = makeFans(this, look.fans);
     this.net = null;
     this.celebration = null;
     this.replay = new Replay(3000);
@@ -2241,8 +2250,8 @@ export default class GameScene extends Phaser.Scene {
     this.dust.update(dt);
     this.fire.update(dt);
     this.grass.update(dt);
-    if (!drawNetRipple(this.netGfx, this.net, now)) this.net = null;
-    if (!drawCrowd(this.crowdGfx, this.crowd, this.celebration, now)) this.celebration = null;
+    if (!drawNetRipple(this.netGfx, this.net, now, this.apronColor)) this.net = null;
+    if (!drawCrowd(this.crowdGfx, this.crowd, this.celebration, now, this.floorColor)) this.celebration = null;
     this.updateCamera(realDt);
 
     if (this.state === 'playing' && !this.mobile) this.speedText.setText(`x${(speed / BALL.baseSpeed).toFixed(1)}`);

@@ -148,6 +148,8 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
   todo el juego: menús, tablas, carrera, partido y controles del celu.
 - [x] 50. En prueba: las 526 camisetas que no tenían dibujo propio las pinta el juego con el
   mismo borde, luz y sombra que las dibujadas a mano.
+- [x] 51. En prueba: menús de día (cielo celeste) y partidos que se turnan: uno de día, el
+  siguiente de noche.
 
 ## Ideas para después
 - Controles táctiles para celular.

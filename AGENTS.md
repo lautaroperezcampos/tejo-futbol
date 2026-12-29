@@ -47,6 +47,9 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   dibujados con Canvas 2D al iniciar. Las únicas imágenes son el logo del juego
   (`public/logo-tejo-futbol.png`, `LOGO` en `src/config.js`, lo carga `MenuScene`) y el del
   estudio (`public/logo-lagartija.png`), que carga `OptionsScene` para los créditos.
+  La cancha tiene versión de día y de noche (`STADIUM` en `src/config.js`, texturas `field` y
+  `fieldNight`): los partidos se turnan (`this.night` en `GameScene`; `data.night` la fija) y los
+  menús son siempre de día.
   Los colores salen de `PALETTE` (paleta "noche de cancha"): `yellow` es el verde flúo que
   resalta y `purple` / `purpleDark` los grises de botones y paneles (conservan el nombre de
   la paleta anterior). Sobre el verde flúo, los textos van en `ink` y sin contorno.

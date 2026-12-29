@@ -2,7 +2,7 @@
 // Phaser textures. No image files needed.
 import {
   GAME_W, GAME_H, FIELD, CORNER_R, MID_Y, CENTER_X, GOAL_W, GOAL_DEPTH,
-  MOUTH_L, MOUTH_R, POST_R, PLAYER_R, KIT_MENU_R, KIT_NUMBER, BALL_R, PALETTE as C, FONTS,
+  MOUTH_L, MOUTH_R, POST_R, PLAYER_R, KIT_MENU_R, KIT_NUMBER, BALL_R, STADIUM, MENU_SKY, PALETTE as C, FONTS,
 } from './config.js';
 import { kitImage, kitLight } from './kitImages.js';
 import { paintKit, kitDetails, KIT_CENTER, KIT_BODY_R } from './kitArt.js';
@@ -18,7 +18,8 @@ export function makeTextures(scene) {
   const tex = scene.textures;
   if (tex.exists('field')) return; // textures are global; only build them once
 
-  canvasTexture(tex, 'field', GAME_W, GAME_H, drawStadium);
+  canvasTexture(tex, 'field', GAME_W, GAME_H, (ctx, w, h) => drawStadium(ctx, w, h, STADIUM.day));
+  canvasTexture(tex, 'fieldNight', GAME_W, GAME_H, (ctx, w, h) => drawStadium(ctx, w, h, STADIUM.night));
   canvasTexture(tex, 'menuBg', GAME_W, GAME_H, drawMenuBg);
 
   const pSize = (KIT_MENU_R + 5) * 2 * S;
@@ -154,21 +155,19 @@ function drawCrowd(ctx, x, y, w, h, rand) {
 
 // ---------- match background: stands, boards, pitch, goals ----------
 
-function drawStadium(ctx, w, h) {
+// `look`: STADIUM.day or STADIUM.night.
+function drawStadium(ctx, w, h, look) {
   const rand = rng(7);
   const { left, right, top, bottom } = FIELD;
   const fw = right - left;
   const fh = bottom - top;
 
-  const bg = ctx.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, '#232833');
-  bg.addColorStop(1, '#12151b');
-  ctx.fillStyle = bg;
+  ctx.fillStyle = look.floor;
   ctx.fillRect(0, 0, w, h);
   drawCrowd(ctx, 0, 0, w, h, rand);
 
   // Darken the crowd so the pitch pops.
-  ctx.fillStyle = 'rgba(16, 19, 26, 0.45)';
+  ctx.fillStyle = `rgba(16, 19, 26, ${look.shade})`;
   ctx.fillRect(0, 0, w, h);
 
   // Advertising boards ring.
@@ -190,7 +189,7 @@ function drawStadium(ctx, w, h) {
   ctx.stroke();
   ctx.setLineDash([]);
   roundRect(ctx, left - 10, top - m + 18, fw + 20, fh + m * 2 - 36, CORNER_R + 12);
-  ctx.fillStyle = C.apron;
+  ctx.fillStyle = look.apron;
   ctx.fill();
 
   drawNet(ctx, top - GOAL_DEPTH, false);
@@ -202,7 +201,7 @@ function drawStadium(ctx, w, h) {
   ctx.clip();
   const stripes = 12;
   for (let i = 0; i < stripes; i++) {
-    ctx.fillStyle = i % 2 ? C.grassA : C.grassB;
+    ctx.fillStyle = i % 2 ? look.grassA : look.grassB;
     ctx.fillRect(left, top + (fh / stripes) * i, fw, fh / stripes + 1);
   }
   // Diagonal sheen and a soft spotlight in the middle.
@@ -216,10 +215,19 @@ function drawStadium(ctx, w, h) {
     ctx.fill();
   }
   const glow = ctx.createRadialGradient(CENTER_X, MID_Y, 50, CENTER_X, MID_Y, fh * 0.65);
-  glow.addColorStop(0, 'rgba(255, 255, 200, 0.18)');
-  glow.addColorStop(1, 'rgba(20, 60, 0, 0.18)');
+  glow.addColorStop(0, look.glow);
+  glow.addColorStop(1, look.edge);
   ctx.fillStyle = glow;
   ctx.fillRect(left, top, fw, fh);
+  if (look.lamp) {
+    for (const [x, y] of [[left, top], [right, top], [left, bottom], [right, bottom]]) {
+      const pool = ctx.createRadialGradient(x, y, 20, x, y, fw * 0.55);
+      pool.addColorStop(0, look.lamp);
+      pool.addColorStop(1, 'rgba(225, 255, 170, 0)');
+      ctx.fillStyle = pool;
+      ctx.fillRect(left, top, fw, fh);
+    }
+  }
   ctx.restore();
 
   // Markings, with a little cartoon drop shadow.
@@ -316,15 +324,25 @@ function drawNet(ctx, y, isBottom) {
   ctx.lineCap = 'butt';
 }
 
-// ---------- menu background: night sky, floodlights, tilted stands, tilted pitch ----------
+// ---------- menu background: blue sky, clouds, tilted stands, tilted pitch ----------
 
 function drawMenuBg(ctx, w, h) {
   const rand = rng(21);
   const sky = ctx.createLinearGradient(0, 0, 0, h * 0.4);
-  sky.addColorStop(0, '#10131a');
-  sky.addColorStop(1, '#2a3346');
+  sky.addColorStop(0, MENU_SKY.top);
+  sky.addColorStop(1, MENU_SKY.bottom);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
+
+  ctx.fillStyle = MENU_SKY.cloud;
+  for (const [cx, cy, k] of [[120, 90, 1.2], [520, 60, 1], [720, 170, 0.8], [330, 190, 0.7]]) {
+    ctx.beginPath(); // one path per cloud, so its circles don't show where they overlap
+    for (const [dx, dy, r] of [[0, 0, 34], [36, -14, 28], [70, 2, 30], [34, 14, 30]]) {
+      ctx.moveTo(cx + (dx + r) * k, cy + dy * k);
+      ctx.arc(cx + dx * k, cy + dy * k, r * k, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  }
 
   ctx.save();
   ctx.translate(w / 2, h / 2);
@@ -332,25 +350,13 @@ function drawMenuBg(ctx, w, h) {
   ctx.translate(-w, -h / 2);
   const bigW = w * 2;
 
-  // Floodlights behind the stand.
-  for (const x of [w * 0.72, w * 1.27]) {
-    ctx.fillStyle = '#4a5162';
-    ctx.fillRect(x - 6, 90, 12, 100);
-    ctx.fillRect(x - 72, 42, 144, 54);
-    ctx.fillStyle = '#f7ffd9';
-    for (let k = 0; k < 10; k++) {
-      circle(ctx, x - 54 + (k % 5) * 27, 57 + Math.floor(k / 5) * 24, 9);
-      ctx.fill();
-    }
-  }
-
   // Stands band.
   const standsY = 180;
   const standsH = 230;
   ctx.fillStyle = C.purpleDark;
   ctx.fillRect(0, standsY, bigW, standsH);
   drawCrowd(ctx, 0, standsY + 10, bigW, standsH - 30, rand);
-  ctx.fillStyle = 'rgba(16, 19, 26, 0.45)';
+  ctx.fillStyle = `rgba(16, 19, 26, ${STADIUM.day.shade})`;
   ctx.fillRect(0, standsY, bigW, standsH);
   ctx.fillStyle = C.yellow;
   ctx.fillRect(0, standsY + standsH - 26, bigW, 26);
@@ -361,7 +367,7 @@ function drawMenuBg(ctx, w, h) {
   // Pitch stripes.
   const pitchY = standsY + standsH + 6;
   for (let i = 0; pitchY + i * 110 < h * 2; i++) {
-    ctx.fillStyle = i % 2 ? C.grassA : C.grassB;
+    ctx.fillStyle = i % 2 ? STADIUM.day.grassA : STADIUM.day.grassB;
     ctx.fillRect(0, pitchY + i * 110, bigW, 110);
   }
   ctx.fillStyle = C.white;
@@ -371,7 +377,7 @@ function drawMenuBg(ctx, w, h) {
   // Light vignette at the bottom so text stays readable.
   const shade = ctx.createLinearGradient(0, h * 0.55, 0, h);
   shade.addColorStop(0, 'rgba(16, 19, 26, 0)');
-  shade.addColorStop(1, 'rgba(16, 19, 26, 0.55)');
+  shade.addColorStop(1, 'rgba(16, 19, 26, 0.4)');
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, w, h);
 }
