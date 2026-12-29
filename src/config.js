@@ -86,6 +86,8 @@ export const AUDIO = {
   sfxBoost: 2.2, // every synthesized effect (kicks, bounces, post...)
   menuMusic: 0.4,
   matchMusic: 0.2,
+  clubSongChance: 0.4, // how often the next track is the club's own song (CLUB_SONGS in music.js)
+  trackGain: { songRiv: 1.6, songBoc: 1.5, songRac: 1.2 }, // files recorded quieter than the rest
   matchMusicDucked: 0.08, // while a chant is playing
   chant: 0.3,
   goalShout: 0.8,

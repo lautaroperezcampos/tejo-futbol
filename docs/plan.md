@@ -150,6 +150,8 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
   mismo borde, luz y sombra que las dibujadas a mano.
 - [x] 51. En prueba: menús de día (cielo celeste) y partidos que se turnan: uno de día, el
   siguiente de noche.
+- [x] 52. En prueba: el canto de inicio solo suena si juega Argentina; los demás partidos
+  arrancan con un tema de fondo al azar, y RIV, BOC, IND y RAC tienen su propia canción.
 
 ## Ideas para después
 - Controles táctiles para celular.

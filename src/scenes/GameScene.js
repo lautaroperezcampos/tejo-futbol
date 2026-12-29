@@ -14,7 +14,7 @@ import {
 import { sfx, unlockAudio } from '../sound.js';
 import {
   playChant, stopChant, pauseChant, resumeChant, stopLoop, pauseLoops, resumeLoops, playSound,
-  startMatchMusic, changeMatchTrack, stopMatchMusic,
+  startMatchMusic, setMatchTeams, changeMatchTrack, stopMatchMusic,
 } from '../music.js';
 import Bot from '../game/Bot.js';
 import { pollPads, pad, padToast, BTN } from '../gamepads.js';
@@ -43,6 +43,8 @@ const COUNTDOWN_STEP = 550;
 // The leg banner of a home-and-away tie shows this long after "¡YA!" (which lasts 560 ms).
 const LEG_BANNER_GAP = 750;
 
+// The opening chant is only for this team's matches.
+const CHANT_TEAM = 'argentina';
 // Whether the next match is played at night.
 let nextAtNight = Math.random() < 0.5;
 
@@ -212,8 +214,8 @@ export default class GameScene extends Phaser.Scene {
     this.setupPitch();
     this.kickoff(Math.random() < 0.5 ? this.p1 : this.p2, true);
 
-    // The menu music stops and the opening chant plays; when it's over the background
-    // music rotation starts (and changes track on every goal). More chants when someone
+    // The menu music stops and the background music rotation starts (it changes track on
+    // every goal). When Argentina plays, the opening chant goes first. More chants when someone
     // falls 2 or 4+ goals behind.
     stopLoop('menu');
     stopLoop('champion');
@@ -232,13 +234,23 @@ export default class GameScene extends Phaser.Scene {
       this.time.delayedCall(after, () => this.shoutUI(legText, PALETTE.yellow));
     }
     this.musicOver = false;
-    playChant('start', () => {
-      if (!this.musicOver && this.state !== 'over' && this.sys.isActive()) startMatchMusic();
-    });
+    const { p1: team1, p2: team2 } = this.teamIds();
+    setMatchTeams(this.bot ? [team1] : [team1, team2]);
+    if ([team1, team2].includes(CHANT_TEAM)) {
+      playChant('start', () => {
+        if (!this.musicOver && this.state !== 'over' && this.sys.isActive()) startMatchMusic();
+      });
+    } else startMatchMusic();
     this.events.once('shutdown', () => {
       stopChant();
       stopMatchMusic();
     });
+  }
+
+  // Ids of the two clubs or national teams (undefined in a match without teams).
+  teamIds() {
+    if (this.match) return { p1: this.match.user.id, p2: this.match.rival.id };
+    return { p1: this.teams?.p1, p2: this.teams?.p2 };
   }
 
   // ---------- setup ----------

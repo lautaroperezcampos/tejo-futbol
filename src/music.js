@@ -12,6 +12,10 @@ const FILES = {
   bg2: `${BASE}audio/fondo-2.mp3`,
   bg3: `${BASE}audio/fondo-3.mp3`,
   bg4: `${BASE}audio/fondo-4.mp3`,
+  songRiv: `${BASE}audio/cancion-riv.mp3`,
+  songBoc: `${BASE}audio/cancion-boc.mp3`,
+  songInd: `${BASE}audio/cancion-ind.mp3`,
+  songRac: `${BASE}audio/cancion-rac.mp3`,
   champion: `${BASE}audio/campeon.mp3`,
   start: `${BASE}audio/canto-inicio.wav`,
   losing2: `${BASE}audio/canto-perdiendo-2.wav`,
@@ -22,10 +26,13 @@ const FILES = {
 // Which volume channel (sound.js) each file belongs to: music or the stadium crowd.
 const CHANNEL = {
   menu: 'music', champion: 'music', drums: 'music', bg1: 'music', bg2: 'music', bg3: 'music', bg4: 'music',
+  songRiv: 'music', songBoc: 'music', songInd: 'music', songRac: 'music',
   start: 'crowd', losing2: 'crowd', losing4: 'crowd', goal: 'crowd', ooh: 'crowd',
 };
 const MENU_VOLUME = AUDIO.menuMusic;
 const MATCH_TRACKS = ['drums', 'bg1', 'bg2', 'bg3'];
+// Songs of a few clubs (by team id): they join the rotation only when the player uses that club.
+const CLUB_SONGS = { river: 'songRiv', boca: 'songBoc', independiente: 'songInd', racing: 'songRac' };
 // Saved for goals scored while a power-up is working (see changeMatchTrack).
 const POWER_UP_TRACK = 'bg4';
 const BG_VOLUME = AUDIO.matchMusic;
@@ -39,7 +46,7 @@ const live = new Set();
 
 function setLevel(audio, level) {
   audio.level = level;
-  audio.volume = level * channelVolume(audio.channel);
+  audio.volume = Math.min(1, level * audio.gain * channelVolume(audio.channel));
 }
 
 onVolumeChange(() => live.forEach((audio) => setLevel(audio, audio.level)));
@@ -47,6 +54,7 @@ onVolumeChange(() => live.forEach((audio) => setLevel(audio, audio.level)));
 function newAudio(name, level) {
   const audio = new Audio(FILES[name]);
   audio.channel = CHANNEL[name];
+  audio.gain = AUDIO.trackGain[name] ?? 1;
   setLevel(audio, level);
   audio.addEventListener('play', () => live.add(audio));
   audio.addEventListener('ended', () => live.delete(audio));
@@ -108,14 +116,27 @@ export function stopLoop(name, fadeMs = FADE_MS) {
 
 // ---------- match background music (rotation) ----------
 
-// One track at a time, picked at random from MATCH_TRACKS (never the same one twice in
-// a row). When it ends, or on every goal, it crossfades into another. Goals scored under
-// a power-up switch to POWER_UP_TRACK instead.
+// One track at a time, picked at random from MATCH_TRACKS, or the club's own song now and
+// then (never the same one twice in a row, not even from one match to the next). When it
+// ends, or on every goal, it crossfades into another. Goals scored under a power-up switch to POWER_UP_TRACK instead.
 let bg = null;
 let bgName = null;
 let bgActive = false;
+let lastTrack = null;
+let clubSongs = [];
 
-function nextTrack(fadeMs, name = pick(MATCH_TRACKS.filter((n) => n !== bgName))) {
+// Call it before the music starts: the ids of the teams played by people.
+export function setMatchTeams(ids) {
+  clubSongs = ids.map((id) => CLUB_SONGS[id]).filter(Boolean);
+}
+
+function pickTrack() {
+  const songs = clubSongs.filter((n) => n !== lastTrack);
+  if (songs.length && Math.random() < AUDIO.clubSongChance) return pick(songs);
+  return pick(MATCH_TRACKS.filter((n) => n !== lastTrack));
+}
+
+function nextTrack(fadeMs, name = pickTrack()) {
   const old = bg;
   if (old) fadeOutAndStop(old, fadeMs);
   const audio = newAudio(name, 0);
@@ -124,6 +145,7 @@ function nextTrack(fadeMs, name = pick(MATCH_TRACKS.filter((n) => n !== bgName))
   });
   bg = audio;
   bgName = name;
+  lastTrack = name;
   play(audio);
   fadeTo(audio, chant ? DUCKED_BG : BG_VOLUME, fadeMs);
 }
