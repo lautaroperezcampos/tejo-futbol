@@ -2,7 +2,7 @@
 // Phaser textures. No image files needed.
 import {
   GAME_W, GAME_H, FIELD, CORNER_R, MID_Y, CENTER_X, GOAL_W, GOAL_DEPTH,
-  MOUTH_L, MOUTH_R, POST_R, PLAYER_R, KIT_MENU_R, KIT_NUMBER, BALL_R, STADIUM, CROWD_SHIRTS, MENU_SKY, PALETTE as C, FONTS,
+  MOUTH_L, MOUTH_R, POST_R, PLAYER_R, KIT_MENU_R, KIT_NUMBER, BALL_R, STADIUM, CROWD_SHIRTS, MENU_SKY, MENU_LIFE, MENU_STANDS, PALETTE as C, FONTS,
 } from './config.js';
 import { kitImage, kitLight } from './kitImages.js';
 import { paintKit, kitDetails, KIT_CENTER, KIT_BODY_R } from './kitArt.js';
@@ -21,6 +21,9 @@ export function makeTextures(scene) {
   canvasTexture(tex, 'field', GAME_W, GAME_H, (ctx, w, h) => drawStadium(ctx, w, h, STADIUM.day));
   canvasTexture(tex, 'fieldNight', GAME_W, GAME_H, (ctx, w, h) => drawStadium(ctx, w, h, STADIUM.night));
   canvasTexture(tex, 'menuBg', GAME_W, GAME_H, drawMenuBg);
+  canvasTexture(tex, 'menuSky', 8, GAME_H, drawMenuSky);
+  canvasTexture(tex, 'cloud', MENU_LIFE.clouds.w, MENU_LIFE.clouds.h, drawCloud);
+  canvasTexture(tex, 'spark', 64, 64, drawSpark);
 
   const pSize = (KIT_MENU_R + 5) * 2 * S;
   canvasTexture(tex, 'p1', pSize, pSize, (ctx) => drawPlayer(ctx, pSize, { pattern: 'solid', colors: [C.p1] }, '10', KIT_MENU_R));
@@ -363,33 +366,54 @@ function drawNet(ctx, y, isBottom) {
 
 // ---------- menu background: blue sky, clouds, tilted stands, tilted pitch ----------
 
-function drawMenuBg(ctx, w, h) {
-  const rand = rng(21);
+// The sky behind the menus' stands and its clouds (menuLife.js moves them).
+function drawMenuSky(ctx, w, h) {
   const sky = ctx.createLinearGradient(0, 0, 0, h * 0.4);
   sky.addColorStop(0, MENU_SKY.top);
   sky.addColorStop(1, MENU_SKY.bottom);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
+}
 
+function drawCloud(ctx) {
   ctx.fillStyle = MENU_SKY.cloud;
-  for (const [cx, cy, k] of [[120, 90, 1.2], [520, 60, 1], [720, 170, 0.8], [330, 190, 0.7]]) {
-    ctx.beginPath(); // one path per cloud, so its circles don't show where they overlap
-    for (const [dx, dy, r] of [[0, 0, 34], [36, -14, 28], [70, 2, 30], [34, 14, 30]]) {
-      ctx.moveTo(cx + (dx + r) * k, cy + dy * k);
-      ctx.arc(cx + dx * k, cy + dy * k, r * k, 0, Math.PI * 2);
-    }
-    ctx.fill();
+  ctx.beginPath(); // one path, so the circles don't show where they overlap
+  for (const [dx, dy, r] of [[0, 0, 34], [36, -14, 28], [70, 2, 30], [34, 14, 30]]) {
+    ctx.moveTo(36 + dx + r, 46 + dy);
+    ctx.arc(36 + dx, 46 + dy, r, 0, Math.PI * 2);
   }
+  ctx.fill();
+}
 
+// A four-pointed twinkle.
+function drawSpark(ctx, w) {
+  const c = w / 2;
+  ctx.fillStyle = C.white;
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 4;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const r = i % 2 ? c * 0.24 : c * 0.86;
+    const a = (i * Math.PI) / 4;
+    ctx.lineTo(c + Math.sin(a) * r, c - Math.cos(a) * r);
+  }
+  ctx.closePath();
+  ctx.stroke();
+  ctx.fill();
+}
+
+// The menus' stadium; its sky is see-through (drawMenuSky goes behind).
+function drawMenuBg(ctx, w, h) {
+  const rand = rng(21);
   ctx.save();
   ctx.translate(w / 2, h / 2);
-  ctx.rotate(-0.16);
+  ctx.rotate(MENU_STANDS.angle);
   ctx.translate(-w, -h / 2);
   const bigW = w * 2;
 
   // Stands band.
-  const standsY = 180;
-  const standsH = 230;
+  const { y: standsY, h: standsH } = MENU_STANDS;
   ctx.fillStyle = C.purpleDark;
   ctx.fillRect(0, standsY, bigW, standsH);
   drawCrowd(ctx, 0, standsY + 10, bigW, standsH - 30, rand);

@@ -203,7 +203,7 @@ export default class CareerScene extends Phaser.Scene {
     this.badge(iconX, y + h / 2, r, 'target');
     const x = iconX + r + 22;
     uiText(this, x, y + h * 0.28, t('career.objective'), F(16), '#aeb6c6').setOrigin(0, 0.5);
-    const goal = titleText(this, x, y + h * 0.64, t(`career.obj.${this.career.objective}`), F(32), PALETTE.yellow).setOrigin(0, 0.5);
+    const goal = titleText(this, x, y + h * 0.64, t(`career.obj.${this.career.objective}`).toUpperCase(), F(32), PALETTE.yellow).setOrigin(0, 0.5);
     this.fit(goal, TILE_X + TILE_W - 24 - x);
   }
 

@@ -1,6 +1,5 @@
 import * as Phaser from 'phaser';
 // The fonts travel with the game (no request to Google Fonts): it works offline in the app.
-import '@fontsource/bungee/400.css';
 import '@fontsource/rubik/700.css';
 import '@fontsource/rubik/900.css';
 import '@fontsource/lilita-one/400.css';
@@ -12,6 +11,7 @@ import { backupSaves } from './saves.js';
 import { applyClubEdits } from './league/clubEdits.js';
 import { loadTranslations } from './i18n.js';
 import { setupNativeApp } from './native.js';
+import StudioScene from './scenes/StudioScene.js';
 import MenuScene from './scenes/MenuScene.js';
 import GameScene from './scenes/GameScene.js';
 import TeamSelectScene from './scenes/TeamSelectScene.js';
@@ -35,7 +35,6 @@ import { dressClubs } from './kitArt.js';
 // If they can't load (offline), start anyway with the fallback fonts.
 async function loadFonts() {
   const fonts = Promise.all([
-    document.fonts.load('40px "Bungee"'),
     document.fonts.load('700 20px "Rubik"'),
     document.fonts.load('900 20px "Rubik"'),
     document.fonts.load('40px "Lilita One"'),
@@ -76,9 +75,9 @@ function startGame() {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    // The options and sound panels go last so they're drawn over whichever screen opened
+    // The first one is the one that opens. The options and sound panels go last so they're drawn over whichever screen opened
     // them (the sound panel can open from the options one).
-    scene: [MenuScene, GameScene, TeamSelectScene, LeagueScene, CupScene, ClubCupScene, TournamentScene, CustomCupScene, CareerScene, CalendarScene, NationSelectScene, CupDrawScene, EditorScene, OptionsScene, SoundScene],
+    scene: [StudioScene, MenuScene, GameScene, TeamSelectScene, LeagueScene, CupScene, ClubCupScene, TournamentScene, CustomCupScene, CareerScene, CalendarScene, NationSelectScene, CupDrawScene, EditorScene, OptionsScene, SoundScene],
   });
 
   // Handy for poking at the game from the browser console while developing.

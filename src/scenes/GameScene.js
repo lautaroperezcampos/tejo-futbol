@@ -3,7 +3,7 @@ import {
   GAME_W, GAME_H, FIELD, CORNER_R, MID_Y, CENTER_X, MOUTH_L, MOUTH_R, POST_R, GOAL_DEPTH,
   PLAYER_R, PLAYER_SPEED, KICKOFF_OFFSET, BALL_R, BALL, KICK, WIN_GOALS, GOAL_PAUSE,
   KICKOFF_DELAY, COLORS, STADIUM, PALETTE, FONTS, DASH, HAZARDS, SCORE_BOX, STALL, PITCH, MOBILE_LAYOUT, CROWD_HEAT,
-  CLASSIC_CROWD,
+  CLASSIC_CROWD, REWARDS,
 } from '../config.js';
 import { t, botLevelName } from '../i18n.js';
 import { makeTextures, kitTexture, matchCrowd, SPRITE_SCALE } from '../art.js';
@@ -27,6 +27,7 @@ import {
 } from '../game/juice.js';
 import { MATCH_SECONDS, botConfigFor } from '../league/league.js';
 import { MOBILE, SCREEN_H, vibrate } from '../mobile.js';
+import { countUp, confettiRain } from '../rewards.js';
 import TouchControls from '../game/TouchControls.js';
 import { mainColor, pickKits, kitsClash, TEAM_BY_ID } from '../league/teams.js';
 import { NATION_BY_ID } from '../cup/nations.js';
@@ -164,8 +165,8 @@ export default class GameScene extends Phaser.Scene {
     const { p1Kit, p2Kit, p1Name, p2Name } = this.sides();
     this.p1Kit = p1Kit;
     this.p2Kit = p2Kit;
-    this.p1Name = p1Name;
-    this.p2Name = p2Name;
+    this.p1Name = p1Name.toUpperCase();
+    this.p2Name = p2Name.toUpperCase();
     this.p1 = this.makePlayer(kitTexture(this, p1Kit, '', PLAYER_R), this.p1Side, p1Kit);
     this.p2 = this.makePlayer(kitTexture(this, p2Kit, '', PLAYER_R), this.p1Side === 'top' ? 'bottom' : 'top', p2Kit);
     this.eyesGfx = new Brush(this, 4.5);
@@ -1119,13 +1120,21 @@ export default class GameScene extends Phaser.Scene {
         if (winner && p !== winner) img.setAlpha(0.75);
         parts.push(img, uiText(this, x, top + 185 + dy, name.toUpperCase(), this.mobile ? 20 : 16));
         if (p === winner) {
-          const trophy = this.add.image(x, top + 52 + dy, 'trophy').setScale(0.17);
+          // It drops onto the winner and then sways.
+          const trophy = this.add.image(x, top + 52 + dy, 'trophy').setScale(0);
+          this.tweens.add({ targets: trophy, scale: 0.17, delay: 200, duration: 450, ease: 'Back.Out' });
           this.tweens.add({ targets: trophy, y: top + 44 + dy, angle: { from: -8, to: 8 }, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
           parts.push(trophy);
         }
       }
       parts.push(titleText(this, cx, top + 112 + dy, `${this.score.p1}  -  ${this.score.p2}`, 64, PALETTE.yellow));
-      if (verdict) parts.push(fitWidth(uiText(this, cx, top + 222 + dy, verdict[0], this.mobile ? 26 : 22, verdict[1]), w - 40));
+      if (verdict) {
+        const text = fitWidth(uiText(this, cx, top + 222 + dy, verdict[0], this.mobile ? 26 : 22, verdict[1]), w - 40);
+        const { scale } = text;
+        text.setScale(0);
+        this.tweens.add({ targets: text, scale, delay: 350, duration: 400, ease: 'Back.Out' });
+        parts.push(text);
+      }
 
       // Stats.
       parts.push(uiText(this, cx, top + l.head + 22, t('game.stats'), l.label, '#aeb6c6'));
@@ -1136,12 +1145,12 @@ export default class GameScene extends Phaser.Scene {
         const band = this.add.graphics();
         band.fillStyle(0xffffff, i % 2 ? 0 : 0.06);
         band.fillRoundedRect(cx - w / 2 + 24, y - rowGap / 2 + 3, w - 48, rowGap - 6, 10);
-        parts.push(
-          band,
-          uiText(this, cx, y, label, l.label, '#d5dae3'),
-          titleText(this, cx - 210, y, `${a}${unit}`, l.number, a > b ? PALETTE.yellow : PALETTE.titleFill),
-          titleText(this, cx + 210, y, `${b}${unit}`, l.number, b > a ? PALETTE.yellow : PALETTE.titleFill),
-        );
+        const texts = [[-1, a, b], [1, b, a]].map(([side, value, other]) => {
+          const text = titleText(this, cx + side * 210, y, '', l.number, value > other ? PALETTE.yellow : PALETTE.titleFill);
+          countUp(this, text, 0, value, { delay: REWARDS.stats.delay + i * REWARDS.stats.gap, format: (n) => `${n}${unit}` });
+          return text;
+        });
+        parts.push(band, uiText(this, cx, y, label, l.label, '#d5dae3'), ...texts);
       });
       const secs = Math.round(this.playTime / 1000);
       const duration = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
@@ -1165,6 +1174,11 @@ export default class GameScene extends Phaser.Scene {
       this.growPanel(panel, w, top, height);
       const layer = this.add.container(0, 0, [shade, panel]).setDepth(this.mobile ? 50 : 30).setAlpha(0);
       this.tweens.add({ targets: layer, alpha: 1, duration: 250 });
+      // Against the computer, only the user's wins are celebrated.
+      if (winner && (winner === this.p1 || this.mode === 'pvp')) {
+        const extra = this.mobile ? this.uiCam.height : 0;
+        confettiRain(this, { add: (piece) => layer.add(piece), top: -20 - extra / 2, bottom: GAME_H + 20 + extra / 2 });
+      }
     });
   }
 
@@ -1173,7 +1187,7 @@ export default class GameScene extends Phaser.Scene {
   classicIntro() {
     const parts = this.asUI(() => [
       titleText(this, CENTER_X, MID_Y - 50, t('game.classic'), 92, PALETTE.yellow).setDepth(11),
-      titlePlate(this, CENTER_X, MID_Y + 44, `${this.p1Name}  vs  ${this.p2Name}`).setDepth(11),
+      titlePlate(this, CENTER_X, MID_Y + 44, `${this.p1Name}  VS  ${this.p2Name}`).setDepth(11),
     ]);
     parts.forEach((part) => part.setScale(0.2));
     this.tweens.add({ targets: parts, scale: 1, duration: 380, ease: 'Back.Out' });

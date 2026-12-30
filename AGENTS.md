@@ -7,8 +7,6 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
 **Phaser 4** y **Vite**, en JavaScript (ES modules). Se publica en **Vercel**.
 
 - Diseño del juego: `docs/GDD.md` (leerlo antes de cambiar reglas).
-- Apartado visual (colores, letras, títulos, qué textos no van y por qué):
-  `docs/apartado-visual.md` (leerlo antes de cambiar una pantalla).
 - Plan de implementación y estado de cada paso: `docs/plan.md`.
 
 ## Comandos
@@ -69,6 +67,13 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   teclado: los botones se ponen amarillos solo mientras se tocan, salvo el principal de
   cada pantalla, que se marca con `setPrimary(true)` o `markMain`. Las líneas de ayuda de teclado y
   joystick ("↑ ↓ elegir · Enter / A...") se ocultan en el celular con `SHOW_KEY_HINTS`.
+- `src/scenes/StudioScene.js` — la primera pantalla: el logo de Lagartija Studio sobre negro y
+  después la portada (`STUDIO_INTRO` en `src/config.js`); un toque la saltea. En Android, la
+  pantalla de carga (`splash.png`) es toda negra para que empalme con esta.
+- `src/menuLife.js` — lo que se mueve en los menús: nubes, la ola de la tribuna y, en la portada,
+  los dos jugadores pasándose la pelota (`MENU_LIFE`). El cielo es una textura aparte (`menuSky`).
+- `src/rewards.js` — números que suben contando, papelitos y la entrada del trofeo (`REWARDS`).
+  La tabla de la liga se acomoda después de cada partido (`data.fresh` en `LeagueScene`).
 - `src/scenes/OptionsScene.js` — "OPCIONES": botones CONTROLES (abre `controlsPanel`; no está en el celu),
   SONIDO (abre `SoundScene`), IDIOMA (← → cambia el idioma y redibuja la pantalla de atrás,
   salvo un partido en curso) y CRÉDITOS (abre `creditsPanel`, nombres en `CREATORS` de
@@ -294,6 +299,8 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
 - Código y nombres en inglés; documentación en español. Los textos que ve el jugador van
   en `src/lang/` (los tres idiomas) y en Traducila, y se usan con `t()`, nunca sueltos en
   el código.
+- Los títulos y botones van en Lilita One (`FONTS.title`), siempre en MAYÚSCULAS; los textos chicos,
+  en Rubik.
 - Los números del juego van en `src/config.js`, no sueltos en el código.
 - La física de la pelota es propia (no usa Arcade Physics) y se calcula en sub-pasos
   para que la pelota nunca atraviese paredes ni jugadores. Mantener eso al cambiarla.

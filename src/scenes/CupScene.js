@@ -13,6 +13,7 @@ import {
 import { careerTurn, careerNext, CAREER_CUP } from '../career/career.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
+import { confettiRain, trophyEntrance } from '../rewards.js';
 import { tallY, STRETCH, GROW } from '../mobile.js';
 
 const CX = GAME_W / 2;
@@ -109,6 +110,7 @@ export default class CupScene extends Phaser.Scene {
   // ---------- screen ----------
 
   init(data) {
+    this.trophyShown = false;
     this.view = data.view ?? null;
     this.storage = data.storage ?? null;
   }
@@ -493,14 +495,17 @@ export default class CupScene extends Phaser.Scene {
     this.tweens.add({ targets: burst, angle: 360, duration: 16000, repeat: -1 });
     const trophy = this.add2(this.add.image(CX, tallY(390), this.trophyKey()));
     trophy.setScale(285 / trophy.height);
-    this.add2(this.icon(CX + 120, 455, champion.id, 0.42).setAngle(8));
+    const badge = this.add2(this.icon(CX + 120, 455, champion.id, 0.42).setAngle(8));
 
     if (won) {
-      this.add2(titleText(this, CX, tallY(630), t('common.champion'), 100));
-      this.add2(titlePlate(this, CX, tallY(725), this.user.short));
+      const heading = this.add2(titleText(this, CX, tallY(630), t('common.champion'), 100));
+      const plate = this.add2(titlePlate(this, CX, tallY(725), this.user.short));
       this.add2(uiText(this, CX, tallY(805), this.wonText(), 26, PALETTE.yellow));
+      if (this.trophyShown) return;
+      this.trophyShown = true; // only the first time, not when coming back from another view
+      trophyEntrance(this, trophy, burst, [badge, heading, plate], (obj) => this.add2(obj));
       sfx.win();
-      this.time.addEvent({ delay: 700, repeat: 4, callback: () => this.confetti() });
+      this.time.addEvent({ delay: 700, repeat: 4, callback: () => confettiRain(this) });
     } else {
       this.add2(titleText(this, CX, tallY(630), t('common.championOf', { team: champion.short }), champion.short.length > 9 ? 52 : 64));
       this.add2(titlePlate(this, CX, tallY(725), `${this.user.short}: ${this.userFinish()}`));
@@ -516,19 +521,6 @@ export default class CupScene extends Phaser.Scene {
     if (!last) return t(c.prelimLosers?.includes(c.userId) ? 'clubCup.prelim' : 'cup.groupStage');
     if (last.length === 1) return t('cup.runnerUp');
     return this.roundTitle(c.rounds.indexOf(last));
-  }
-
-  confetti() {
-    const colors = [COLORS.pink, COLORS.yellow, COLORS.cyan, COLORS.p1, 0xffffff];
-    for (let i = 0; i < 40; i++) {
-      const piece = this.add.rectangle(Phaser.Math.Between(0, GAME_W), -20, 9, 15, Phaser.Utils.Array.GetRandom(colors))
-        .setStrokeStyle(2, COLORS.ink);
-      this.tweens.add({
-        targets: piece, y: GAME_H + 20, x: piece.x + Phaser.Math.Between(-120, 120),
-        angle: Phaser.Math.Between(-720, 720), duration: Phaser.Math.Between(1800, 3000),
-        onComplete: () => piece.destroy(),
-      });
-    }
   }
 
   // ---------- abandon / new cup ----------

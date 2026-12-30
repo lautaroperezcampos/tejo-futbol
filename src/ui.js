@@ -1,7 +1,8 @@
 // Shared cartoon UI pieces: chunky outlined text, buttons, the plate of the titles and
 // the striped wipe used between screens.
-import { COLORS, PALETTE, FONTS, GAME_W, GAME_H, BOT_LEVELS, CREATORS, STUDIO_LOGO, MOBILE_LAYOUT, PLATE } from './config.js';
+import { COLORS, PALETTE, FONTS, GAME_W, GAME_H, BOT_LEVELS, CREATORS, STUDIO_LOGO, MOBILE_LAYOUT, PLATE, BUTTON_FONT } from './config.js';
 import { t, botLevelName } from './i18n.js';
+import { addSky, addWave } from './menuLife.js';
 import { startLoop, stopLoop } from './music.js';
 import { unlockAudio, sfx, isMuted, toggleMute, onVolumeChange } from './sound.js';
 import { MOBILE, vibrate, tallY, SCREEN_H, GROW } from './mobile.js';
@@ -75,10 +76,11 @@ function makeWipe(scene) {
 }
 
 // Slides the stripes in, then starts the next scene (which slides them out with wipeIn).
-export function goTo(scene, key, data = {}) {
+// silent: without the sound of going back to the menu.
+export function goTo(scene, key, data = {}, { silent = false } = {}) {
   if (scene.leaving) return;
   scene.leaving = true;
-  if (key === 'Menu') sfx.back(); // every way back to the menu sounds the same
+  if (key === 'Menu' && !silent) sfx.back(); // every way back to the menu sounds the same
   const make = () => makeWipe(scene);
   const wipe = scene.asUI ? scene.asUI(make) : make();
   wipe.x = -WIPE_SPAN + WIPE_SKEW;
@@ -114,11 +116,14 @@ export function centerOnTallScreen(scene) {
 }
 
 // The stadium background of the menus, covering the whole screen (on a phone it's scaled
-// up to the screen's height, losing a bit of the sides), with an optional dark layer.
+// up to the screen's height, losing a bit of the sides), with an optional dark layer. The
+// clouds move; the stands' wave is only on the screens without the dark layer.
 export function menuBackground(scene, shade = 0) {
   const top = scene.cameras.main.scrollY;
   const height = scene.scale.height;
+  addSky(scene, top, height / GAME_H);
   scene.add.image(GAME_W / 2, top, 'menuBg').setOrigin(0.5, 0).setScale(height / GAME_H);
+  if (!shade) addWave(scene, top, height / GAME_H);
   if (shade) scene.add.rectangle(0, top, GAME_W, height, COLORS.ink, shade).setOrigin(0);
 }
 
@@ -232,7 +237,7 @@ export function starsOf(strength) {
 // Chunky rounded button (purple, yellow when active). Returns { container, setActive }.
 export function button(scene, x, y, w, h, label, onClick, fontSize = 26) {
   const bg = scene.add.graphics();
-  const text = scene.add.text(0, 0, label, { fontFamily: FONTS.title, fontSize: `${fontSize}px` }).setOrigin(0.5);
+  const text = scene.add.text(0, 0, label, { fontFamily: FONTS.title, fontSize: `${Math.round(fontSize * BUTTON_FONT)}px` }).setOrigin(0.5);
   const container = scene.add.container(x, y, [bg, text]);
   const zone = scene.add.zone(x, y, w, h).setInteractive({ useHandCursor: true });
   let focused = false;
@@ -434,7 +439,7 @@ export function iconButton(scene, x, y, w, h, { title, sub = '', color = COLORS.
   drawIcon?.(icon);
   const textX = iconX + h / 2 + 4;
   const room = w / 2 - 16 - textX;
-  const label = scene.add.text(textX, 0, title, { fontFamily: FONTS.title, fontSize: `${Math.round(26 * k)}px` }).setOrigin(0, 0.5);
+  const label = scene.add.text(textX, 0, title, { fontFamily: FONTS.title, fontSize: `${Math.round(26 * BUTTON_FONT * k)}px` }).setOrigin(0, 0.5);
   const subText = scene.add.text(textX, 20 * k, sub, {
     fontFamily: FONTS.ui, fontStyle: '900', fontSize: `${Math.round(15 * k)}px`, color: PALETTE.white, stroke: PALETTE.ink, strokeThickness: 4,
   }).setOrigin(0, 0.5);

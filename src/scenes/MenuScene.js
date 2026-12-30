@@ -5,6 +5,7 @@ import {
   titleText, uiText, titlePlate, goTo, wipeIn, playMenuMusic, optionsButton, openOptions, menuBackground,
   backButton, pressFeedback, SHOW_FOCUS, SHOW_KEY_HINTS,
 } from '../ui.js';
+import { addSky, addKickAbout } from '../menuLife.js';
 import { unlockAudio, sfx } from '../sound.js';
 import {
   loadLeague, totalRounds, isFinished as isLeagueFinished, currentPlayoffRound, LEAGUE_KEYS, playoffRoundKey, worldLeagueKey,
@@ -105,6 +106,9 @@ export default class MenuScene extends Phaser.Scene {
     this.logo = this.add.container(CX, logoY, [mark]);
     this.tweens.add({ targets: this.logo, scale: 1.03, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
+    // Under JUGAR, the two players passing the ball.
+    this.kickAbout = addKickAbout(this, CARDS.play.y + (view.bottom - CARDS.play.y) * (SHOW_KEY_HINTS ? 0.5 : 0.6), CARDS.play.y + CARDS.play.h / 2);
+
     this.cards = {
       play: this.makePlayCard(),
       normal: this.makeNormalCard(),
@@ -196,14 +200,12 @@ export default class MenuScene extends Phaser.Scene {
 
   // ---------- sliding lists ----------
 
-  // The pages with many rows slide: a copy of the background covers the top so the rows
+  // The pages with many rows slide: a copy of the sky covers the top so the rows
   // go under the title, a thin bar on the right shows where you are, and a finger (or the
   // mouse wheel) moves them.
   makeListScroll(view) {
     const listTop = Math.min(...Object.values(PAGES).filter((p) => p.list).map((p) => p.listTop));
-    const bg = this.add.image(CX, view.top, 'menuBg').setOrigin(0.5, 0).setScale(view.h / GAME_H).setDepth(5);
-    bg.setCrop(0, 0, bg.frame.width, (listTop - 8 - view.top) / bg.scaleY);
-    this.listCover = bg.setVisible(false);
+    this.listCover = addSky(this, view.top, view.h / GAME_H, { clipH: listTop - 8 - view.top, depth: 5 });
     this.scrollBar = this.add.graphics().setDepth(6);
     this.listScroll = 0;
     this.drag = null;
@@ -318,7 +320,7 @@ export default class MenuScene extends Phaser.Scene {
     icon.setScale(size / Math.max(icon.width, icon.height));
     const textX = left + 76 + size;
     const titleY = -(lines.length * 40) / 2;
-    const titleTxt = this.cardTitle(textX, titleY, title, 50, 0);
+    const titleTxt = this.cardTitle(textX, titleY, title, 58, 0);
     const lineTxts = lines.map((line) => uiText(this, textX + 2, titleY + 52, line, 26).setOrigin(0, 0.5));
     const room = w / 2 - textX - 22;
     for (const txt of [titleTxt, ...lineTxts]) {
@@ -404,7 +406,7 @@ export default class MenuScene extends Phaser.Scene {
     flag.setScale((h * 0.58) / flag.height);
     flag.setPosition(left + 30 + flag.displayWidth / 2, 0);
     const textX = left + 58 + flag.displayWidth;
-    const title = this.cardTitle(textX, status ? -h * 0.15 : 0, name, 40, 0);
+    const title = this.cardTitle(textX, status ? -h * 0.15 : 0, name, 46, 0);
     const line = status && uiText(this, textX + 2, h * 0.22, status, 23, PALETTE.yellow).setOrigin(0, 0.5);
     const texts = [title, line].filter(Boolean);
     const room = w / 2 - textX - 22;
@@ -515,6 +517,7 @@ export default class MenuScene extends Phaser.Scene {
     }
     const home = page === 'home';
     this.logo.setVisible(home);
+    this.kickAbout.setVisible(home);
     this.hints.forEach((hint) => hint.setVisible(home && SHOW_KEY_HINTS));
     this.pageTitle.removeAll(true);
     if (PAGES[page].title) {
@@ -522,7 +525,7 @@ export default class MenuScene extends Phaser.Scene {
       this.pageTitle.add(titlePlate(this, 0, 0, title));
     }
     this.backBtn.setVisible(!home);
-    this.listCover.setVisible(!!PAGES[page].list);
+    this.listCover.forEach((part) => part.setVisible(!!PAGES[page].list));
     this.listScroll = 0;
     this.drag = null;
     this.scrollList(0);

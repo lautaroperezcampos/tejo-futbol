@@ -8,6 +8,9 @@ export const CREATORS = ['Lautaro Perez Campos', 'Fernando Rodriguez'];
 // The game's logo on the cover (w: its width on screen, in game units).
 export const LOGO = { key: 'gameLogo', file: 'logo-tejo-futbol.png', w: 740 };
 export const STUDIO_LOGO = { key: 'studioLogo', file: 'logo-lagartija.png', w: 250, h: 201 };
+// The studio's logo when the game opens (StudioScene): its width, how long it takes to come
+// in, stays and goes, and the black behind it (the same as the logo's).
+export const STUDIO_INTRO = { w: 520, inMs: 500, holdMs: 1200, outMs: 350, background: '#070707' };
 
 // Playable area (inside the white lines). The stands and scoreboard sit around it.
 export const FIELD = { left: 70, right: 750, top: 130, bottom: 1050 };
@@ -207,6 +210,27 @@ export const KIT_CLASH = 36;
 // many go in its main colour and in the second one (the rest, in `other`), and how far, in px,
 // the two sets of fans mix on neutral ground.
 export const CROWD_SHIRTS = { main: 0.6, second: 0.32, other: '#c9d0da', blend: 24 };
+// The menus' stands (art.js): how tilted they are and where, before tilting.
+export const MENU_STANDS = { angle: -0.16, y: 180, h: 230 };
+// What moves in the menus (src/menuLife.js).
+export const MENU_LIFE = {
+  // w, h: the cloud's texture. x: where it starts (0 to 1), speed: px/s.
+  clouds: {
+    w: 140, h: 94, margin: 60,
+    list: [{ x: 0.1, y: 40, scale: 1.2, speed: 9 }, { x: 0.52, y: 16, scale: 1, speed: 6 }, { x: 0.78, y: 128, scale: 0.8, speed: 12 }, { x: 0.36, y: 156, scale: 0.7, speed: 14 }],
+  },
+  // width: how wide the wave is; everyMs: how often one starts; crossMs: how long it takes.
+  wave: { fans: 260, hop: 16, width: 110, everyMs: 5200, crossMs: 3000 },
+  // gap: how far each player is from the middle; arc: how high each pass goes, in turns.
+  kickAbout: { gap: 215, scale: 1.5, passMs: 850, arc: [90, 0, 150, 40, 0], lean: 22 },
+};
+// Numbers that count up, the table that moves after a match and the trophy (src/rewards.js).
+export const REWARDS = {
+  countMs: 550,
+  stats: { delay: 350, gap: 90 },
+  table: { delay: 450, moveMs: 750, newsMs: 2300 },
+  trophy: { dropMs: 950, popMs: 380, popGap: 160, sparkMs: 260 },
+};
 export const MENU_SKY = { top: '#2fb8ff', bottom: '#a6ecff', cloud: 'rgba(255, 255, 255, 0.9)' };
 
 // Same colours as numbers, for Phaser APIs that want 0xRRGGBB.
@@ -217,12 +241,15 @@ export const COLORS = Object.fromEntries(
 // The plates of the screens' titles (titlePlate in src/ui.js). font, slant and pad are
 // fractions of the height, which grows on a phone; maxW: what fits between the back and the
 // options buttons.
-export const PLATE = { h: 72, maxW: 610, font: 0.5, slant: 0.24, pad: 0.55 };
+export const PLATE = { h: 72, maxW: 610, font: 0.57, slant: 0.24, pad: 0.55 };
+
+// Buttons' letters, compared with the size each screen asks for: Lilita One is narrow.
+export const BUTTON_FONT = 1.14;
 
 export const FONTS = {
-  title: '"Bungee", "Arial Black", sans-serif',
+  title: '"Lilita One", "Arial Black", sans-serif',
   ui: '"Rubik", "Arial", sans-serif',
-  number: '"Lilita One", "Bungee", sans-serif', // the number on the kits
+  number: '"Lilita One", "Arial Black", sans-serif', // the number on the kits
 };
 
 // The number on the kits (menus, tables, end card; on the pitch the eyes go there instead),

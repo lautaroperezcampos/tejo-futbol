@@ -41,7 +41,7 @@ export function setupMobilePage() {
   style.textContent = `
     html, body, #game { height: 100dvh; touch-action: none; user-select: none; -webkit-user-select: none; }
     #rotate { display: none; position: fixed; inset: 0; z-index: 10; align-items: center; justify-content: center;
-      text-align: center; padding: 24px; background: #16181d; color: #c6f135; font: 22px Bungee, sans-serif; }
+      text-align: center; padding: 24px; background: #16181d; color: #c6f135; font: 24px 'Lilita One', sans-serif; }
     @media (orientation: landscape) and (pointer: coarse) { #rotate { display: flex; } }
   `;
   document.head.appendChild(style);

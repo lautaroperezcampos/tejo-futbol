@@ -166,8 +166,10 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
   naranja oscuro (el próximo partido, con marco verde); en el celu, el botón principal de cada
   pantalla va en verde flúo también en ligas, copas, opciones, pausa y final.
 - [x] En prueba: los títulos van en una placa como la del logo (sin la cinta de banderín), más
-  grandes; se sacaron los textos de explicación de todo el juego; las decisiones de cómo se ve
-  están en `docs/apartado-visual.md`.
+  grandes; se sacaron los textos de explicación de todo el juego.
+- [x] En prueba: Lilita One en títulos y botones; al abrir el juego aparece el logo de Lagartija
+  Studio; menú con nubes, ola en la tribuna y los dos jugadores pasándose la pelota; al terminar
+  un partido los números suben contando, la tabla se acomoda y el trofeo entra rebotando.
 
 ## Ideas para después
 - Controles táctiles para celular.

@@ -17,6 +17,10 @@
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <!-- All black: the studio's logo comes in right after it (StudioScene). The empty icon keeps
+             Android 12 and later from showing the app's over it. -->
         <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">#070707</item>
+        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
     </style>
 </resources>

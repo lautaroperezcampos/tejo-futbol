@@ -257,7 +257,7 @@ export default class EditorScene extends Phaser.Scene {
 
     this.controls.forEach((control, i) => {
       const { field, btn } = control;
-      if (field.text) btn.container.list[1].setText(`${t(field.label)}:   ${club[field.key] || '—'}   ✎`);
+      if (field.text) btn.container.list[1].setText(`${t(field.label)}:   ${(club[field.key] || '—').toUpperCase()}   ✎`);
       else if (field.part === 'pattern') btn.container.list[1].setText(`◀  ${t(`editor.pattern.${club[field.kit].pattern}`)}  ▶`);
       else this.drawChip(control, SHOW_FOCUS && i === this.focus);
     });
@@ -431,17 +431,17 @@ export default class EditorScene extends Phaser.Scene {
     const code = field.key === 'short';
     const [minLen, maxLen] = code ? EDITOR.codeLength : [1, EDITOR.nameLength];
     const box = document.createElement('div');
-    box.style.cssText = 'position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:rgba(29,18,64,0.85);font-family:Bungee,sans-serif;color:#fff;';
+    box.style.cssText = 'position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:rgba(29,18,64,0.85);font-family:"Lilita One",sans-serif;color:#fff;';
     const label = document.createElement('div');
     label.textContent = t(field.label);
     label.style.cssText = `font-size:${MOBILE ? 30 : 22}px;color:#c6f135;`;
     const input = document.createElement('input');
     input.value = this.club[field.key] ?? '';
     input.maxLength = maxLen;
-    input.style.cssText = `font:${MOBILE ? 28 : 22}px Bungee,sans-serif;text-align:center;box-sizing:border-box;width:min(${MOBILE ? '90vw,460px' : '80vw,360px'});padding:${MOBILE ? 16 : 10}px;border-radius:12px;border:4px solid #16181d;${code ? 'text-transform:uppercase;' : ''}`;
+    input.style.cssText = `font:${MOBILE ? 28 : 22}px 'Lilita One',sans-serif;text-align:center;box-sizing:border-box;width:min(${MOBILE ? '90vw,460px' : '80vw,360px'});padding:${MOBILE ? 16 : 10}px;border-radius:12px;border:4px solid #16181d;${code ? 'text-transform:uppercase;' : ''}`;
     const ok = document.createElement('button');
     ok.textContent = t('common.ready');
-    ok.style.cssText = `font:${MOBILE ? 28 : 20}px Bungee,sans-serif;padding:${MOBILE ? '16px 48px' : '10px 28px'};border-radius:14px;border:4px solid #16181d;background:#c6f135;color:#16181d;`;
+    ok.style.cssText = `font:${MOBILE ? 28 : 20}px 'Lilita One',sans-serif;padding:${MOBILE ? '16px 48px' : '10px 28px'};border-radius:14px;border:4px solid #16181d;background:#c6f135;color:#16181d;`;
     box.append(label, input, ok);
     document.body.appendChild(box);
     input.focus();

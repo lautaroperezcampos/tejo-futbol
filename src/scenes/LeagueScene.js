@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { GAME_W, GAME_H, COLORS, PALETTE, FONTS, LEAGUE, LEAGUE_B } from '../config.js';
+import { GAME_W, GAME_H, COLORS, PALETTE, FONTS, LEAGUE, LEAGUE_B, REWARDS } from '../config.js';
 import { makeTextures, kitTexture } from '../art.js';
 import { titleText, uiText, titlePlate, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground, backButton, SHOW_KEY_HINTS, markMain, confirmWindow, growWindow } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
@@ -17,6 +17,7 @@ import { drawBracket, drawTie, drawMatchList } from '../bracketView.js';
 import { loadCareer, saveCareer, careerNews, careerTurn, careerNext } from '../career/career.js';
 import { padMenu } from '../gamepads.js';
 import { t } from '../i18n.js';
+import { countUp, confettiRain, trophyEntrance } from '../rewards.js';
 import { tallY, STRETCH, GROW } from '../mobile.js';
 
 const CX = GAME_W / 2;
@@ -47,6 +48,8 @@ export default class LeagueScene extends Phaser.Scene {
     // The career mode's league (src/career/career.js) is played here too.
     this.career = this.storage === LEAGUE_KEYS.career;
     this.view = data.view ?? null; // null: the most useful one right now
+    this.trophyShown = false;
+    this.fresh = !!data.fresh; // just played: the table moves to the new positions
     this.revealBracket = !!data.reveal; // the ties pop in one by one
   }
 
@@ -83,8 +86,13 @@ export default class LeagueScene extends Phaser.Scene {
     // (or to the career hub).
     backButton(this, () => (this.modal ? this.closeModal() : goTo(this, this.home())));
     this.drawFooter();
+    const moving = this.fresh;
     this.render();
-    if (this.career && !this.waiting) this.maybeShowNews();
+    // The newspaper waits for the table to finish moving.
+    if (this.career && !this.waiting) {
+      if (moving) this.time.delayedCall(REWARDS.table.newsMs, () => { if (!this.leaving && !this.modal) this.maybeShowNews(); });
+      else this.maybeShowNews();
+    }
 
     const onKey = (event) => {
       unlockAudio();
@@ -387,7 +395,7 @@ export default class LeagueScene extends Phaser.Scene {
     const view = this.viewAfterMatch();
     simulateUserMatch(this.league);
     sfx.confirm();
-    goTo(this, 'League', { view, storage: this.storage });
+    goTo(this, 'League', { view, storage: this.storage, fresh: true });
   }
 
   mainAction() {
@@ -437,7 +445,7 @@ export default class LeagueScene extends Phaser.Scene {
         knockout: m.knockout,
         classic: isClassicMatch(m.home, m.away),
         record: (userGoals, rivalGoals) => recordUserMatch(this.league, userGoals, rivalGoals),
-        back: { scene: 'League', data: { view: this.viewAfterMatch(), storage: this.storage } },
+        back: { scene: 'League', data: { view: this.viewAfterMatch(), storage: this.storage, fresh: true } },
       },
     });
   }
@@ -517,6 +525,10 @@ export default class LeagueScene extends Phaser.Scene {
     const rows = opts.rows ?? standings(this.league, zone);
     const prev = opts.prev === false ? null : this.league.prevPositions;
     const cut = 'cut' in opts ? opts.cut : this.b ? LEAGUE_B.reducidoTo : LEAGUE.qualifiers;
+    // After a match each team slides from where it was and the user's points count up.
+    const moves = this.fresh && prev && rows.some((r) => r.id === this.league.userId) ? prev : null;
+    if (moves) this.fresh = false;
+    let mine = null;
     const ROW_H = Math.min(ROW_MAX, Math.floor((BODY_BOTTOM - 12 * GROW - TABLE_TOP) / (rows.length + 1)));
 
     g.fillStyle(COLORS.ink, 0.92);
@@ -535,9 +547,13 @@ export default class LeagueScene extends Phaser.Scene {
       const isUser = r.id === this.league.userId;
       const team = TEAM_BY_ID[r.id];
 
-      if (isUser) g.fillStyle(COLORS.yellow, 1);
-      else g.fillStyle(i % 2 ? 0x272c38 : 0x1b1f28, 1);
+      g.fillStyle(isUser && !moves ? COLORS.yellow : i % 2 ? 0x272c38 : 0x1b1f28, 1);
       g.fillRect(x0, y, w, ROW_H);
+      // What moves with the team: everything but the stripes and the marks of the places.
+      const moving = this.add.container(0, 0);
+      add(moving);
+      const put = (obj) => moving.add(obj);
+      if (isUser && moves) put(this.add.rectangle(x0 + 6, y, w - 12, ROW_H, COLORS.yellow).setOrigin(0));
       const mark = opts.mark ? opts.mark(i, rows.length) : this.rowMark(i, rows.length);
       if (mark) {
         g.fillStyle(mark, 1);
@@ -556,20 +572,35 @@ export default class LeagueScene extends Phaser.Scene {
 
       const color = isUser ? PALETTE.ink : PALETTE.white;
       const cell = { fontFamily: FONTS.ui, fontStyle: '900', fontSize: `${FS(17)}px`, color };
-      add(this.add.text(x0 + 24, cy, String(r.pos), cell).setOrigin(0.5));
+      put(this.add.text(x0 + 24, cy, String(r.pos), cell).setOrigin(0.5));
 
       if (prev && prev[r.id] && prev[r.id] !== r.pos) {
         const up = r.pos < prev[r.id];
-        add(this.add.text(x0 + 50, cy, up ? '▲' : '▼', { ...cell, fontSize: '12px', color: up ? '#3dd68c' : '#ff4757' }).setOrigin(0.5));
+        put(this.add.text(x0 + 50, cy, up ? '▲' : '▼', { ...cell, fontSize: '12px', color: up ? '#3dd68c' : '#ff4757' }).setOrigin(0.5));
       }
-      add(this.add.image(x0 + 78, cy, kitTexture(this, team.home, '')).setScale(0.24));
-      add(this.add.text(x0 + 95, cy, team.short, cell).setOrigin(0, 0.5));
+      put(this.add.image(x0 + 78, cy, kitTexture(this, team.home, '')).setScale(0.24));
+      put(this.add.text(x0 + 95, cy, team.short, cell).setOrigin(0, 0.5));
       const stats = [r.pj, r.pg, r.pe, r.pp, r.gf, r.gc, r.dg > 0 ? `+${r.dg}` : r.dg, r.pts];
+      let points = null;
       COLS.forEach((cx, k) => {
-        const style = k === COLS.length - 1 ? { ...cell, fontFamily: FONTS.title, fontSize: '18px' } : cell;
-        add(this.add.text(cx, cy, String(stats[k]), style).setOrigin(0.5));
+        const last = k === COLS.length - 1;
+        const style = last ? { ...cell, fontFamily: FONTS.title, fontSize: `${FS(20)}px` } : cell;
+        const text = this.add.text(cx, cy, String(stats[k]), style).setOrigin(0.5);
+        put(text);
+        if (last) points = text;
       });
+      if (!moves) return;
+      const from = ((moves[r.id] ?? r.pos) - r.pos) * ROW_H;
+      const { delay, moveMs } = REWARDS.table;
+      moving.y = from;
+      if (from) this.tweens.add({ targets: moving, y: 0, delay, duration: moveMs, ease: 'Cubic.InOut' });
+      if (isUser) {
+        mine = moving;
+        const gained = lastPoints(this.league);
+        countUp(this, points, r.pts - gained, r.pts, { delay, sound: true });
+      }
     });
+    if (mine) this.content.bringToTop(mine); // it goes over the others
   }
 
   // The places for the continental cups (WORLD_RULES spots): cyan for the big one, pink for
@@ -716,8 +747,10 @@ export default class LeagueScene extends Phaser.Scene {
     const burst = this.add.image(CX, 400, 'burst').setScale(3.2).setAlpha(won ? 1 : 0.35);
     add(burst);
     this.tweens.add({ targets: burst, angle: 360, duration: 16000, repeat: -1 });
-    add(this.add.image(CX, 400, 'trophy').setScale(0.95));
-    add(this.add.image(CX + 105, 450, kitTexture(this, champion.home, '10')).setScale(0.75));
+    const trophy = this.add.image(CX, 400, 'trophy').setScale(0.95);
+    add(trophy);
+    const kit = this.add.image(CX + 105, 450, kitTexture(this, champion.home, '10')).setScale(0.75);
+    add(kit);
 
     if (won) {
       const mine = (this.world ? mainStandings(l) : standings(l, userZone(l))).find((r) => r.id === l.userId);
@@ -725,10 +758,14 @@ export default class LeagueScene extends Phaser.Scene {
       const heading = titleText(this, CX, tallY(640), title, this.b ? 72 : 100);
       if (heading.width > GAME_W - 60) heading.setScale((GAME_W - 60) / heading.width);
       add(heading);
-      add(titlePlate(this, CX, tallY(735), this.user.short));
+      const plate = titlePlate(this, CX, tallY(735), this.user.short);
+      add(plate);
       add(uiText(this, CX, tallY(820), t('league.wonStats', { pts: mine.pts, wins: mine.pg, gd: `${mine.dg > 0 ? '+' : ''}${mine.dg}` }), 24, PALETTE.yellow));
+      if (this.trophyShown) return;
+      this.trophyShown = true; // only the first time, not when coming back from another view
+      trophyEntrance(this, trophy, burst, [kit, heading, plate], add);
       sfx.win();
-      this.time.addEvent({ delay: 700, repeat: 4, callback: () => this.confetti() });
+      this.time.addEvent({ delay: 700, repeat: 4, callback: () => confettiRain(this) });
     } else {
       // Paraguay crowns two champions: the Apertura's and the Clausura's.
       const two = l.champion2 && l.champion2 !== l.champion;
@@ -767,21 +804,14 @@ export default class LeagueScene extends Phaser.Scene {
     return t('league.outIn', { round: this.playoffName(l.rounds.indexOf(last)) });
   }
 
-  confetti() {
-    const colors = [COLORS.pink, COLORS.yellow, COLORS.cyan, COLORS.p1, 0xffffff];
-    for (let i = 0; i < 40; i++) {
-      const piece = this.add.rectangle(Phaser.Math.Between(0, GAME_W), -20, 9, 15, Phaser.Utils.Array.GetRandom(colors))
-        .setStrokeStyle(2, COLORS.ink);
-      this.tweens.add({
-        targets: piece,
-        y: GAME_H + 20,
-        x: piece.x + Phaser.Math.Between(-120, 120),
-        angle: Phaser.Math.Between(-720, 720),
-        duration: Phaser.Math.Between(1800, 3000),
-        onComplete: () => piece.destroy(),
-      });
-    }
-  }
+}
+
+// The points the user got in the last matchday.
+function lastPoints(league) {
+  const m = league.results.at(-1)?.find((x) => x.home === league.userId || x.away === league.userId);
+  if (!m) return 0;
+  const diff = (m.hg - m.ag) * (m.home === league.userId ? 1 : -1);
+  return diff > 0 ? 3 : diff === 0 ? 1 : 0;
 }
 
 // The tournament is over and the user's team won it (in the B, got promoted).
