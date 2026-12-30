@@ -109,6 +109,10 @@ npx capacitor-assets generate --android --iconBackgroundColor "#2b1a63" --splash
   licencia libre o tienen permiso. Si no, hay que reemplazarlas.
   - Ya resuelto: `grito-gol.wav`, recorte de "Efx gol.wav" de audiosmedia
     (https://freesound.org/s/182799/), Creative Commons 0.
+  - `fondo-5.wav`, recorte (0:50 a 1:03) de "Porra de futbol" de Soonus
+    (https://freesound.org/s/388336/), CC BY 4.0: hay que nombrar al autor, está en CRÉDITOS
+    (`SOUND_CREDITS` en `src/config.js`). Es la hinchada de las Chivas: escuchar que no nombre al
+    club ni cante sobre un tema conocido.
 - **Los colores de las camisetas** se parecen a los de los clubes reales; con siglas y sin
   escudos el riesgo es bajo, pero si algún club reclama, se cambian desde `src/league/`.
 - **El correo de contacto** en la política de privacidad.

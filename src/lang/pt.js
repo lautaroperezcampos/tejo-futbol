@@ -197,6 +197,8 @@ export const STRINGS = {
   'options.language': 'IDIOMA',
   'options.credits': 'CRÉDITOS',
   'credits.by': 'Criado por',
+  'credits.sounds': 'Sons',
+  'credits.trimmed': 'cortado',
   'touch.dash': 'DASH',
   'touch.kick': 'CHUTAR',
   'mobile.rotate': 'Gire o celular para jogar',

@@ -1,6 +1,6 @@
 // Shared cartoon UI pieces: chunky outlined text, buttons, the plate of the titles and
 // the striped wipe used between screens.
-import { COLORS, PALETTE, FONTS, GAME_W, GAME_H, BOT_LEVELS, CREATORS, STUDIO_LOGO, MOBILE_LAYOUT, PLATE, BUTTON_FONT } from './config.js';
+import { COLORS, PALETTE, FONTS, GAME_W, GAME_H, BOT_LEVELS, CREATORS, SOUND_CREDITS, STUDIO_LOGO, MOBILE_LAYOUT, PLATE, BUTTON_FONT } from './config.js';
 import { t, botLevelName } from './i18n.js';
 import { addSky } from './menuLife.js';
 import { startLoop, stopLoop } from './music.js';
@@ -900,8 +900,8 @@ export function creditsPanel(scene, onClose) {
   const cx = GAME_W / 2;
   const left = MOBILE ? 130 : 90; // narrower on a phone, where growWindow makes it all bigger
   const width = GAME_W - left * 2;
-  const top = 250;
-  const height = 620;
+  const top = 205;
+  const height = 630 + SOUND_CREDITS.length * 80;
 
   const dim = scene.add.rectangle(0, -GAME_H, GAME_W, GAME_H * 3, COLORS.ink, 0.8).setOrigin(0).setInteractive();
   const g = scene.add.graphics();
@@ -921,6 +921,14 @@ export function creditsPanel(scene, onClose) {
   parts.push(uiText(scene, cx, top + 366, t('credits.by'), 20, PALETTE.yellow));
   CREATORS.forEach((name, i) => {
     parts.push(titleText(scene, cx, top + 416 + i * 56, name.toUpperCase(), 32));
+  });
+
+  // The recordings that have to be credited, small, above the button.
+  parts.push(uiText(scene, cx, top + 520, t('credits.sounds'), 18, PALETTE.yellow));
+  SOUND_CREDITS.forEach((c, i) => {
+    const y = top + 550 + i * 60;
+    const source = [c.url, c.license, c.trimmed && t('credits.trimmed')].filter(Boolean).join('  ·  ');
+    parts.push(uiText(scene, cx, y, `${c.title}  ·  ${c.author}`, 18), uiText(scene, cx, y + 26, source, 16));
   });
 
   const ok = button(scene, cx, top + height - 60, 240, 62, t('common.ready'), () => close(), 26);

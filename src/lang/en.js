@@ -197,6 +197,8 @@ export const STRINGS = {
   'options.language': 'LANGUAGE',
   'options.credits': 'CREDITS',
   'credits.by': 'Created by',
+  'credits.sounds': 'Sounds',
+  'credits.trimmed': 'trimmed',
   'touch.dash': 'DASH',
   'touch.kick': 'KICK',
   'mobile.rotate': 'Turn your phone upright to play',

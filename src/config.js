@@ -5,6 +5,11 @@ export const GAME_H = 1120;
 
 // Who made the game, in the credits panel. Names aren't translated.
 export const CREATORS = ['Lautaro Perez Campos', 'Fernando Rodriguez'];
+// Recordings by other people whose licence asks to name them (credits panel). Titles aren't
+// translated.
+export const SOUND_CREDITS = [
+  { title: 'Porra de futbol', author: 'Soonus', url: 'freesound.org/s/388336', license: 'CC BY 4.0', trimmed: true },
+];
 // The game's logo on the cover (w: its width on screen, in game units).
 export const LOGO = { key: 'gameLogo', file: 'logo-tejo-futbol.png', w: 740 };
 export const STUDIO_LOGO = { key: 'studioLogo', file: 'logo-lagartija.png', w: 250, h: 201 };
@@ -90,7 +95,7 @@ export const AUDIO = {
   menuMusic: 0.4,
   matchMusic: 0.2,
   clubSongChance: 0.4, // how often the next track is the club's own song (CLUB_SONGS in music.js)
-  trackGain: { songRiv: 1.6, songBoc: 1.5, songRac: 1.2 }, // files recorded quieter than the rest
+  trackGain: { songRiv: 1.6, songBoc: 1.5, songRac: 1.2, bg5: 1.3 }, // files recorded quieter than the rest
   matchMusicDucked: 0.08, // while a chant is playing
   chant: 0.3,
   goalShout: 0.55,
