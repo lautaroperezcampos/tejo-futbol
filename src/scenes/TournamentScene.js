@@ -58,7 +58,7 @@ export default class TournamentScene extends CupScene {
   }
 
   trophyKey() {
-    return this.kind === 'custom' ? 'trophy' : `${this.kind}Cup`;
+    return { custom: 'trophy', ucl: 'uclCupBig' }[this.kind] ?? `${this.kind}Cup`;
   }
 
   title() {

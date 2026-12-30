@@ -494,7 +494,7 @@ export default class CupScene extends Phaser.Scene {
     const burst = this.add2(this.add.image(CX, tallY(390), 'burst').setScale(3.2).setAlpha(won ? 1 : 0.35));
     this.tweens.add({ targets: burst, angle: 360, duration: 16000, repeat: -1 });
     const trophy = this.add2(this.add.image(CX, tallY(390), this.trophyKey()));
-    trophy.setScale(285 / trophy.height);
+    trophy.setScale(Math.min(285 / trophy.height, 270 / trophy.width));
     const badge = this.add2(this.icon(CX + 120, 455, champion.id, 0.42).setAngle(8));
 
     if (won) {

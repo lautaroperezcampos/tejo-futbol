@@ -35,11 +35,10 @@ export function makeTextures(scene) {
   canvasTexture(tex, 'pencil', 160, 160, drawPencilBadge);
   canvasTexture(tex, 'standings', 180, 160, drawStandings);
   canvasTexture(tex, 'worldCup', 140, 190, drawWorldCup);
-  for (const key of ['libCup', 'sudCup']) {
-    canvasTexture(tex, key, 140, 190, (ctx, w, h) => drawCupImage(ctx, w, h, key));
-    canvasTexture(tex, `${key}Big`, 420, 570, (ctx, w, h) => drawCupImage(ctx, w, h, key)); // the champion screen's
+  for (const [key, cw, ch] of [['libCup', 140, 190], ['sudCup', 140, 190], ['uclCup', 180, 160]]) {
+    canvasTexture(tex, key, cw, ch, (ctx, w, h) => drawCupImage(ctx, w, h, key));
+    canvasTexture(tex, `${key}Big`, cw * 3, ch * 3, (ctx, w, h) => drawCupImage(ctx, w, h, key)); // the champion screen's
   }
-  canvasTexture(tex, 'uclCup', 180, 190, drawUclCup);
   canvasTexture(tex, 'uelCup', 140, 190, drawUelCup);
   canvasTexture(tex, 'chili', 56, 72, drawChili);
   canvasTexture(tex, 'ice', 64 * S, 64 * S, (ctx) => drawIce(ctx, 64 * S));
@@ -1378,7 +1377,7 @@ function trophyStyle(ctx) {
   ctx.strokeStyle = C.ink;
 }
 
-// The South American cups: an image each (src/cupImages.js). If it didn't load, the golden cup.
+// The cups that are an image each (src/cupImages.js). If it didn't load, the golden cup.
 function drawCupImage(ctx, w, h, key) {
   const img = cupImage(key);
   if (img) {
@@ -1388,50 +1387,6 @@ function drawCupImage(ctx, w, h, key) {
   }
   ctx.scale(w / 240, h / 300);
   drawTrophy(ctx, 240, 300);
-}
-
-// Copa de Campeones: the silver cup with the two huge "ears".
-function drawUclCup(ctx, w, h) {
-  const cx = w / 2;
-  trophyStyle(ctx);
-  const silver = silverGradient(ctx, cx, 44);
-  // The ears, behind the body.
-  for (const dir of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(cx + dir * 22, 26);
-    ctx.bezierCurveTo(cx + dir * 78, 10, cx + dir * 80, 96, cx + dir * 24, 112);
-    ctx.bezierCurveTo(cx + dir * 58, 92, cx + dir * 58, 36, cx + dir * 22, 40);
-    ctx.closePath();
-    fillStroke(ctx, silver, 5);
-  }
-  // Base.
-  ctx.beginPath();
-  ctx.moveTo(cx - 36, h - 8);
-  ctx.lineTo(cx - 28, h - 34);
-  ctx.lineTo(cx + 28, h - 34);
-  ctx.lineTo(cx + 36, h - 8);
-  ctx.closePath();
-  fillStroke(ctx, silver);
-  // Body: a big rounded cup on a short stem.
-  ctx.beginPath();
-  ctx.moveTo(cx - 12, h - 34);
-  ctx.lineTo(cx - 8, h - 56);
-  ctx.bezierCurveTo(cx - 44, h - 66, cx - 40, 30, cx - 28, 18);
-  ctx.lineTo(cx + 28, 18);
-  ctx.bezierCurveTo(cx + 40, 30, cx + 44, h - 66, cx + 8, h - 56);
-  ctx.lineTo(cx + 12, h - 34);
-  ctx.closePath();
-  fillStroke(ctx, silver);
-  ctx.beginPath();
-  ctx.ellipse(cx, 18, 30, 7, 0, 0, Math.PI * 2);
-  fillStroke(ctx, silver, 5);
-  // A shine down the body.
-  ctx.strokeStyle = 'rgba(255,255,255,0.8)';
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(cx - 16, 36);
-  ctx.quadraticCurveTo(cx - 24, 70, cx - 12, 104);
-  ctx.stroke();
 }
 
 // Copa Europa: a wide silver cup with no handles, flared like a bowl, on a tall foot.
