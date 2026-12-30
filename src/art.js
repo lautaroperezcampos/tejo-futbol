@@ -35,9 +35,10 @@ export function makeTextures(scene) {
   canvasTexture(tex, 'pencil', 160, 160, drawPencilBadge);
   canvasTexture(tex, 'standings', 180, 160, drawStandings);
   canvasTexture(tex, 'worldCup', 140, 190, drawWorldCup);
-  canvasTexture(tex, 'libCup', 140, 190, drawLibCup);
-  canvasTexture(tex, 'libCupBig', 420, 570, drawLibCup); // the champion screen's
-  canvasTexture(tex, 'sudCup', 140, 190, drawSudCup);
+  for (const key of ['libCup', 'sudCup']) {
+    canvasTexture(tex, key, 140, 190, (ctx, w, h) => drawCupImage(ctx, w, h, key));
+    canvasTexture(tex, `${key}Big`, 420, 570, (ctx, w, h) => drawCupImage(ctx, w, h, key)); // the champion screen's
+  }
   canvasTexture(tex, 'uclCup', 180, 190, drawUclCup);
   canvasTexture(tex, 'uelCup', 140, 190, drawUelCup);
   canvasTexture(tex, 'chili', 56, 72, drawChili);
@@ -1377,9 +1378,9 @@ function trophyStyle(ctx) {
   ctx.strokeStyle = C.ink;
 }
 
-// Copa Libertad: an image (src/cupImages.js). If it didn't load, the golden cup.
-function drawLibCup(ctx, w, h) {
-  const img = cupImage('libCup');
+// The South American cups: an image each (src/cupImages.js). If it didn't load, the golden cup.
+function drawCupImage(ctx, w, h, key) {
+  const img = cupImage(key);
   if (img) {
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, w, h);
@@ -1387,49 +1388,6 @@ function drawLibCup(ctx, w, h) {
   }
   ctx.scale(w / 240, h / 300);
   drawTrophy(ctx, 240, 300);
-}
-
-// Copa Sudamérica: a tall, thin silver vase with a gold band, on a black base.
-function drawSudCup(ctx, w, h) {
-  const cx = w / 2;
-  trophyStyle(ctx);
-  const silver = silverGradient(ctx, cx, 34);
-  ctx.beginPath();
-  ctx.moveTo(cx - 38, h - 8);
-  ctx.lineTo(cx - 32, h - 40);
-  ctx.lineTo(cx + 32, h - 40);
-  ctx.lineTo(cx + 38, h - 8);
-  ctx.closePath();
-  fillStroke(ctx, '#2b2b33');
-  ctx.fillStyle = goldGradient(ctx, cx, 32);
-  ctx.fillRect(cx - 34, h - 30, 68, 8);
-  ctx.lineWidth = 3;
-  ctx.strokeRect(cx - 34, h - 30, 68, 8);
-  // Thin vase: a narrow stem that opens into a tall cup.
-  ctx.beginPath();
-  ctx.moveTo(cx - 18, h - 40);
-  ctx.lineTo(cx - 8, h - 70);
-  ctx.bezierCurveTo(cx - 34, h - 90, cx - 30, 50, cx - 22, 18);
-  ctx.lineTo(cx + 22, 18);
-  ctx.bezierCurveTo(cx + 30, 50, cx + 34, h - 90, cx + 8, h - 70);
-  ctx.lineTo(cx + 18, h - 40);
-  ctx.closePath();
-  fillStroke(ctx, silver);
-  ctx.beginPath();
-  ctx.ellipse(cx, 18, 24, 6, 0, 0, Math.PI * 2);
-  fillStroke(ctx, silver, 5);
-  // Gold band and two small handles.
-  ctx.fillStyle = goldGradient(ctx, cx, 30);
-  ctx.beginPath();
-  ctx.rect(cx - 29, 70, 58, 12);
-  fillStroke(ctx, goldGradient(ctx, cx, 30), 4);
-  ctx.lineWidth = 6;
-  for (const dir of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(cx + dir * 24, 34);
-    ctx.bezierCurveTo(cx + dir * 46, 36, cx + dir * 46, 74, cx + dir * 28, 92);
-    ctx.stroke();
-  }
 }
 
 // Copa de Campeones: the silver cup with the two huge "ears".

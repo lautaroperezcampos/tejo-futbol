@@ -175,6 +175,7 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
   club, y contra la IA el cartel final dice GANASTE o PERDISTE.
 - [x] En prueba: Copa Libertad con trofeo propio (bocha plateada, base de tres escalones y el TJ
   arriba) en lugar del que se parecía al real.
+- [x] En prueba: Copa Sudamérica con trofeo propio (manijas abiertas y el TJ sosteniendo la bocha).
 
 ## Ideas para después
 - Controles táctiles para celular.

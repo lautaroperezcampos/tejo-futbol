@@ -1,6 +1,6 @@
 // Trophies that come as an image (public/copas/, 560 x 760, transparent background). They are
 // loaded before the game starts (src/main.js); src/art.js makes the textures.
-const FILES = { libCup: 'libertad' };
+const FILES = { libCup: 'libertad', sudCup: 'sudamerica' };
 const images = {};
 
 export const cupImage = (key) => images[key] ?? null;

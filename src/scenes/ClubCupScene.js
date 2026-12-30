@@ -53,7 +53,7 @@ export default class ClubCupScene extends CupScene {
   }
 
   trophyKey() {
-    return this.kind === 'lib' ? 'libCupBig' : `${this.kind}Cup`;
+    return `${this.kind}CupBig`;
   }
 
   title() {
