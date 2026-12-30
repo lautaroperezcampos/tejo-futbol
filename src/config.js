@@ -93,7 +93,7 @@ export const AUDIO = {
   trackGain: { songRiv: 1.6, songBoc: 1.5, songRac: 1.2 }, // files recorded quieter than the rest
   matchMusicDucked: 0.08, // while a chant is playing
   chant: 0.3,
-  goalShout: 0.8,
+  goalShout: 0.55,
   ooh: 0.6,
 };
 

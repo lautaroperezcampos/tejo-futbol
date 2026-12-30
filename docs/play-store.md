@@ -107,6 +107,8 @@ npx capacitor-assets generate --android --iconBackgroundColor "#2b1a63" --splash
 - **La música y los cantos** (`public/audio/`): Google da de baja apps con música que no es
   propia o sin licencia. Hay que confirmar que cada canción y grabación es de ustedes, tiene
   licencia libre o tienen permiso. Si no, hay que reemplazarlas.
+  - Ya resuelto: `grito-gol.wav`, recorte de "Efx gol.wav" de audiosmedia
+    (https://freesound.org/s/182799/), Creative Commons 0.
 - **Los colores de las camisetas** se parecen a los de los clubes reales; con siglas y sin
   escudos el riesgo es bajo, pero si algún club reclama, se cambian desde `src/league/`.
 - **El correo de contacto** en la política de privacidad.

@@ -20,7 +20,7 @@ const FILES = {
   start: `${BASE}audio/canto-inicio.wav`,
   losing2: `${BASE}audio/canto-perdiendo-2.wav`,
   losing4: `${BASE}audio/canto-perdiendo-4.mp3`,
-  goal: `${BASE}audio/grito-gol.mp3`,
+  goal: `${BASE}audio/grito-gol.wav`,
   ooh: `${BASE}audio/uuuh.wav`,
 };
 // Which volume channel (sound.js) each file belongs to: music or the stadium crowd.
