@@ -429,7 +429,10 @@ export default class MenuScene extends Phaser.Scene {
 
   // COPAS DE AMÉRICA / COPAS DE EUROPA: the two trophies side by side.
   makeRegionCard(key, textures) {
-    const pics = textures.map((tex, i) => this.add.image((i - 0.5) * 96, i ? 10 : 0, tex).setScale(i ? 0.9 : 1));
+    const pics = textures.map((tex, i) => {
+      const pic = this.add.image((i - 0.5) * 104, i ? 10 : 0, tex);
+      return pic.setScale(Math.min(i ? 0.9 : 1, 126 / pic.width)); // the ones with wide handles, smaller
+    });
     const pair = this.add.container(0, 0, pics).setSize(200, 190);
     this.sway(pair, 4, 1300);
     return this.wideCard(key, pair, t(`menu.${key}`));

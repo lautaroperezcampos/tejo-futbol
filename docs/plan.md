@@ -177,6 +177,7 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
   arriba) en lugar del que se parecía al real.
 - [x] En prueba: Copa Sudamérica con trofeo propio (manijas abiertas y el TJ sosteniendo la bocha).
 - [x] En prueba: Copa de Campeones con trofeo propio (manijas en punta y el TJ grabado).
+- [x] En prueba: Copa Europa con trofeo propio (manijas redondas, base dorada y plateada, TJ grabado).
 
 ## Ideas para después
 - Controles táctiles para celular.

@@ -35,11 +35,12 @@ export function makeTextures(scene) {
   canvasTexture(tex, 'pencil', 160, 160, drawPencilBadge);
   canvasTexture(tex, 'standings', 180, 160, drawStandings);
   canvasTexture(tex, 'worldCup', 140, 190, drawWorldCup);
-  for (const [key, cw, ch] of [['libCup', 140, 190], ['sudCup', 140, 190], ['uclCup', 180, 160]]) {
+  for (const [key, cw, ch] of [
+    ['libCup', 140, 190], ['sudCup', 140, 190], ['uclCup', 180, 160], ['uelCup', 180, 190],
+  ]) {
     canvasTexture(tex, key, cw, ch, (ctx, w, h) => drawCupImage(ctx, w, h, key));
     canvasTexture(tex, `${key}Big`, cw * 3, ch * 3, (ctx, w, h) => drawCupImage(ctx, w, h, key)); // the champion screen's
   }
-  canvasTexture(tex, 'uelCup', 140, 190, drawUelCup);
   canvasTexture(tex, 'chili', 56, 72, drawChili);
   canvasTexture(tex, 'ice', 64 * S, 64 * S, (ctx) => drawIce(ctx, 64 * S));
   canvasTexture(tex, 'soap', 64 * S, 64 * S, (ctx) => drawSoap(ctx, 64 * S));
@@ -1345,37 +1346,7 @@ export function drawBurst(ctx, size) {
   ctx.fill();
 }
 
-// ---------- the trophies of the continental cups (menu rows), each one shaped a bit like
-// the real one so they don't all look the same ----------
-
-function silverGradient(ctx, cx, half) {
-  const g = ctx.createLinearGradient(cx - half, 0, cx + half, 0);
-  g.addColorStop(0, '#8e99a8');
-  g.addColorStop(0.45, '#f5f8fc');
-  g.addColorStop(1, '#7d8898');
-  return g;
-}
-
-function goldGradient(ctx, cx, half) {
-  const g = ctx.createLinearGradient(cx - half, 0, cx + half, 0);
-  g.addColorStop(0, '#e0a325');
-  g.addColorStop(0.45, '#ffe066');
-  g.addColorStop(1, '#c98a12');
-  return g;
-}
-
-function fillStroke(ctx, fill, width = 6) {
-  ctx.fillStyle = fill;
-  ctx.fill();
-  ctx.lineWidth = width;
-  ctx.stroke();
-}
-
-function trophyStyle(ctx) {
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = C.ink;
-}
+// ---------- the trophies of the club cups: our own designs, not like the real ones ----------
 
 // The cups that are an image each (src/cupImages.js). If it didn't load, the golden cup.
 function drawCupImage(ctx, w, h, key) {
@@ -1387,51 +1358,6 @@ function drawCupImage(ctx, w, h, key) {
   }
   ctx.scale(w / 240, h / 300);
   drawTrophy(ctx, 240, 300);
-}
-
-// Copa Europa: a wide silver cup with no handles, flared like a bowl, on a tall foot.
-function drawUelCup(ctx, w, h) {
-  const cx = w / 2;
-  trophyStyle(ctx);
-  const silver = silverGradient(ctx, cx, 50);
-  // Foot: a wide round step and a column.
-  ctx.beginPath();
-  ctx.moveTo(cx - 44, h - 8);
-  ctx.lineTo(cx - 36, h - 30);
-  ctx.lineTo(cx + 36, h - 30);
-  ctx.lineTo(cx + 44, h - 8);
-  ctx.closePath();
-  fillStroke(ctx, silver);
-  ctx.beginPath();
-  ctx.moveTo(cx - 20, h - 30);
-  ctx.lineTo(cx - 12, h - 76);
-  ctx.lineTo(cx + 12, h - 76);
-  ctx.lineTo(cx + 20, h - 30);
-  ctx.closePath();
-  fillStroke(ctx, silver);
-  // Knot in the column.
-  ctx.beginPath();
-  ctx.ellipse(cx, h - 66, 20, 8, 0, 0, Math.PI * 2);
-  fillStroke(ctx, goldGradient(ctx, cx, 20), 4);
-  // The bowl: wide mouth, rounded bottom.
-  ctx.beginPath();
-  ctx.moveTo(cx - 14, h - 76);
-  ctx.bezierCurveTo(cx - 60, h - 90, cx - 64, 56, cx - 56, 30);
-  ctx.lineTo(cx + 56, 30);
-  ctx.bezierCurveTo(cx + 64, 56, cx + 60, h - 90, cx + 14, h - 76);
-  ctx.closePath();
-  fillStroke(ctx, silver);
-  ctx.beginPath();
-  ctx.ellipse(cx, 30, 57, 11, 0, 0, Math.PI * 2);
-  fillStroke(ctx, silver, 5);
-  // The engraved band around the bowl.
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(cx - 54, 56);
-  ctx.quadraticCurveTo(cx, 66, cx + 54, 56);
-  ctx.moveTo(cx - 50, 72);
-  ctx.quadraticCurveTo(cx, 82, cx + 50, 72);
-  ctx.stroke();
 }
 
 // The first match's hand (src/game/FirstMatch.js): a cartoon glove pointing up and to the
