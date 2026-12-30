@@ -19,6 +19,8 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   `docs/play-store.md`.
 
 ## Estructura
+- `marca/` — el logo en vectores, la letra del logo completa (`TejoFutbol.ttf`, diseño propio) y
+  cómo generarlos (`marca/LEEME.md`). `public/logo-tejo-futbol.png` sale de ahí: no editarlo a mano.
 - `index.html` — página que carga el juego.
 - `src/main.js` — configuración de Phaser y lista de escenas.
 - `src/config.js` — todas las constantes del juego (tamaños, velocidades, goles para ganar).

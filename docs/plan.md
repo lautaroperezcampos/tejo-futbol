@@ -157,6 +157,8 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
 - [x] 54. En prueba: la tribuna lleva los colores del local en ligas, copas y carrera; las
   finales y el Mundial son en cancha neutral, con las dos hinchadas. En las eliminatorias el
   mejor ubicado es local (en las llaves de ida y vuelta, define en su cancha).
+- [x] En prueba: en el logo, las dos cabecitas se miran de frente; la letra del logo quedó
+  completa como fuente propia (`marca/`).
 
 ## Ideas para después
 - Controles táctiles para celular.

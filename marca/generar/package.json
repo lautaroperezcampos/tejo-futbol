@@ -1,0 +1,7 @@
+{
+  "name": "tejo-futbol-marca",
+  "private": true,
+  "type": "module",
+  "scripts": { "todo": "node fuente.mjs && node logo.mjs" },
+  "dependencies": { "opentype.js": "^1.3.4", "paper": "^0.12.18", "svg2ttf": "^6.0.3" }
+}
