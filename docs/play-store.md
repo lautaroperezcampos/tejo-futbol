@@ -119,6 +119,10 @@ npx capacitor-assets generate --android --iconBackgroundColor "#2b1a63" --splash
     "Drums and marches in Buenos Aires during Day of Remembrance" de branlory
     (https://freesound.org/s/385847/), CC BY 4.0, en CRÉDITOS. Es la marcha del 24 de marzo de 2017:
     escuchar que no queden consignas, y decidir si está bien usarla en un juego.
+  - Falta reemplazar (bajados de YouTube con noTube): `fondo-4` (goles con power-up), `campeon`,
+    `cancion-boc`, `cancion-ind`, `canto-inicio`, `canto-perdiendo-4`. Sin origen conocido:
+    `cancion-riv`, `cancion-rac`, `canto-perdiendo-2`, `uuuh`. `musica-menu` es de Suno: vale solo
+    si se hizo con el plan pago.
 - **Los colores de las camisetas** se parecen a los de los clubes reales; con siglas y sin
   escudos el riesgo es bajo, pero si algún club reclama, se cambian desde `src/league/`.
 - **El correo de contacto** en la política de privacidad.
