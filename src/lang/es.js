@@ -111,6 +111,7 @@ export const STRINGS = {
   'cal.next': 'PRÓXIMO PARTIDO',
   'cal.home': 'LOCAL',
   'cal.away': 'VISITANTE',
+  'cal.neutral': 'CANCHA NEUTRAL',
   'cal.tbd': 'A definir: depende de cómo te vaya',
   'cal.classic': 'CLÁSICO',
   'cal.none': 'Este mes no jugás',

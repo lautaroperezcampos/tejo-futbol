@@ -431,6 +431,8 @@ export default class LeagueScene extends Phaser.Scene {
         rival,
         userKit: m.userIsHome ? kits.home : kits.away,
         rivalKit: m.userIsHome ? kits.away : kits.home,
+        // Whose fans fill the stands: the home side's, or both on neutral ground.
+        ground: m.neutral ? 'neutral' : m.userIsHome ? 'user' : 'rival',
         difficulty: this.league.difficulty,
         hazards: this.league.hazards,
         knockout: m.knockout,

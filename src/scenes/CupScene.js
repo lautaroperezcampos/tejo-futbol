@@ -314,6 +314,8 @@ export default class CupScene extends Phaser.Scene {
         rival: m.userIsHome ? away : home,
         userKit: m.userIsHome ? kits.home : kits.away,
         rivalKit: m.userIsHome ? kits.away : kits.home,
+        // Whose fans fill the stands: the home side's, or both on neutral ground.
+        ground: m.neutral ? 'neutral' : m.userIsHome ? 'user' : 'rival',
         difficulty: c.difficulty,
         hazards: c.hazards,
         knockout: m.knockout,

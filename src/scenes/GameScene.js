@@ -6,7 +6,7 @@ import {
   CLASSIC_CROWD,
 } from '../config.js';
 import { t, botLevelName } from '../i18n.js';
-import { makeTextures, kitTexture, SPRITE_SCALE } from '../art.js';
+import { makeTextures, kitTexture, matchCrowd, SPRITE_SCALE } from '../art.js';
 import {
   titleText, uiText, ribbon, goTo, wipeIn, optionsButton, openOptions, iconButton, button, bake,
   drawPlayIcon, drawGearIcon, drawExitIcon, drawPauseIcon, SHOW_KEY_HINTS, fitWidth,
@@ -28,7 +28,7 @@ import {
 import { MATCH_SECONDS, botConfigFor } from '../league/league.js';
 import { MOBILE, SCREEN_H, vibrate } from '../mobile.js';
 import TouchControls from '../game/TouchControls.js';
-import { mainColor, pickKits, TEAM_BY_ID } from '../league/teams.js';
+import { mainColor, pickKits, kitDistance, TEAM_BY_ID } from '../league/teams.js';
 import { NATION_BY_ID } from '../cup/nations.js';
 
 const TRAIL_LEN = 12;
@@ -114,13 +114,30 @@ export default class GameScene extends Phaser.Scene {
     };
   }
 
+  // Who fills the stands (matchCrowd in art.js). In leagues, cups and the career, the home
+  // side's fans; on neutral ground (the finals and the World Cup) both, each behind its own
+  // goal, in its club's usual colours (unless both clubs' look alike: then, in the kits they
+  // play in). Friendlies: a bit of everything.
+  crowdSections() {
+    const m = this.match;
+    if (!m?.ground) return null;
+    const user = { side: 'bottom', kit: m.userKit };
+    const rival = { side: 'top', kit: m.rivalKit };
+    if (m.ground === 'neutral') {
+      if (kitDistance(m.user.home, m.rival.home) < 100) return [rival, user];
+      return [{ ...rival, kit: m.rival.home }, { ...user, kit: m.user.home }];
+    }
+    return [m.ground === 'user' ? user : rival];
+  }
+
   create() {
     makeTextures(this);
     const m = this.match;
     this.setupCameras();
     wipeIn(this);
 
-    this.add.image(0, 0, this.night ? 'fieldNight' : 'field').setOrigin(0);
+    const stands = matchCrowd(this, this.crowdSections(), this.night);
+    this.add.image(0, 0, stands.field).setOrigin(0);
     const look = this.night ? STADIUM.night : STADIUM.day;
     this.apronColor = parseInt(look.apron.slice(1), 16);
     this.floorColor = parseInt(look.floor.slice(1), 16);
@@ -187,7 +204,7 @@ export default class GameScene extends Phaser.Scene {
     }
 
     // Juice state.
-    this.crowd = makeFans(this, look.fans);
+    this.crowd = makeFans(this, stands, look.fans);
     this.net = null;
     this.celebration = null;
     this.replay = new Replay(3000);
@@ -910,7 +927,7 @@ export default class GameScene extends Phaser.Scene {
     const intoTop = scorer.side === 'bottom';
     const goalY = intoTop ? FIELD.top : FIELD.bottom;
     this.net = { top: intoTop, x: Phaser.Math.Clamp(this.ball.x, MOUTH_L + 15, MOUTH_R - 15), t0: now };
-    this.celebration = { t0: now };
+    this.celebration = { t0: now, side: scorer.side };
     this.camPunch = { x: this.ball.x, y: goalY, until: now + GOAL_PAUSE };
     scorer.mood = 'happy';
     conceder.mood = 'dizzy';

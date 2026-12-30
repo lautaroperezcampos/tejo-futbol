@@ -19,6 +19,7 @@ import { WORLD_LEAGUES, EURO_REST_BY_COUNTRY } from '../league/worldTeams.js';
 import { WORLD_RULES, EURO_CUP } from '../config.js';
 import { t } from '../i18n.js';
 import { roundName } from './cup.js';
+import { hostBest, isNeutral } from './hosts.js';
 
 export const TOURNAMENT_KEYS = {
   ucl: 'tejo-futbol-copa-campeones-v1',
@@ -152,7 +153,9 @@ function drawGroups(cup, ids) {
 export function loadTournament(kind, storage = null) {
   try {
     const raw = localStorage.getItem(storage ?? TOURNAMENT_KEYS[kind]);
-    return raw ? JSON.parse(raw) : null;
+    const cup = raw ? JSON.parse(raw) : null;
+    if (cup?.stage === 'knockout') hostBest(currentRound(cup), hostOrder(cup)); // rounds drawn by earlier versions
+    return cup;
   } catch {
     return null;
   }
@@ -209,6 +212,18 @@ export function tableStandings(cup) {
   return tableOf(cup, cup.teams);
 }
 
+// Clubs from best to worst placed before the knockout rounds: the best of each tie plays at
+// home. Straight knockout cups have no table: the draw decides.
+function hostOrder(cup) {
+  if (cup.format === 'swiss') return tableStandings(cup).map((r) => r.id);
+  return cup.groups.flatMap((g) => groupStandings(cup, g))
+    .sort((x, y) => x.pos - y.pos || y.pts - x.pts || y.dg - x.dg || y.gf - x.gf)
+    .map((r) => r.id);
+}
+
+// Finals are on neutral ground, and so is every match between national teams.
+const neutral = (cup, round, m) => cup.teamType === 'nations' || (!!round && isNeutral(round, m));
+
 export const hasTable = (cup) => cup.format === 'swiss' || cup.format === 'league';
 
 // ---------- playing ----------
@@ -221,16 +236,16 @@ export function currentRound(cup) {
   return cup.rounds[cup.rounds.length - 1];
 }
 
-// The user's next match: { home, away, userIsHome, knockout }, or null (out, or resting
+// The user's next match: { home, away, userIsHome, knockout, neutral }, or null (out, or resting
 // this matchday / round).
 export function nextUserMatch(cup) {
   if (cup.eliminated || cup.stage === 'done') return null;
   if (cup.stage === 'knockout') {
     const m = currentRound(cup).find((x) => x.a === cup.userId || x.b === cup.userId);
-    return m ? { home: m.a, away: m.b, userIsHome: m.a === cup.userId, knockout: true } : null;
+    return m ? { home: m.a, away: m.b, userIsHome: m.a === cup.userId, knockout: true, neutral: neutral(cup, currentRound(cup), m) } : null;
   }
   const m = cup.schedule[cup.groupRound].find(([a, b]) => a === cup.userId || b === cup.userId);
-  return m ? { home: m[0], away: m[1], userIsHome: m[0] === cup.userId, knockout: false } : null;
+  return m ? { home: m[0], away: m[1], userIsHome: m[0] === cup.userId, knockout: false, neutral: neutral(cup) } : null;
 }
 
 export function recordUserMatch(cup, userGoals, rivalGoals) {
@@ -353,7 +368,7 @@ function playKnockoutRound(cup, userResult) {
   } else {
     for (let i = 0; i < round.length; i += 2) next.push(tie(round[i].winner, round[i + 1].winner));
   }
-  cup.rounds.push(next);
+  cup.rounds.push(hostBest(next, hostOrder(cup)));
 }
 
 // ---------- names ----------

@@ -198,6 +198,10 @@ export const STADIUM = {
     lamp: 'rgba(225, 255, 170, 0.42)', // the floodlights' pools of light, from the four corners
   },
 };
+// The fans in a tournament match wear their team's colours (matchCrowd in src/art.js): how
+// many go in its main colour and in the second one (the rest, in `other`), and how far, in px,
+// the two sets of fans mix on neutral ground.
+export const CROWD_SHIRTS = { main: 0.6, second: 0.32, other: '#c9d0da', blend: 24 };
 export const MENU_SKY = { top: '#2fb8ff', bottom: '#a6ecff', cloud: 'rgba(255, 255, 255, 0.9)' };
 
 // Same colours as numbers, for Phaser APIs that want 0xRRGGBB.

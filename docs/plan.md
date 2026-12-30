@@ -154,6 +154,9 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
   arrancan con un tema de fondo al azar, y RIV, BOC, IND y RAC tienen su propia canción.
 - [x] 53. En prueba: 22 camisetas con dibujos propios en lugar de las hechas con IA a partir de
   fotos de las reales (para la Play Store), con los mismos colores.
+- [x] 54. En prueba: la tribuna lleva los colores del local en ligas, copas y carrera; las
+  finales y el Mundial son en cancha neutral, con las dos hinchadas. En las eliminatorias el
+  mejor ubicado es local (en las llaves de ida y vuelta, define en su cancha).
 
 ## Ideas para después
 - Controles táctiles para celular.

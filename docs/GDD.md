@@ -465,6 +465,15 @@ juega por primera vez pueda ganar:
 5. Fin: muestra quién ganó y deja jugar de nuevo o volver al menú.
 
 ## Fin del partido
+En las eliminatorias es local el mejor ubicado en la tabla (en la liga, el que sacó más
+puntos; en las copas, primero el puesto en el grupo y después los puntos). En las llaves de
+ida y vuelta, el mejor ubicado juega la vuelta en su cancha. Las finales (también la del
+reducido) y todo el Mundial son en cancha neutral.
+
+En esos modos la tribuna lleva los colores del local, y en cancha neutral van las dos
+hinchadas, cada una detrás de su arco. En los goles salta solo la hinchada del que lo hizo.
+En los amistosos el público es de todos los colores. En el celular no se ven las tribunas.
+
 En ligas, copas y modo carrera el local juega con la titular y el visitante con la suplente
 (o con la titular, si la suplente se parece a la camiseta del local). En el partido normal
 cada uno elige.

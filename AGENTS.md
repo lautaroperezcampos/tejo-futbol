@@ -159,6 +159,11 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   `GameScene` recibe `match.aggregate` en la vuelta para el gol de oro; cada una se guarda en su clave (`CLUB_CUP_KEYS`). Se
   juega con uno de los clubes de la copa; si el suyo arranca en la fase previa, la juega. Los
   clubes extranjeros están en `TEAM_BY_ID`. **Sin nombres reales de torneos**: "Copa Libertad" y "Copa Sudamérica".
+- `src/cup/hosts.js` — quién es local en las eliminatorias: `hostBest(cruces, orden)` pone al
+  mejor ubicado en `a` (el local, o el que define en su cancha) e `isNeutral` dice si es una final.
+  El orden sale de `hostOrder` en `league.js`, `clubCup.js` y `tournament.js`. El partido
+  lleva `match.ground` ('user', 'rival' o 'neutral') y con eso `matchCrowd` (`src/art.js`,
+  `CROWD_SHIRTS` en `src/config.js`) pinta la tribuna con los colores del local o de los dos.
 - `src/cup/tournament.js` — las copas de Europa (`'ucl'` Copa de Campeones, `'uel'` Copa
   Europa: fase liga de 36 a 8 fechas, playoff y llaves; los clubes salen de `euroCupClubs`,
   con los lugares de `spots` en `WORLD_RULES` y `EURO_CUP` de `src/config.js`) y la copa

@@ -5,7 +5,7 @@ import {
 } from '../config.js';
 import { titleText } from '../ui.js';
 import {
-  CROWD_COLORS, CROWD_SKIN, FAN, fanFrame,
+  CROWD_SKIN, FAN, fanFrame,
 } from '../art.js';
 
 const INK = COLORS.ink;
@@ -134,8 +134,9 @@ export function drawNetRipple(g, net, now, apron) {
 
 // Fans in the side and bottom stands: one image each (see makeFanSheet in art.js), all in
 // a layer that's hidden except while celebrating, over the static crowd, so they cost
-// nothing the rest of the time. `tint` darkens them at night. Returns { layer, fans }.
-export function makeFans(scene, tint = 0xffffff) {
+// nothing the rest of the time. `look`: whose fans they are (matchCrowd in art.js). `tint`
+// darkens them at night. Returns { layer, fans }.
+export function makeFans(scene, look, tint = 0xffffff) {
   const fans = [];
   const layer = scene.add.layer().setDepth(0.5).setVisible(false);
   let seed = 3;
@@ -144,13 +145,13 @@ export function makeFans(scene, tint = 0xffffff) {
     return seed / 2147483647;
   };
   const add = (x, y) => {
-    const color = Math.floor(rnd() * CROWD_COLORS.length);
+    const { color, side } = look.pick(x, y, rnd());
     const skin = Math.floor(rnd() * CROWD_SKIN.length);
-    const image = scene.add.image(x, y, 'fans', fanFrame(color, skin, false))
+    const image = scene.add.image(x, y, look.fans, fanFrame(color, skin, false))
       .setOrigin(0.5, FAN.headY / FAN.size).setScale(1 / FAN.scale).setTint(tint);
     layer.add(image);
     fans.push({
-      image, y, color, skin, armsUp: false, phase: rnd() * Math.PI * 2, speed: 14 + rnd() * 8,
+      image, y, color, skin, side, armsUp: false, phase: rnd() * Math.PI * 2, speed: 14 + rnd() * 8,
     });
   };
   for (let y = 104; y < GAME_H - 30; y += 13) {
@@ -163,6 +164,7 @@ export function makeFans(scene, tint = 0xffffff) {
   return { layer, fans };
 }
 
+// celebration: { t0, side }; only the fans of that side jump (no side: everyone).
 // `floor`: the colour of the stands behind the fans (0xRRGGBB).
 export function drawCrowd(g, { layer, fans }, celebration, now, floor) {
   if (!celebration) return false;
@@ -187,7 +189,8 @@ export function drawCrowd(g, { layer, fans }, celebration, now, floor) {
 
   const t = now / 1000;
   for (const f of fans) {
-    const jump = Math.max(0, Math.sin(t * f.speed + f.phase)) * 7 * energy;
+    const happy = !celebration.side || !f.side || f.side === celebration.side;
+    const jump = !happy ? 0 : Math.max(0, Math.sin(t * f.speed + f.phase)) * 7 * energy;
     f.image.y = f.y - jump;
     const armsUp = jump > 3;
     if (armsUp !== f.armsUp) {

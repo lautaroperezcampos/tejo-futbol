@@ -104,7 +104,7 @@ export function matchTile(scene, { x, y, w, h }, match, cupKind, { active = fals
   }
   add(titleText(scene, mid, rowY, match.played ? `${match.hg} - ${match.ag}` : t('common.vs'), F(match.played ? 32 : 26)));
 
-  let note = t(match.userIsHome ? 'cal.home' : 'cal.away');
+  let note = t(match.neutral ? 'cal.neutral' : match.userIsHome ? 'cal.home' : 'cal.away');
   let color = '#aeb6c6';
   if (match.played) {
     color = OUTCOME[match.outcome].text;

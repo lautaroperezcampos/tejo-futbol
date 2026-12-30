@@ -18,6 +18,7 @@
 import { TEAMS, TEAM_BY_ID, CLASSICS } from './teams.js';
 import { B_TEAMS, B_CLASSICS } from './teamsB.js';
 import { WORLD_LEAGUE_BY_ID } from './worldTeams.js';
+import { hostBest, isNeutral } from '../cup/hosts.js';
 import { BOT_LEVELS, BALL, LEAGUE, LEAGUE_B, WORLD_RULES } from '../config.js';
 
 export const LEAGUE_KEYS = {
@@ -110,9 +111,12 @@ export function loadLeague(key = STORAGE_KEY) {
     const league = raw ? JSON.parse(raw) : null;
     if (!league || !league.zones || !TEAM_BY_ID[league.userId]) return null;
     // Leagues saved by earlier versions lack the newer fields: they get the defaults.
-    return {
+    const full = {
       format: 'primera', storage: key, promoted: [], relegated: [], userDone: false, bracketSeen: true, ...league,
     };
+    // Rounds drawn before the best-placed side hosted.
+    if (full.stage === 'playoffs') hostBest(currentPlayoffRound(full), hostOrder(full));
+    return full;
   } catch {
     return null;
   }
@@ -303,7 +307,7 @@ export function userZone(league) {
   return league.zones.A.includes(league.userId) ? 'A' : 'B';
 }
 
-// The user's next match: { home, away, userIsHome, knockout }, or null if they're out
+// The user's next match: { home, away, userIsHome, knockout, neutral }, or null if they're out
 // (or, in the B, already promoted as champions).
 export function nextUserMatch(league) {
   if (league.stage === 'done' || league.eliminated || league.userDone) return null;
@@ -314,7 +318,9 @@ export function nextUserMatch(league) {
     return { home, away, userIsHome: home === league.userId, knockout: false };
   }
   const m = currentPlayoffRound(league).find((x) => x.a === league.userId || x.b === league.userId);
-  return m ? { home: m.a, away: m.b, userIsHome: m.a === league.userId, knockout: true } : null;
+  return m ? {
+    home: m.a, away: m.b, userIsHome: m.a === league.userId, knockout: true, neutral: isNeutral(currentPlayoffRound(league), m),
+  } : null;
 }
 
 // Stores the user's score, simulates the rest of the round and moves to the next one.
@@ -336,6 +342,7 @@ export function recordUserMatch(league, userGoals, rivalGoals) {
   league.round++;
   if (isWorld(league)) advanceWorld(league);
   else if (league.round === league.schedule.length) (isB(league) ? startPlayoffsB : startPlayoffs)(league);
+  if (league.stage === 'playoffs') hostBest(currentPlayoffRound(league), hostOrder(league));
   saveLeague(league);
 }
 
@@ -372,6 +379,7 @@ export function simulateToEnd(league) {
 function playRound(league, userResult) {
   if (isWorld(league)) playWorldRound(league, userResult);
   else (isB(league) ? playPlayoffRoundB : playPlayoffRound)(league, userResult);
+  if (league.stage === 'playoffs') hostBest(currentPlayoffRound(league), hostOrder(league));
 }
 
 // ---------- other countries' leagues ----------
@@ -478,6 +486,7 @@ function simulateRound(league) {
   })));
   league.round++;
   advanceWorld(league);
+  if (league.stage === 'playoffs') hostBest(currentPlayoffRound(league), hostOrder(league));
 }
 
 const tie = (a, b, kind = null) => ({ a, b, ag: null, bg: null, winner: null, pens: false, kind });
@@ -652,6 +661,15 @@ function sortRows(list) {
   list.sort((x, y) => y.pts - x.pts || y.dg - x.dg || y.gf - x.gf
     || TEAM_BY_ID[x.id].short.localeCompare(TEAM_BY_ID[y.id].short));
   list.forEach((r, i) => { r.pos = i + 1; });
+}
+
+// Hosts of the knockout rounds: whoever got more points in the tables. In the B the loser of
+// the first promotion's final goes first, as a zone winner (seed -1).
+function hostOrder(league) {
+  if (isWorld(league)) return mainStandings(league).map((r) => r.id);
+  const order = combinedStandings(league).map((r) => r.id);
+  const first = order.filter((id) => league.seeds?.[id] === -1);
+  return [...first, ...order.filter((id) => !first.includes(id))];
 }
 
 function tableRows(league) {

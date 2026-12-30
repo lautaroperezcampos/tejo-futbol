@@ -2,7 +2,7 @@
 // Phaser textures. No image files needed.
 import {
   GAME_W, GAME_H, FIELD, CORNER_R, MID_Y, CENTER_X, GOAL_W, GOAL_DEPTH,
-  MOUTH_L, MOUTH_R, POST_R, PLAYER_R, KIT_MENU_R, KIT_NUMBER, BALL_R, STADIUM, MENU_SKY, PALETTE as C, FONTS,
+  MOUTH_L, MOUTH_R, POST_R, PLAYER_R, KIT_MENU_R, KIT_NUMBER, BALL_R, STADIUM, CROWD_SHIRTS, MENU_SKY, PALETTE as C, FONTS,
 } from './config.js';
 import { kitImage, kitLight } from './kitImages.js';
 import { paintKit, kitDetails, KIT_CENTER, KIT_BODY_R } from './kitArt.js';
@@ -66,7 +66,7 @@ export function kitTexture(scene, kit, number, radius = KIT_MENU_R) {
 // Goal celebration fans: every shirt and skin colour, with the arms down and up, on one
 // sheet. Each fan is one image from it, so a jumping crowd only moves images around
 // instead of drawing hundreds of circles every frame.
-export const CROWD_COLORS = [C.pink, C.yellow, C.cyan, '#c9d0da', '#ff8a3d', '#ffffff', '#3dd68c'];
+const CROWD_COLORS = [C.pink, C.yellow, C.cyan, '#c9d0da', '#ff8a3d', '#ffffff', '#3dd68c'];
 export const CROWD_SKIN = ['#f5c9a0', '#d9a074', '#a86b45', '#7a4a2c'];
 export const FAN = { size: 24, headY: 8, scale: S }; // cell size and head height, in game px
 
@@ -74,10 +74,46 @@ export function fanFrame(color, skin, armsUp) {
   return `${color}-${skin}-${armsUp ? 1 : 0}`;
 }
 
-function makeFanSheet(tex) {
+// The stands of a match, in the colours of whoever fills them. sections: null (a bit of every
+// colour), [home] (all of them the home side's) or [top, bottom] (neutral ground: each side's
+// fans behind its own goal), each { side, kit }. Returns the textures and what makeFans needs:
+//   field, fans  texture keys (the ones of the last match are thrown away)
+//   pick(x, y, r)  { color (its row in the sheet), side (whose fan; null: nobody's) }
+const CROWD_KEYS = { field: 'fieldCrowd', fans: 'fansCrowd' };
+let crowdDrawn = null; // what those two textures show now
+
+export function matchCrowd(scene, sections, night) {
+  if (!sections) {
+    return {
+      field: night ? 'fieldNight' : 'field', fans: 'fans',
+      pick: (x, y, r) => ({ color: Math.floor(r * CROWD_COLORS.length), side: null }),
+    };
+  }
+  const { main, second, blend, other } = CROWD_SHIRTS;
+  const colors = sections.flatMap(({ kit }) => [kit.colors[0], kit.colors[1] ?? kit.colors[0], other]);
+  const pickFan = (x, y, r) => {
+    // The two sets of fans mix a little where they meet.
+    const edge = MID_Y + Math.sin(x * 12.9 + y * 7.3) * blend;
+    const s = sections.length > 1 && y > edge ? 1 : 0;
+    return { color: s * 3 + (r < main ? 0 : r < main + second ? 1 : 2), side: sections[s].side };
+  };
+  const drawn = `${night}|${sections.length}|${colors.join()}`;
+  if (drawn !== crowdDrawn) {
+    const tex = scene.textures;
+    for (const key of Object.values(CROWD_KEYS)) if (tex.exists(key)) tex.remove(key);
+    canvasTexture(tex, CROWD_KEYS.field, GAME_W, GAME_H, (ctx, w, h) => drawStadium(
+      ctx, w, h, night ? STADIUM.night : STADIUM.day, (x, y, r) => colors[pickFan(x, y, r).color],
+    ));
+    makeFanSheet(tex, CROWD_KEYS.fans, colors);
+    crowdDrawn = drawn;
+  }
+  return { ...CROWD_KEYS, pick: pickFan };
+}
+
+function makeFanSheet(tex, key = 'fans', colors = CROWD_COLORS) {
   const cell = FAN.size * FAN.scale;
-  const cols = CROWD_COLORS.length * CROWD_SKIN.length;
-  const sheet = tex.createCanvas('fans', cols * cell, cell * 2);
+  const cols = colors.length * CROWD_SKIN.length;
+  const sheet = tex.createCanvas(key, cols * cell, cell * 2);
   const ctx = sheet.context;
   const circle = (x, y, r, color) => {
     ctx.fillStyle = color;
@@ -85,7 +121,7 @@ function makeFanSheet(tex) {
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
   };
-  CROWD_COLORS.forEach((color, c) => CROWD_SKIN.forEach((skin, s) => [false, true].forEach((armsUp, row) => {
+  colors.forEach((color, c) => CROWD_SKIN.forEach((skin, s) => [false, true].forEach((armsUp, row) => {
     const col = c * CROWD_SKIN.length + s;
     sheet.add(fanFrame(c, s, armsUp), 0, col * cell, row * cell, cell, cell);
     ctx.save();
@@ -139,11 +175,12 @@ function circle(ctx, x, y, r) {
   ctx.arc(x, y, r, 0, Math.PI * 2);
 }
 
-function drawCrowd(ctx, x, y, w, h, rand) {
+// shirt(x, y, r): the colour of the fan at (x, y), r being random (0..1).
+function drawCrowd(ctx, x, y, w, h, rand, shirt = null) {
   for (let row = y; row < y + h; row += 15) {
     for (let col = x + (rand() * 6); col < x + w; col += 12 + rand() * 4) {
       const cy = row + rand() * 4;
-      ctx.fillStyle = pick(rand, CROWD);
+      ctx.fillStyle = shirt ? shirt(col, cy, rand()) : pick(rand, CROWD);
       circle(ctx, col, cy + 6, 6.5);
       ctx.fill();
       ctx.fillStyle = pick(rand, SKIN);
@@ -155,8 +192,8 @@ function drawCrowd(ctx, x, y, w, h, rand) {
 
 // ---------- match background: stands, boards, pitch, goals ----------
 
-// `look`: STADIUM.day or STADIUM.night.
-function drawStadium(ctx, w, h, look) {
+// `look`: STADIUM.day or STADIUM.night. `shirt`: see drawCrowd.
+function drawStadium(ctx, w, h, look, shirt = null) {
   const rand = rng(7);
   const { left, right, top, bottom } = FIELD;
   const fw = right - left;
@@ -164,7 +201,7 @@ function drawStadium(ctx, w, h, look) {
 
   ctx.fillStyle = look.floor;
   ctx.fillRect(0, 0, w, h);
-  drawCrowd(ctx, 0, 0, w, h, rand);
+  drawCrowd(ctx, 0, 0, w, h, rand, shirt);
 
   // Darken the crowd so the pitch pops.
   ctx.fillStyle = `rgba(16, 19, 26, ${look.shade})`;

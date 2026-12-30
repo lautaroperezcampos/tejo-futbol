@@ -175,7 +175,8 @@ function compareRows(x, y) {
   return y.pts - x.pts || y.dg - x.dg || y.gf - x.gf || NATION_BY_ID[y.id].strength - NATION_BY_ID[x.id].strength;
 }
 
-// The user's next match: { home, away, userIsHome, knockout }, or null.
+// The user's next match: { home, away, userIsHome, knockout, neutral }, or null. (All of the
+// cup is on neutral ground: both sets of fans in the stands.)
 export function nextUserMatch(cup) {
   if (cup.eliminated || cup.stage === 'done') return null;
   if (cup.stage === 'groups') {
@@ -183,10 +184,10 @@ export function nextUserMatch(cup) {
     const [i, j] = GROUP_SCHEDULE[cup.groupRound].find(([x, y]) => g.teams[x] === cup.userId || g.teams[y] === cup.userId);
     const home = g.teams[i];
     const away = g.teams[j];
-    return { home, away, userIsHome: home === cup.userId, knockout: false };
+    return { home, away, userIsHome: home === cup.userId, knockout: false, neutral: true };
   }
   const m = currentRound(cup).find((x) => x.a === cup.userId || x.b === cup.userId);
-  return m ? { home: m.a, away: m.b, userIsHome: m.a === cup.userId, knockout: true } : null;
+  return m ? { home: m.a, away: m.b, userIsHome: m.a === cup.userId, knockout: true, neutral: true } : null;
 }
 
 // ---------- playing ----------

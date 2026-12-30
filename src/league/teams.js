@@ -147,7 +147,8 @@ function averageColor(kit) {
   return a.map((v, i) => v * share + b[i] * (1 - share));
 }
 
-function kitDistance(k1, k2) {
+// How different two kits look, by their overall colour (under 100 they're too alike).
+export function kitDistance(k1, k2) {
   const a = averageColor(k1);
   const b = averageColor(k2);
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);

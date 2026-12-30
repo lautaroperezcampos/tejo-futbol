@@ -11,6 +11,7 @@ import {
 } from '../league/league.js';
 import { isFinished as clubCupOver, GROUP_SCHEDULE } from '../cup/clubCup.js';
 import { roundName } from '../cup/cup.js';
+import { isNeutral } from '../cup/hosts.js';
 import { t } from '../i18n.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -137,7 +138,7 @@ function leagueEvents(career, league) {
   for (let k = 0; k < playoffRounds(league); k++) {
     const m = league.rounds[k]?.find((x) => x.a === user || x.b === user);
     const label = m?.kind === 'final' && isB(league) ? t('leagueB.finalTitle') : leagueRoundName(league, k);
-    if (m) add(from + k, label, { home: m.a, away: m.b, hg: m.ag, ag: m.bg, won: m.winner ? m.winner === user : null, pens: m.pens });
+    if (m) add(from + k, label, { neutral: isNeutral(league.rounds[k], m), home: m.a, away: m.b, hg: m.ag, ag: m.bg, won: m.winner ? m.winner === user : null, pens: m.pens });
     else if (alive && !league.rounds[k]) add(from + k, label, { tbd: true });
   }
   return list;
@@ -149,9 +150,9 @@ function cupEvents(career, league, cup) {
   const add = (slot, label, m) => list.push({ comp: 'cup', slot, date: cupDate(career, league, cup, slot), label, ...m });
   const alive = !clubCupOver(cup) && !cup.eliminated;
   // Both legs of a tie (the first one at b's ground), or its only match.
-  const addTie = (slot, name, m) => {
+  const addTie = (slot, name, m, neutral = false) => {
     if (m.legs !== 2) {
-      add(slot, name, { home: m.a, away: m.b, hg: m.ag, ag: m.bg, won: m.winner ? m.winner === user : null, pens: m.pens });
+      add(slot, name, { neutral, home: m.a, away: m.b, hg: m.ag, ag: m.bg, won: m.winner ? m.winner === user : null, pens: m.pens });
       return;
     }
     const leg = (n) => t('clubCup.withLeg', { name, leg: t(`clubCup.leg${n}`) });
@@ -169,7 +170,7 @@ function cupEvents(career, league, cup) {
     for (let k = 0; k < EURO.total - EURO.knockout; k++) {
       const name = k === 0 ? t('tour.playoff') : roundName(32 >> k);
       const m = tieOf(cup.rounds[k]);
-      if (m) addTie(EURO.knockout + k, name, m);
+      if (m) addTie(EURO.knockout + k, name, m, isNeutral(cup.rounds[k], m));
       else if (alive && !cup.rounds[k]) add(EURO.knockout + k, name, { tbd: true });
     }
     return list;
@@ -189,7 +190,7 @@ function cupEvents(career, league, cup) {
     const slot = CLUB_CUP.knockout + k * 2;
     const name = roundName(16 >> k);
     const m = tieOf(cup.rounds[k]);
-    if (m) addTie(slot, name, m);
+    if (m) addTie(slot, name, m, isNeutral(cup.rounds[k], m));
     else if (alive && !cup.rounds[k]) {
       add(slot, name, { tbd: true });
       if (k < 3) add(slot + 1, name, { tbd: true });
@@ -199,7 +200,7 @@ function cupEvents(career, league, cup) {
 }
 
 // Every match of the user's season, by date: { comp ('league' | 'cup'), slot, date, label,
-// home, away, hg, ag (null until it's played), userIsHome, rival, outcome ('win' | 'draw' |
+// home, away, hg, ag (null until it's played), userIsHome, neutral (the finals), rival, outcome ('win' | 'draw' |
 // 'loss' | null), classic, tbd (it depends on getting that far), next }.
 export function seasonCalendar(career, league, cup) {
   const list = [...leagueEvents(career, league), ...(cup ? cupEvents(career, league, cup) : [])];

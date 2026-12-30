@@ -110,6 +110,7 @@ export const STRINGS = {
   'cal.next': 'PRÓXIMO JOGO',
   'cal.home': 'EM CASA',
   'cal.away': 'FORA',
+  'cal.neutral': 'CAMPO NEUTRO',
   'cal.tbd': 'A definir: depende de como você for',
   'cal.classic': 'CLÁSSICO',
   'cal.none': 'Você não joga neste mês',
