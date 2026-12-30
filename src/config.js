@@ -198,6 +198,9 @@ export const STADIUM = {
     lamp: 'rgba(225, 255, 170, 0.42)', // the floodlights' pools of light, from the four corners
   },
 };
+// Two kits whose difference (kitDistance in src/league/teams.js) is under this look too much
+// alike: the visitor changes to its alternative one.
+export const KIT_CLASH = 36;
 // The fans in a tournament match wear their team's colours (matchCrowd in src/art.js): how
 // many go in its main colour and in the second one (the rest, in `other`), and how far, in px,
 // the two sets of fans mix on neutral ground.

@@ -370,7 +370,7 @@ export default class TeamSelectScene extends Phaser.Scene {
 
   // The kit the team on the card will wear. In a friendly you can swap it, for your club and
   // for the rival (which starts with the one that looks less like yours). In leagues, cups
-  // and the career it depends on where you play (matchKits), so both kits are just shown.
+  // and the career it depends on the rival (matchKits), so both kits are just shown.
   kitSide() {
     const team = this.team;
     if (this.purpose !== 'friendly') return 'home';

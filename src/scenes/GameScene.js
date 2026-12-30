@@ -28,7 +28,7 @@ import {
 import { MATCH_SECONDS, botConfigFor } from '../league/league.js';
 import { MOBILE, SCREEN_H, vibrate } from '../mobile.js';
 import TouchControls from '../game/TouchControls.js';
-import { mainColor, pickKits, kitDistance, TEAM_BY_ID } from '../league/teams.js';
+import { mainColor, pickKits, kitsClash, TEAM_BY_ID } from '../league/teams.js';
 import { NATION_BY_ID } from '../cup/nations.js';
 
 const TRAIL_LEN = 12;
@@ -124,7 +124,7 @@ export default class GameScene extends Phaser.Scene {
     const user = { side: 'bottom', kit: m.userKit };
     const rival = { side: 'top', kit: m.rivalKit };
     if (m.ground === 'neutral') {
-      if (kitDistance(m.user.home, m.rival.home) < 100) return [rival, user];
+      if (kitsClash(m.user.home, m.rival.home)) return [rival, user];
       return [{ ...rival, kit: m.rival.home }, { ...user, kit: m.user.home }];
     }
     return [m.ground === 'user' ? user : rival];

@@ -160,6 +160,8 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
 - [x] En prueba: en el logo, las dos cabecitas se miran de frente y todo va en un
   cartel negro inclinado; la letra del logo quedó
   completa como fuente propia (`marca/`).
+- [x] 55. En prueba: titular contra titular siempre que se pueda; el visitante usa la suplente
+  solo si las dos titulares se parecen.
 
 ## Ideas para después
 - Controles táctiles para celular.

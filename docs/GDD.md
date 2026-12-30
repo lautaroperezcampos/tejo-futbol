@@ -474,8 +474,8 @@ En esos modos la tribuna lleva los colores del local, y en cancha neutral van la
 hinchadas, cada una detrás de su arco. En los goles salta solo la hinchada del que lo hizo.
 En los amistosos el público es de todos los colores. En el celular no se ven las tribunas.
 
-En ligas, copas y modo carrera el local juega con la titular y el visitante con la suplente
-(o con la titular, si la suplente se parece a la camiseta del local). En el partido normal
+En ligas, copas y modo carrera los dos juegan con la titular. Solo si se parecen, el
+visitante cambia a la suplente (RIV contra BOC, por ejemplo, es siempre titular y titular). En el partido normal
 cada uno elige.
 
 Después de un partido de liga o de grupos se vuelve a la tabla de posiciones (la zona o el

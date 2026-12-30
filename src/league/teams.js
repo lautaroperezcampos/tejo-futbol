@@ -18,6 +18,7 @@
 import { B_TEAMS } from './teamsB.js';
 import { INTL_CLUBS } from '../cup/clubs.js';
 import { WORLD_CLUBS } from './worldTeams.js';
+import { KIT_CLASH } from '../config.js';
 
 export const TEAMS = [
   { id: 'river', short: 'RIV', name: 'RIV', city: 'Buenos Aires', strength: 0.95,
@@ -132,31 +133,59 @@ export const TEAM_BY_ID = Object.fromEntries([...TEAMS, ...B_TEAMS, ...INTL_CLUB
   return [t.id, t];
 }));
 
-// How much of each colour shows for each pattern, to estimate the kit's overall colour.
-const MAIN_SHARE = { solid: 1, trim: 0.8, stripes: 0.5, band: 0.65, sash: 0.75, halves: 0.5, v: 0.8, checks: 0.5 };
+// How much of the first colour shows in each pattern (the rest is the second one).
+const MAIN_SHARE = { solid: 1, trim: 0.95, stripes: 0.5, band: 0.65, sash: 0.75, halves: 0.5, v: 0.8, checks: 0.5 };
 
-function rgb(hex) {
+// A colour in CIELAB, where the distance between two colours is how different they look. Very
+// bright colours are toned down (MAX_CHROMA): two reds are still two reds.
+const MAX_CHROMA = 75;
+function lab(hex) {
   const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const c = v / 255;
+    return c > 0.04045 ? ((c + 0.055) / 1.055) ** 2.4 : c / 12.92;
+  });
+  const f = (v) => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116);
+  const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505);
+  const y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
+  const z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089);
+  const a = 500 * (x - y);
+  const bb = 200 * (y - z);
+  const tone = Math.min(1, MAX_CHROMA / Math.max(1, Math.hypot(a, bb)));
+  return [116 * y - 16, a * tone, bb * tone];
 }
 
-function averageColor(kit) {
-  const share = MAIN_SHARE[kit.pattern] ?? 1;
-  const a = rgb(kit.colors[0]);
-  const b = rgb(kit.colors[1] ?? kit.colors[0]);
-  return a.map((v, i) => v * share + b[i] * (1 - share));
-}
-
-// How different two kits look, by their overall colour (under 100 they're too alike).
-export function kitDistance(k1, k2) {
-  const a = averageColor(k1);
-  const b = averageColor(k2);
+function colorDistance(c1, c2) {
+  const a = lab(c1);
+  const b = lab(c2);
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+}
+
+// How different two kits look: each colour of one against the closest of the other, by how
+// much of it shows (0: the same colours; River and Boca, 84).
+export function kitDistance(k1, k2) {
+  const s1 = MAIN_SHARE[k1.pattern] ?? 1;
+  const s2 = MAIN_SHARE[k2.pattern] ?? 1;
+  const [a, b] = [k1.colors[0], k1.colors[1] ?? k1.colors[0]];
+  const [c, d] = [k2.colors[0], k2.colors[1] ?? k2.colors[0]];
+  // x: how much of a is matched with c. The best match is always at one end.
+  const cost = (x) => x * colorDistance(a, c) + (s1 - x) * colorDistance(a, d)
+    + (s2 - x) * colorDistance(b, c) + (1 - s1 - s2 + x) * colorDistance(b, d);
+  return Math.min(cost(Math.max(0, s1 + s2 - 1)), cost(Math.min(s1, s2)));
+}
+
+export const kitsClash = (k1, k2) => kitDistance(k1, k2) < KIT_CLASH;
+
+// What a club wears against a kit: its home kit, or the alternative one if the home kit
+// looks too much like it (and the alternative doesn't look even more alike).
+function kitAgainst(kit, club) {
+  const alt = kitsClash(kit, club.home) && kitDistance(kit, club.away) > kitDistance(kit, club.home);
+  return alt ? club.away : club.home;
 }
 
 // Which kit the player wears with each club ('home' or 'away'), picked in the club selector
 // (TeamSelectScene) and kept in localStorage. Only for friendlies: in leagues, cups and the
-// career the ground decides (matchKits). Clubs not in it wear their home kit.
+// career both wear their home kits (matchKits). Clubs not in it wear their home kit.
 const KIT_CHOICE_KEY = 'tejo-futbol-camisetas';
 
 function loadKitChoices() {
@@ -196,25 +225,16 @@ export function pickKits(home, away, user = null, rivalSide = null) {
     let rivalKit;
     if (other.id === mine.id) rivalKit = other[side === 'home' ? 'away' : 'home'];
     else if (rivalSide) rivalKit = other[rivalSide];
-    else {
-      const clash = kitDistance(myKit, other.home) < 100;
-      rivalKit = clash && kitDistance(myKit, other.away) > kitDistance(myKit, other.home) ? other.away : other.home;
-    }
+    else rivalKit = kitAgainst(myKit, other);
     return user === 'home' ? { home: myKit, away: rivalKit } : { home: rivalKit, away: myKit };
   }
-  const homeKit = home.home;
-  const clash = kitDistance(homeKit, away.home) < 100;
-  const useAlt = clash && kitDistance(homeKit, away.away) > kitDistance(homeKit, away.home);
-  return { home: homeKit, away: useAlt ? away.away : away.home };
+  return matchKits(home, away);
 }
 
-// The kits of a league, cup or career match: the home team wears its home kit and the
-// visitor its alternative one, unless that one looks too much like the home team's and its
-// own home kit looks less alike.
+// The kits of a league, cup or career match: both in their home kits; only if they look too
+// much alike does the visitor change to its alternative one.
 export function matchKits(home, away) {
-  const alt = kitDistance(home.home, away.away);
-  const swap = alt < 100 && kitDistance(home.home, away.home) > alt;
-  return { home: home.home, away: swap ? away.home : away.away };
+  return { home: home.home, away: kitAgainst(home.home, away) };
 }
 
 // The kit's dominant colour, used for the scoreboard.
