@@ -219,10 +219,6 @@ export const MENU_LIFE = {
     w: 140, h: 94, margin: 60,
     list: [{ x: 0.1, y: 40, scale: 1.2, speed: 9 }, { x: 0.52, y: 16, scale: 1, speed: 6 }, { x: 0.78, y: 128, scale: 0.8, speed: 12 }, { x: 0.36, y: 156, scale: 0.7, speed: 14 }],
   },
-  // width: how wide the wave is; everyMs: how often one starts; crossMs: how long it takes.
-  wave: { fans: 260, hop: 16, width: 110, everyMs: 5200, crossMs: 3000 },
-  // gap: how far each player is from the middle; arc: how high each pass goes, in turns.
-  kickAbout: { gap: 215, scale: 1.5, passMs: 850, arc: [90, 0, 150, 40, 0], lean: 22 },
 };
 // Numbers that count up, the table that moves after a match and the trophy (src/rewards.js).
 export const REWARDS = {

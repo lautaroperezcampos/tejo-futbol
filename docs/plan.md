@@ -168,7 +168,7 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
 - [x] En prueba: los títulos van en una placa como la del logo (sin la cinta de banderín), más
   grandes; se sacaron los textos de explicación de todo el juego.
 - [x] En prueba: Lilita One en títulos y botones; al abrir el juego aparece el logo de Lagartija
-  Studio; menú con nubes, ola en la tribuna y los dos jugadores pasándose la pelota; al terminar
+  Studio; nubes que se mueven en los menús; al terminar
   un partido los números suben contando, la tabla se acomoda y el trofeo entra rebotando.
 
 ## Ideas para después

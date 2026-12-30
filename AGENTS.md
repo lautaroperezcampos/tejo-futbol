@@ -70,8 +70,7 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
 - `src/scenes/StudioScene.js` — la primera pantalla: el logo de Lagartija Studio sobre negro y
   después la portada (`STUDIO_INTRO` en `src/config.js`); un toque la saltea. En Android, la
   pantalla de carga (`splash.png`) es toda negra para que empalme con esta.
-- `src/menuLife.js` — lo que se mueve en los menús: nubes, la ola de la tribuna y, en la portada,
-  los dos jugadores pasándose la pelota (`MENU_LIFE`). El cielo es una textura aparte (`menuSky`).
+- `src/menuLife.js` — lo que se mueve en los menús: las nubes (`MENU_LIFE`). El cielo es una textura aparte (`menuSky`).
 - `src/rewards.js` — números que suben contando, papelitos y la entrada del trofeo (`REWARDS`).
   La tabla de la liga se acomoda después de cada partido (`data.fresh` en `LeagueScene`).
 - `src/scenes/OptionsScene.js` — "OPCIONES": botones CONTROLES (abre `controlsPanel`; no está en el celu),

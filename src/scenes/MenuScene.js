@@ -5,7 +5,7 @@ import {
   titleText, uiText, titlePlate, goTo, wipeIn, playMenuMusic, optionsButton, openOptions, menuBackground,
   backButton, pressFeedback, SHOW_FOCUS, SHOW_KEY_HINTS,
 } from '../ui.js';
-import { addSky, addKickAbout } from '../menuLife.js';
+import { addSky } from '../menuLife.js';
 import { unlockAudio, sfx } from '../sound.js';
 import {
   loadLeague, totalRounds, isFinished as isLeagueFinished, currentPlayoffRound, LEAGUE_KEYS, playoffRoundKey, worldLeagueKey,
@@ -105,9 +105,6 @@ export default class MenuScene extends Phaser.Scene {
     mark.setScale(LOGO.w / mark.width);
     this.logo = this.add.container(CX, logoY, [mark]);
     this.tweens.add({ targets: this.logo, scale: 1.03, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-
-    // Under JUGAR, the two players passing the ball.
-    this.kickAbout = addKickAbout(this, CARDS.play.y + (view.bottom - CARDS.play.y) * (SHOW_KEY_HINTS ? 0.5 : 0.6), CARDS.play.y + CARDS.play.h / 2);
 
     this.cards = {
       play: this.makePlayCard(),
@@ -517,7 +514,6 @@ export default class MenuScene extends Phaser.Scene {
     }
     const home = page === 'home';
     this.logo.setVisible(home);
-    this.kickAbout.setVisible(home);
     this.hints.forEach((hint) => hint.setVisible(home && SHOW_KEY_HINTS));
     this.pageTitle.removeAll(true);
     if (PAGES[page].title) {

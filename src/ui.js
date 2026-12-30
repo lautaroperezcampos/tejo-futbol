@@ -2,7 +2,7 @@
 // the striped wipe used between screens.
 import { COLORS, PALETTE, FONTS, GAME_W, GAME_H, BOT_LEVELS, CREATORS, STUDIO_LOGO, MOBILE_LAYOUT, PLATE, BUTTON_FONT } from './config.js';
 import { t, botLevelName } from './i18n.js';
-import { addSky, addWave } from './menuLife.js';
+import { addSky } from './menuLife.js';
 import { startLoop, stopLoop } from './music.js';
 import { unlockAudio, sfx, isMuted, toggleMute, onVolumeChange } from './sound.js';
 import { MOBILE, vibrate, tallY, SCREEN_H, GROW } from './mobile.js';
@@ -117,13 +117,12 @@ export function centerOnTallScreen(scene) {
 
 // The stadium background of the menus, covering the whole screen (on a phone it's scaled
 // up to the screen's height, losing a bit of the sides), with an optional dark layer. The
-// clouds move; the stands' wave is only on the screens without the dark layer.
+// clouds move.
 export function menuBackground(scene, shade = 0) {
   const top = scene.cameras.main.scrollY;
   const height = scene.scale.height;
   addSky(scene, top, height / GAME_H);
   scene.add.image(GAME_W / 2, top, 'menuBg').setOrigin(0.5, 0).setScale(height / GAME_H);
-  if (!shade) addWave(scene, top, height / GAME_H);
   if (shade) scene.add.rectangle(0, top, GAME_W, height, COLORS.ink, shade).setOrigin(0);
 }
 
