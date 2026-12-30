@@ -34,9 +34,9 @@ export function makeTextures(scene) {
   canvasTexture(tex, 'coach', 160, 180, drawCoach);
   canvasTexture(tex, 'pencil', 160, 160, drawPencilBadge);
   canvasTexture(tex, 'standings', 180, 160, drawStandings);
-  canvasTexture(tex, 'worldCup', 140, 190, drawWorldCup);
   for (const [key, cw, ch] of [
     ['libCup', 140, 190], ['sudCup', 140, 190], ['uclCup', 180, 160], ['uelCup', 180, 190],
+    ['worldCup', 140, 190],
   ]) {
     canvasTexture(tex, key, cw, ch, (ctx, w, h) => drawCupImage(ctx, w, h, key));
     canvasTexture(tex, `${key}Big`, cw * 3, ch * 3, (ctx, w, h) => drawCupImage(ctx, w, h, key)); // the champion screen's
@@ -979,77 +979,6 @@ function drawStandings(ctx, w, h) {
   });
 }
 
-// The nations cup's icon: a golden world cup, a globe held up by spiralling arms on a
-// green-banded base.
-function drawWorldCup(ctx, w, h) {
-  const cx = w / 2;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = C.ink;
-  const gold = ctx.createLinearGradient(cx - 50, 0, cx + 50, 0);
-  gold.addColorStop(0, '#e0a325');
-  gold.addColorStop(0.45, '#ffe066');
-  gold.addColorStop(1, '#c98a12');
-
-  // Base: gold with two green bands.
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.moveTo(cx - 40, h - 10);
-  ctx.lineTo(cx - 34, h - 52);
-  ctx.lineTo(cx + 34, h - 52);
-  ctx.lineTo(cx + 40, h - 10);
-  ctx.closePath();
-  ctx.fillStyle = gold;
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#1f9d55';
-  for (const y of [h - 44, h - 28]) {
-    ctx.fillRect(cx - 36, y, 72, 8);
-    ctx.strokeRect(cx - 36, y, 72, 8);
-  }
-
-  // Body: two arms rising and opening up to hold the globe.
-  ctx.beginPath();
-  ctx.moveTo(cx - 30, h - 52);
-  ctx.bezierCurveTo(cx - 14, h - 90, cx - 50, h - 110, cx - 38, 78);
-  ctx.lineTo(cx + 38, 78);
-  ctx.bezierCurveTo(cx + 50, h - 110, cx + 14, h - 90, cx + 30, h - 52);
-  ctx.closePath();
-  ctx.fillStyle = gold;
-  ctx.fill();
-  ctx.stroke();
-  // The spiral lines of the arms.
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(cx - 12, h - 54);
-  ctx.bezierCurveTo(cx + 18, h - 88, cx - 26, h - 100, cx - 8, 84);
-  ctx.moveTo(cx + 12, h - 54);
-  ctx.bezierCurveTo(cx - 18, h - 88, cx + 26, h - 100, cx + 8, 84);
-  ctx.stroke();
-
-  // The globe on top.
-  circle(ctx, cx, 50, 38);
-  ctx.fillStyle = gold;
-  ctx.fill();
-  ctx.lineWidth = 6;
-  ctx.stroke();
-  ctx.lineWidth = 3.5;
-  ctx.beginPath();
-  ctx.ellipse(cx, 50, 16, 38, 0, 0, Math.PI * 2);
-  ctx.moveTo(cx - 37, 50);
-  ctx.lineTo(cx + 37, 50);
-  ctx.moveTo(cx - 32, 32);
-  ctx.quadraticCurveTo(cx, 26, cx + 32, 32);
-  ctx.moveTo(cx - 32, 68);
-  ctx.quadraticCurveTo(cx, 74, cx + 32, 68);
-  ctx.stroke();
-  // Shine.
-  ctx.fillStyle = 'rgba(255,255,255,0.6)';
-  ctx.beginPath();
-  ctx.ellipse(cx - 16, 34, 6, 11, -0.6, 0, Math.PI * 2);
-  ctx.fill();
-}
-
 // The editor's badge: a round button with a pencil across it.
 function drawPencilBadge(ctx, w) {
   const cx = w / 2;
@@ -1346,7 +1275,7 @@ export function drawBurst(ctx, size) {
   ctx.fill();
 }
 
-// ---------- the trophies of the club cups: our own designs, not like the real ones ----------
+// ---------- the trophies of the cups: our own designs, not like the real ones ----------
 
 // The cups that are an image each (src/cupImages.js). If it didn't load, the golden cup.
 function drawCupImage(ctx, w, h, key) {

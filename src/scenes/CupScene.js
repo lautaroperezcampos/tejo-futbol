@@ -84,7 +84,7 @@ export default class CupScene extends Phaser.Scene {
 
   // The trophy of the champion screen.
   trophyKey() {
-    return 'worldCup';
+    return 'worldCupBig';
   }
 
   // The name of a knockout round, by its index in cup.rounds.
