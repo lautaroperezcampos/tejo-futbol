@@ -152,6 +152,8 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
   siguiente de noche.
 - [x] 52. En prueba: el canto de inicio solo suena si juega Argentina; los demás partidos
   arrancan con un tema de fondo al azar, y RIV, BOC, IND y RAC tienen su propia canción.
+- [x] 53. En prueba: 22 camisetas con dibujos propios en lugar de las hechas con IA a partir de
+  fotos de las reales (para la Play Store), con los mismos colores.
 
 ## Ideas para después
 - Controles táctiles para celular.

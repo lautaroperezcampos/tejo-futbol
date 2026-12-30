@@ -244,6 +244,8 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   escribe el juego encima (Lilita One con contorno y sombra, `KIT_NUMBER` en `src/config.js`).
   Si el editor cambia el diseño o un color de esa camiseta, deja de usar el dibujo; RESTAURAR
   lo devuelve.
+  **No usar diseños copiados de camisetas reales** (ni hechos con IA a partir de una foto): los
+  colores y la idea pueden parecerse, las figuras tienen que ser propias.
   Las camisetas se dibujan derechas (mirando hacia arriba de la cancha); en el partido giran
   con los ojitos, hacia la pelota (`renderFrame`), así el cuello queda siempre donde miran.
 - `src/kitArt.js` — las camisetas sin PNG propio las pinta el juego con el mismo estilo: la tela
