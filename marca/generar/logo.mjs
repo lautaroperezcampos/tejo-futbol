@@ -16,11 +16,13 @@ const lean=ang-90; // cada cabeza, de frente a la otra
  // Los mismos ojos en las dos: los de la roja, dados vuelta (la parte curva, hacia la azul).
  const eb=eyePair(blue.x,blue.y,blue.r,90,{...v.eyes,lean}), er=eyePair(red.x,red.y,red.r,90,{...v.eyes,lean:lean+180});
  const d=(l)=>l.map(s=>s.pathData).join('');
- const cb=circle(blue.x,blue.y,blue.r),cr=circle(red.x,red.y,red.r); const all=d([...top,...bot,cb,cr]);
- const outline=[0,20].map(o=>`<path transform="translate(0 ${o})" d="${all}" stroke="${INK}" stroke-width="64" stroke-linejoin="round" fill="${INK}"/>`).join('')+`<path d="M122 100H740V300H900V360H1000V430H1030V639H44V380H122Z" fill="${INK}"/>`;
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1106 660" width="1106" height="660"><g id="borde">${outline}</g><path id="tejo" d="${d(top)}" fill="${LIME}"/><path id="futbol" d="${d(bot)}" fill="#fff"/><g id="azul"><path d="${cb.pathData}" fill="${BLUE}"/><path d="${d(eb)}" fill="#fff"/></g><g id="roja"><path d="${cr.pathData}" fill="${RED}"/><path d="${d(er)}" fill="#fff"/></g></svg>`;}
+ const cb=circle(blue.x,blue.y,blue.r),cr=circle(red.x,red.y,red.r);
+ // El cartel: inclinado como el corte de las letras, negro con una línea verde adentro.
+ const box='M12 18H1166L1094 616H-60Z';
+ const frame=[[INK,92],[LIME,54],[INK,32]].map(([c,w])=>`<path d="${box}" fill="${INK}" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`).join('');
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-110 -50 1326 732" width="1326" height="732"><g id="cartel">${frame}</g><path id="tejo" d="${d(top)}" fill="${LIME}"/><path id="futbol" d="${d(bot)}" fill="#fff"/><g id="azul"><path d="${cb.pathData}" fill="${BLUE}"/><path d="${d(eb)}" fill="#fff"/></g><g id="roja"><path d="${cr.pathData}" fill="${RED}"/><path d="${d(er)}" fill="#fff"/></g></svg>`;}
 export const OJOS={eyes:{far:.4,size:.32,gap:.74,tilt:20}};
 const svg=logo(OJOS);
 fs.writeFileSync('../logo-tejo-futbol.svg',svg);
-await sharp(Buffer.from(svg),{density:72*4}).png({compressionLevel:9}).toFile('../logo-tejo-futbol-grande.png');
+await sharp(Buffer.from(svg),{density:72*3}).png({compressionLevel:9}).toFile('../logo-tejo-futbol-grande.png');
 await sharp(Buffer.from(svg)).png({compressionLevel:9}).toFile('../../public/logo-tejo-futbol.png');

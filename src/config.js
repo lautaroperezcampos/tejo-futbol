@@ -6,7 +6,7 @@ export const GAME_H = 1120;
 // Who made the game, in the credits panel. Names aren't translated.
 export const CREATORS = ['Lautaro Perez Campos', 'Fernando Rodriguez'];
 // The game's logo on the cover (w: its width on screen, in game units).
-export const LOGO = { key: 'gameLogo', file: 'logo-tejo-futbol.png', w: 650 };
+export const LOGO = { key: 'gameLogo', file: 'logo-tejo-futbol.png', w: 740 };
 export const STUDIO_LOGO = { key: 'studioLogo', file: 'logo-lagartija.png', w: 250, h: 201 };
 
 // Playable area (inside the white lines). The stands and scoreboard sit around it.
