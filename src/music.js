@@ -13,6 +13,11 @@ const FILES = {
   bg3: `${BASE}audio/fondo-3.mp3`,
   bg4: `${BASE}audio/fondo-4.mp3`,
   bg5: `${BASE}audio/fondo-5.wav`,
+  bg6: `${BASE}audio/fondo-6.mp3`,
+  bg7: `${BASE}audio/fondo-7.mp3`,
+  bg8: `${BASE}audio/fondo-8.mp3`,
+  bg9: `${BASE}audio/fondo-9.mp3`,
+  bg10: `${BASE}audio/fondo-10.mp3`,
   songRiv: `${BASE}audio/cancion-riv.mp3`,
   songBoc: `${BASE}audio/cancion-boc.mp3`,
   songInd: `${BASE}audio/cancion-ind.mp3`,
@@ -27,11 +32,12 @@ const FILES = {
 // Which volume channel (sound.js) each file belongs to: music or the stadium crowd.
 const CHANNEL = {
   menu: 'music', champion: 'music', drums: 'music', bg1: 'music', bg2: 'music', bg3: 'music', bg4: 'music', bg5: 'music',
+  bg6: 'music', bg7: 'music', bg8: 'music', bg9: 'music', bg10: 'music',
   songRiv: 'music', songBoc: 'music', songInd: 'music', songRac: 'music',
   start: 'crowd', losing2: 'crowd', losing4: 'crowd', goal: 'crowd', ooh: 'crowd',
 };
 const MENU_VOLUME = AUDIO.menuMusic;
-const MATCH_TRACKS = ['drums', 'bg1', 'bg2', 'bg3', 'bg5'];
+const MATCH_TRACKS = ['drums', 'bg1', 'bg2', 'bg3', 'bg5', 'bg6', 'bg7', 'bg8', 'bg9', 'bg10'];
 // Songs of a few clubs (by team id): they join the rotation only when the player uses that club.
 const CLUB_SONGS = { river: 'songRiv', boca: 'songBoc', independiente: 'songInd', racing: 'songRac' };
 // Saved for goals scored while a power-up is working (see changeMatchTrack).

@@ -9,6 +9,10 @@ export const CREATORS = ['Lautaro Perez Campos', 'Fernando Rodriguez'];
 // translated.
 export const SOUND_CREDITS = [
   { title: 'Porra de futbol', author: 'Soonus', url: 'freesound.org/s/388336', license: 'CC BY 4.0', trimmed: true },
+  {
+    title: 'Drums and marches in Buenos Aires during Day of Remembrance', author: 'branlory',
+    url: 'freesound.org/s/385847', license: 'CC BY 4.0', trimmed: true,
+  },
 ];
 // The game's logo on the cover (w: its width on screen, in game units).
 export const LOGO = { key: 'gameLogo', file: 'logo-tejo-futbol.png', w: 740 };

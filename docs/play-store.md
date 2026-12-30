@@ -113,6 +113,12 @@ npx capacitor-assets generate --android --iconBackgroundColor "#2b1a63" --splash
     (https://freesound.org/s/388336/), CC BY 4.0: hay que nombrar al autor, está en CRÉDITOS
     (`SOUND_CREDITS` en `src/config.js`). Es la hinchada de las Chivas: escuchar que no nombre al
     club ni cante sobre un tema conocido.
+  - `fondo-6.mp3`, recorte (3:15 a 4:20) de "football_fans.WAV" de zeerat
+    (https://freesound.org/s/680579/), Creative Commons 0.
+  - `fondo-7` a `fondo-10.mp3`, recortes (0:00 a 1:30, 4:33 a 6:26, 7:45 a 8:25 y 10:00 a 11:00) de
+    "Drums and marches in Buenos Aires during Day of Remembrance" de branlory
+    (https://freesound.org/s/385847/), CC BY 4.0, en CRÉDITOS. Es la marcha del 24 de marzo de 2017:
+    escuchar que no queden consignas, y decidir si está bien usarla en un juego.
 - **Los colores de las camisetas** se parecen a los de los clubes reales; con siglas y sin
   escudos el riesgo es bajo, pero si algún club reclama, se cambian desde `src/league/`.
 - **El correo de contacto** en la política de privacidad.

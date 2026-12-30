@@ -900,8 +900,8 @@ export function creditsPanel(scene, onClose) {
   const cx = GAME_W / 2;
   const left = MOBILE ? 130 : 90; // narrower on a phone, where growWindow makes it all bigger
   const width = GAME_W - left * 2;
-  const top = 205;
-  const height = 630 + SOUND_CREDITS.length * 80;
+  const height = 640 + SOUND_CREDITS.length * 66;
+  const top = (GAME_H - height) / 2;
 
   const dim = scene.add.rectangle(0, -GAME_H, GAME_W, GAME_H * 3, COLORS.ink, 0.8).setOrigin(0).setInteractive();
   const g = scene.add.graphics();
@@ -928,7 +928,9 @@ export function creditsPanel(scene, onClose) {
   SOUND_CREDITS.forEach((c, i) => {
     const y = top + 550 + i * 60;
     const source = [c.url, c.license, c.trimmed && t('credits.trimmed')].filter(Boolean).join('  ·  ');
-    parts.push(uiText(scene, cx, y, `${c.title}  ·  ${c.author}`, 18), uiText(scene, cx, y + 26, source, 16));
+    const title = uiText(scene, cx, y, `${c.title}  ·  ${c.author}`, 18);
+    fitWidth(title, width - 40);
+    parts.push(title, uiText(scene, cx, y + 24, source, 16));
   });
 
   const ok = button(scene, cx, top + height - 60, 240, 62, t('common.ready'), () => close(), 26);
