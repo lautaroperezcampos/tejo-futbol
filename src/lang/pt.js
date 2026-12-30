@@ -431,6 +431,7 @@ export const STRINGS = {
   'game.abandoned': 'VOCÊ DESISTIU',
   'game.rally': '{n} QUIQUES!',
   'game.replay': 'REPLAY',
+  'tutorial.skip': 'PULAR',
   'game.skip': 'ESPAÇO / A: PULAR',
   'game.skipTouch': 'PULAR REPLAY ▶',
   'game.oneMinute': 'FALTA 1 MINUTO!',

@@ -235,6 +235,10 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
 - `src/game/juice.js` — efectos: ojitos, red que se mueve, tribuna que salta, textos
   flotantes y detección de tiros al arco. La tribuna son imágenes de la hoja `fans` (`art.js`) en una
   capa que solo se muestra en el festejo: no dibujarla con `Graphics`, cuesta 20 ms por cuadro.
+- `src/game/FirstMatch.js` — la mano que enseña los controles antes del primer partido en el
+  celular (joystick, PATEAR, DASH; `TUTORIAL` en `src/config.js`, dibujo `handTexture` en `art.js`).
+  El partido está en `state: 'tutorial'` y arranca con `openMatch()` al terminar o con SALTAR. Se
+  muestra una sola vez (`tejo-futbol-primer-partido`); para verla de nuevo, borrar esa clave.
 - `src/game/Brush.js` — dibuja lo que cambia en cada cuadro del partido (ojos, aros, sombras,
   partículas, controles táctiles) con imágenes ya hechas; se usa como un `Graphics`. **No usar
   `Graphics` en el partido para cosas que se redibujan en cada cuadro** (recalcula cada círculo

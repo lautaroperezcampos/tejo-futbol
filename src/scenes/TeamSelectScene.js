@@ -480,6 +480,10 @@ export default class TeamSelectScene extends Phaser.Scene {
     this.picks.push(this.teams[index]);
     if (this.picks.length === 1) {
       this.addTag(index);
+      // The rival starts on the next team: tapping quickly shouldn't end in a match against
+      // yourself (it can still be picked).
+      this.index = (index + 1) % this.teams.length;
+      this.show();
       this.updateTitles();
       return;
     }

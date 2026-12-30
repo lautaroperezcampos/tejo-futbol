@@ -2,7 +2,7 @@
 // Phaser textures. No image files needed.
 import {
   GAME_W, GAME_H, FIELD, CORNER_R, MID_Y, CENTER_X, GOAL_W, GOAL_DEPTH,
-  MOUTH_L, MOUTH_R, POST_R, PLAYER_R, KIT_MENU_R, KIT_NUMBER, BALL_R, STADIUM, CROWD_SHIRTS, MENU_SKY, MENU_LIFE, MENU_STANDS, PALETTE as C, FONTS,
+  MOUTH_L, MOUTH_R, POST_R, PLAYER_R, KIT_MENU_R, KIT_NUMBER, BALL_R, STADIUM, CROWD_SHIRTS, MENU_SKY, MENU_LIFE, MENU_STANDS, TUTORIAL, PALETTE as C, FONTS,
 } from './config.js';
 import { kitImage, kitLight } from './kitImages.js';
 import { paintKit, kitDetails, KIT_CENTER, KIT_BODY_R } from './kitArt.js';
@@ -1587,4 +1587,48 @@ function drawUelCup(ctx, w, h) {
   ctx.moveTo(cx - 50, 72);
   ctx.quadraticCurveTo(cx, 82, cx + 50, 72);
   ctx.stroke();
+}
+
+// The first match's hand (src/game/FirstMatch.js): a cartoon glove pointing up and to the
+// left, with the wrist in the game's bright green.
+export function handTexture(scene) {
+  const key = 'tutorial-hand';
+  if (scene.textures.exists(key)) return key;
+  const { w, h, tipX, tipY } = TUTORIAL.hand;
+  const canvas = scene.textures.createCanvas(key, w, h);
+  const ctx = canvas.context;
+  const pill = (x, y, pw, ph, r) => {
+    const p = new Path2D();
+    p.roundRect(x, y, pw, ph, r);
+    return p;
+  };
+  const thumb = new Path2D();
+  thumb.addPath(pill(-17, -72, 36, 84, 18), new DOMMatrix().translate(-14, 128).rotate(-52));
+  // Index finger, the three folded ones, palm and thumb; the fingertip is near 0, 0.
+  const parts = [
+    pill(-19, -8, 40, 120, 20), pill(17, 56, 36, 70, 18), pill(47, 66, 34, 66, 17),
+    pill(75, 78, 30, 58, 15), pill(-19, 76, 124, 84, 34), thumb,
+  ];
+  const cuff = pill(-8, 150, 102, 38, 14);
+  ctx.translate(tipX, tipY);
+  ctx.rotate(-0.32);
+  ctx.scale(1.35, 1.35);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 13;
+  for (const p of [...parts, cuff]) ctx.stroke(p);
+  ctx.fillStyle = C.yellow;
+  ctx.fill(cuff);
+  ctx.fillStyle = '#ffffff';
+  for (const p of parts) ctx.fill(p);
+  ctx.lineWidth = 5;
+  for (const [x, y] of [[21, 84], [49, 92], [77, 92]]) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x, 116);
+    ctx.stroke();
+  }
+  canvas.refresh();
+  return key;
 }

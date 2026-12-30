@@ -431,6 +431,7 @@ export const STRINGS = {
   'game.abandoned': 'YOU QUIT',
   'game.rally': '{n} BOUNCES!',
   'game.replay': 'REPLAY',
+  'tutorial.skip': 'SKIP',
   'game.skip': 'SPACE / A: SKIP',
   'game.skipTouch': 'SKIP REPLAY ▶',
   'game.oneMinute': '1 MINUTE LEFT!',

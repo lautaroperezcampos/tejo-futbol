@@ -29,6 +29,7 @@ import { MATCH_SECONDS, botConfigFor } from '../league/league.js';
 import { MOBILE, SCREEN_H, vibrate } from '../mobile.js';
 import { countUp, confettiRain } from '../rewards.js';
 import TouchControls from '../game/TouchControls.js';
+import FirstMatch, { needsFirstMatch } from '../game/FirstMatch.js';
 import { mainColor, pickKits, kitsClash, TEAM_BY_ID } from '../league/teams.js';
 import { NATION_BY_ID } from '../cup/nations.js';
 
@@ -230,7 +231,10 @@ export default class GameScene extends Phaser.Scene {
 
     this.input.on('pointerdown', unlockAudio);
     this.setupPitch();
-    this.kickoff(Math.random() < 0.5 ? this.p1 : this.p2, true);
+    // The first match on a phone: the hand that shows the controls, and then the kickoff.
+    this.tutorial = null;
+    if (this.touchPad && this.bot && needsFirstMatch()) this.startFirstMatch();
+    else this.openMatch();
 
     // The menu music stops and the background music rotation starts (it changes track on
     // every goal). When Argentina plays, the opening chant goes first. More chants when someone
@@ -241,16 +245,6 @@ export default class GameScene extends Phaser.Scene {
     this.chant = { side: null, playing: false, nextAt: 0 };
     // A classic (data.match.classic): the losing chant comes sooner and more often.
     this.crowdHeat = this.match?.classic ? { ...CROWD_HEAT, ...CLASSIC_CROWD } : CROWD_HEAT;
-    if (this.match?.classic) this.classicIntro();
-    // Home-and-away tie: which leg, and in the second one how the tie stands (right after
-    // the kickoff countdown, which shows in the same place).
-    const agg = this.match?.aggregate;
-    const legText = this.match?.leg === 1 ? t('game.leg1Banner')
-      : agg ? t('game.leg2Banner', { a: agg.user, b: agg.rival }) : null;
-    if (legText) {
-      const after = (this.match.classic ? CLASSIC_CROWD.bannerMs : 0) + 3 * COUNTDOWN_STEP + LEG_BANNER_GAP;
-      this.time.delayedCall(after, () => this.shoutUI(legText, PALETTE.yellow));
-    }
     this.musicOver = false;
     const { p1: team1, p2: team2 } = this.teamIds();
     setMatchTeams(this.bot ? [team1] : [team1, team2]);
@@ -263,6 +257,35 @@ export default class GameScene extends Phaser.Scene {
       stopChant();
       stopMatchMusic();
     });
+  }
+
+  startFirstMatch() {
+    this.placePlayers();
+    this.state = 'tutorial';
+    this.tutorial = new FirstMatch(this, () => {
+      this.tutorial = null;
+      // Nothing done while learning counts.
+      const blank = () => ({ shots: 0, saves: 0, kicks: 0, dashes: 0, powerups: 0, attack: 0 });
+      this.stats = { p1: blank(), p2: blank(), topSpeed: 1, longestRally: 0 };
+      this.heat = { p1: 0, p2: 0 };
+      this.hitstop = 0;
+      this.openMatch();
+    });
+  }
+
+  // The first kickoff, with its countdown and banners.
+  openMatch() {
+    this.kickoff(Math.random() < 0.5 ? this.p1 : this.p2, true);
+    if (this.match?.classic) this.classicIntro();
+    // Home-and-away tie: which leg, and in the second one how the tie stands (right after
+    // the kickoff countdown, which shows in the same place).
+    const agg = this.match?.aggregate;
+    const legText = this.match?.leg === 1 ? t('game.leg1Banner')
+      : agg ? t('game.leg2Banner', { a: agg.user, b: agg.rival }) : null;
+    if (legText) {
+      const after = (this.match.classic ? CLASSIC_CROWD.bannerMs : 0) + 3 * COUNTDOWN_STEP + LEG_BANNER_GAP;
+      this.time.delayedCall(after, () => this.shoutUI(legText, PALETTE.yellow));
+    }
   }
 
   // Ids of the two clubs or national teams (undefined in a match without teams).
@@ -794,16 +817,8 @@ export default class GameScene extends Phaser.Scene {
 
   // ---------- flow ----------
 
-  // Resets the field and launches the ball from the centre toward `receiver`.
-  // The first kickoff of a match gets a full "3, 2, 1, ¡YA!" countdown.
-  // Both players start every kickoff (the first one and after each goal) with a full
-  // dash bar.
-  // `from`: after a stalling foul the ball starts in front of that player (the one who
-  // didn't hold it) instead of the centre, and the power-ups on the pitch stay.
-  kickoff(receiver, countdown = false, from = null) {
-    this.state = 'kickoff';
-    this.stall = { side: null, ms: 0 };
-    this.stallText?.setVisible(false);
+  // Both players at their places and the ball in the middle (or in front of `from`).
+  placePlayers(from = null) {
     for (const p of [this.p1, this.p2]) {
       p.x = CENTER_X;
       p.y = this.startY(p.side);
@@ -827,6 +842,19 @@ export default class GameScene extends Phaser.Scene {
       ? this.startY(from.side) + (from.side === 'bottom' ? -1 : 1) * (PLAYER_R + BALL_R + 40)
       : MID_Y;
     Object.assign(this.ball, { x: CENTER_X, y: ballY, vx: 0, vy: 0, lastTouch: null, hole: null });
+  }
+
+  // Resets the field and launches the ball from the centre toward `receiver`.
+  // The first kickoff of a match gets a full "3, 2, 1, ¡YA!" countdown.
+  // Both players start every kickoff (the first one and after each goal) with a full
+  // dash bar.
+  // `from`: after a stalling foul the ball starts in front of that player (the one who
+  // didn't hold it) instead of the centre, and the power-ups on the pitch stay.
+  kickoff(receiver, countdown = false, from = null) {
+    this.state = 'kickoff';
+    this.placePlayers(from);
+    this.stall = { side: null, ms: 0 };
+    this.stallText?.setVisible(false);
     this.trail.length = 0;
     this.replay.clear();
     this.rally = 0;
@@ -913,6 +941,10 @@ export default class GameScene extends Phaser.Scene {
   }
 
   goal(scorer) {
+    if (this.tutorial) {
+      this.tutorial.goal();
+      return;
+    }
     this.state = 'goal';
     this.stallText?.setVisible(false);
     const key = scorer === this.p1 ? 'p1' : 'p2';
@@ -995,10 +1027,12 @@ export default class GameScene extends Phaser.Scene {
     scorer.moodUntil = loser.moodUntil = Infinity;
     this.renderFrame(0, 0);
     stopMatchMusic();
-    sfx.win();
+    const lost = this.bot && scorer === this.p2;
+    if (lost) sfx.whistle();
+    else sfx.win();
     const name = scorer === this.p1 ? this.p1Name : this.p2Name;
     this.showEndCard({
-      title: t('game.won'),
+      title: t(lost ? 'cal.loss' : this.bot ? 'cal.win' : 'game.won'),
       winner: scorer,
       verdict: [t('game.winsMatch', { name: name.toUpperCase() }), PALETTE.yellow],
       buttons: this.friendlyButtons(),
@@ -1685,6 +1719,12 @@ export default class GameScene extends Phaser.Scene {
       return;
     }
 
+    if (this.state === 'tutorial') {
+      if (padPressed(BTN.A)) this.tutorial.finish();
+      else this.tutorial.update(time, delta, realDt);
+      return;
+    }
+
     const scale = time < this.slowmoUntil ? SLOWMO : 1;
 
     if (this.timeLeft !== null && this.state === 'playing' && !this.goldenGoal) {
@@ -1801,7 +1841,7 @@ export default class GameScene extends Phaser.Scene {
   // Dash bars fill during play. A queued dash (Shift / R1 / bot) fires only with a full
   // bar and while moving: for DASH.duration the player shoots along their direction.
   updateDash(dt) {
-    const playing = this.state === 'playing';
+    const playing = this.state === 'playing' || this.state === 'tutorial';
     for (const p of [this.p1, this.p2]) {
       if (playing && p.dash < 1) {
         p.dash = Math.min(1, p.dash + (dt * 1000) / DASH.charge);

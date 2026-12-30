@@ -170,6 +170,9 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
 - [x] En prueba: Lilita One en títulos y botones; al abrir el juego aparece el logo de Lagartija
   Studio; nubes que se mueven en los menús; al terminar
   un partido los números suben contando, la tabla se acomoda y el trofeo entra rebotando.
+- [x] En prueba: antes del primer partido en el celular, una mano muestra el joystick, PATEAR y
+  DASH y espera a que el jugador haga cada cosa. Al elegir rival ya no queda marcado el mismo
+  club, y contra la IA el cartel final dice GANASTE o PERDISTE.
 
 ## Ideas para después
 - Controles táctiles para celular.

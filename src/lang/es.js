@@ -432,6 +432,7 @@ export const STRINGS = {
   'game.abandoned': 'ABANDONASTE',
   'game.rally': '¡{n} REBOTES!',
   'game.replay': 'REPETICIÓN',
+  'tutorial.skip': 'SALTAR',
   'game.skip': 'ESPACIO / A: SALTAR',
   'game.skipTouch': 'SALTAR REPETICIÓN ▶',
   'game.oneMinute': '¡QUEDA 1 MINUTO!',

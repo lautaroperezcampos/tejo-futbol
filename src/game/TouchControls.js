@@ -36,6 +36,10 @@ export default class TouchControls {
     // towards the rival's goal.
     this.lastMove = { x: 0, y: -1 };
     this.dashReady = false;
+    // The first match (FirstMatch.js): the only control that isn't dimmed ('joy', 'kick' or
+    // 'dash'), and what its hand is doing: { x, y } on the knob or { press: control }.
+    this.focus = null;
+    this.demo = null;
 
     scene.input.addPointer(2); // two thumbs at once
     scene.input.on('pointerdown', this.down, this);
@@ -53,6 +57,12 @@ export default class TouchControls {
       kick: { x: GAME_W - kick.x, y: cy + kick.dy },
       dash: { x: GAME_W - dash.x, y: cy + dash.dy },
     };
+  }
+
+  // How big a control is.
+  radius(control) {
+    const { joyR, kick, dash } = MOBILE_LAYOUT.touch;
+    return { joy: joyR, kick: kick.r, dash: dash.r }[control];
   }
 
   // Which control a touch belongs to: the joystick half, or the button closest to it.
@@ -129,48 +139,52 @@ export default class TouchControls {
     const g = this.g;
     const oy = this.offsetY;
     g.clear();
+    const seen = (control) => (this.focus && this.focus !== control ? 0.3 : 1);
+    const pushed = (control, id) => id !== null || this.demo?.press === control;
+    const js = seen('joy');
 
     // Joystick.
     const base = pos.joy;
-    const knob = this.joy ? this.joy.finger : pos.joy;
+    const knob = this.joy?.finger ?? (this.demo?.press || !this.demo ? pos.joy : this.demo);
     const kx = knob.x - base.x;
     const ky = knob.y - base.y;
     const len = Math.hypot(kx, ky);
     const k = len > joyR ? joyR / len : 1;
-    g.fillStyle(0xffffff, 0.1);
+    g.fillStyle(0xffffff, 0.1 * js);
     g.fillCircle(base.x, base.y + oy, joyR);
-    g.lineStyle(10, 0xffffff, 0.35);
+    g.lineStyle(10, 0xffffff, 0.35 * js);
     g.strokeCircle(base.x, base.y + oy, joyR);
-    g.fillStyle(COLORS.ink, 1);
+    g.fillStyle(COLORS.ink, js);
     g.fillCircle(base.x + kx * k, base.y + ky * k + oy, knobR + 6);
-    g.fillStyle(0xffffff, this.joy ? 1 : 0.75);
+    g.fillStyle(0xffffff, (this.joy ? 1 : 0.75) * js);
     g.fillCircle(base.x + kx * k, base.y + ky * k + oy, knobR);
 
     // Buttons: pressed ones sink a little.
-    const button = (at, r, color, pressed) => {
+    const button = (at, r, color, pressed, a) => {
       const sink = pressed ? 8 : 0;
-      g.fillStyle(COLORS.ink, 1);
+      g.fillStyle(COLORS.ink, a);
       g.fillCircle(at.x, at.y + oy + 12, r);
-      g.fillStyle(color, 1);
+      g.fillStyle(color, a);
       g.fillCircle(at.x, at.y + oy + sink, r);
-      g.lineStyle(10, COLORS.ink, 1);
+      g.lineStyle(10, COLORS.ink, a);
       g.strokeCircle(at.x, at.y + oy + sink, r);
-      g.fillStyle(0xffffff, 0.25);
+      g.fillStyle(0xffffff, 0.25 * a);
       g.fillEllipse(at.x, at.y + oy - r * 0.5 + sink, r * 1.25, r * 0.4);
       return at.y + oy + sink;
     };
-    const kickPressed = this.kickId !== null;
-    this.kickLabel.setPosition(pos.kick.x, button(pos.kick, kick.r, kickPressed ? COLORS.yellow : COLORS.pink, kickPressed));
+    const kickPressed = pushed('kick', this.kickId);
+    this.kickLabel.setAlpha(seen('kick')).setPosition(pos.kick.x, button(pos.kick, kick.r, kickPressed ? COLORS.yellow : COLORS.pink, kickPressed, seen('kick')));
 
     const ready = this.dashReady;
-    if (ready) {
+    const ds = seen('dash');
+    if (ready && ds === 1) {
       g.fillStyle(COLORS.yellow, 0.18 + 0.1 * Math.sin(now / 160));
       g.fillCircle(pos.dash.x, pos.dash.y + oy, dash.r + 26);
     }
-    const dashY = button(pos.dash, dash.r, ready ? COLORS.cyan : 0x5a6273, this.dashId !== null);
-    this.dashLabel.setPosition(pos.dash.x, dashY).setAlpha(ready ? 1 : 0.6);
+    const dashY = button(pos.dash, dash.r, ready ? COLORS.cyan : 0x5a6273, pushed('dash', this.dashId), ds);
+    this.dashLabel.setPosition(pos.dash.x, dashY).setAlpha((ready ? 1 : 0.6) * ds);
     // The charge ring: fills clockwise from the top, yellow when full.
-    g.lineStyle(9, ready ? COLORS.yellow : 0xffffff, ready ? 1 : 0.8);
+    g.lineStyle(9, ready ? COLORS.yellow : 0xffffff, (ready ? 1 : 0.8) * ds);
     g.strokeArc(pos.dash.x, dashY, dash.r + 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, charge));
   }
 }

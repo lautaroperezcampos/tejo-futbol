@@ -220,6 +220,19 @@ export const MENU_LIFE = {
     list: [{ x: 0.1, y: 40, scale: 1.2, speed: 9 }, { x: 0.52, y: 16, scale: 1, speed: 6 }, { x: 0.78, y: 128, scale: 0.8, speed: 12 }, { x: 0.36, y: 156, scale: 0.7, speed: 14 }],
   },
 };
+// The hand that shows the controls before the first match on a phone (src/game/FirstMatch.js).
+export const TUTORIAL = {
+  shade: 0.5, // how dark the grass gets
+  near: 0.6, // fraction of KICK.reach: how close to the ball the first step ends
+  ballDrag: 0.9, // per second, once kicked
+  idleMs: 900, // without touching the control, the hand comes back
+  wonMs: 850, // the tick, before the next step
+  dragMs: 2200, tapMs: 1100, ringMs: 900, // one round of each movement
+  // The hand's texture, where its fingertip is in it, and how far it lifts between taps.
+  hand: { w: 330, h: 330, tipX: 70, tipY: 60, scale: 1, lift: 26 },
+  skip: { w: 170, h: 66, x: 22, y: 22 }, // from the pitch's top right corner
+};
+
 // Numbers that count up, the table that moves after a match and the trophy (src/rewards.js).
 export const REWARDS = {
   countMs: 550,
