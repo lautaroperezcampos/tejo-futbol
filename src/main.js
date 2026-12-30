@@ -29,6 +29,7 @@ import CupDrawScene from './scenes/CupDrawScene.js';
 import EditorScene from './scenes/EditorScene.js';
 import { loadFlagImages } from './cup/flagImages.js';
 import { loadKitImages } from './kitImages.js';
+import { loadCupImages } from './cupImages.js';
 import { dressClubs } from './kitArt.js';
 
 // Phaser draws text and textures onto canvases, so the web fonts must be ready first.
@@ -62,7 +63,7 @@ dressClubs();
 applyClubEdits();
 applyTrailerLink();
 setupMobilePage();
-Promise.all([loadFonts(), loadTranslations(), loadFlagImages(), loadKitImages()]).then(startGame);
+Promise.all([loadFonts(), loadTranslations(), loadFlagImages(), loadKitImages(), loadCupImages()]).then(startGame);
 
 function startGame() {
   const game = new Phaser.Game({

@@ -5,6 +5,7 @@ import {
   MOUTH_L, MOUTH_R, POST_R, PLAYER_R, KIT_MENU_R, KIT_NUMBER, BALL_R, STADIUM, CROWD_SHIRTS, MENU_SKY, MENU_LIFE, MENU_STANDS, TUTORIAL, PALETTE as C, FONTS,
 } from './config.js';
 import { kitImage, kitLight } from './kitImages.js';
+import { cupImage } from './cupImages.js';
 import { paintKit, kitDetails, KIT_CENTER, KIT_BODY_R } from './kitArt.js';
 
 // Sprites are drawn at 2x and shown at half scale so they stay sharp.
@@ -35,6 +36,7 @@ export function makeTextures(scene) {
   canvasTexture(tex, 'standings', 180, 160, drawStandings);
   canvasTexture(tex, 'worldCup', 140, 190, drawWorldCup);
   canvasTexture(tex, 'libCup', 140, 190, drawLibCup);
+  canvasTexture(tex, 'libCupBig', 420, 570, drawLibCup); // the champion screen's
   canvasTexture(tex, 'sudCup', 140, 190, drawSudCup);
   canvasTexture(tex, 'uclCup', 180, 190, drawUclCup);
   canvasTexture(tex, 'uelCup', 140, 190, drawUelCup);
@@ -1375,86 +1377,16 @@ function trophyStyle(ctx) {
   ctx.strokeStyle = C.ink;
 }
 
-// Copa Libertad: a silver cup with a player on top, on a tall wooden base covered in
-// little plaques.
+// Copa Libertad: an image (src/cupImages.js). If it didn't load, the golden cup.
 function drawLibCup(ctx, w, h) {
-  const cx = w / 2;
-  trophyStyle(ctx);
-  const silver = silverGradient(ctx, cx, 36);
-  // Wooden base with two rows of little plaques.
-  ctx.beginPath();
-  ctx.moveTo(cx - 50, h - 8);
-  ctx.lineTo(cx - 44, h - 58);
-  ctx.lineTo(cx + 44, h - 58);
-  ctx.lineTo(cx + 50, h - 8);
-  ctx.closePath();
-  const wood = ctx.createLinearGradient(cx - 50, 0, cx + 50, 0);
-  wood.addColorStop(0, '#5a2f14');
-  wood.addColorStop(0.5, '#8f5026');
-  wood.addColorStop(1, '#4a260f');
-  fillStroke(ctx, wood);
-  ctx.lineWidth = 2;
-  for (let row = 0; row < 2; row++) {
-    for (let col = 0; col < 5; col++) {
-      const x = cx - 40 + col * 16.5;
-      const y = h - 50 + row * 19;
-      ctx.fillStyle = '#e3e7ee';
-      ctx.fillRect(x, y, 12, 12);
-      ctx.strokeRect(x, y, 12, 12);
-    }
+  const img = cupImage('libCup');
+  if (img) {
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, w, h);
+    return;
   }
-  // Handles, behind the urn.
-  ctx.lineWidth = 6;
-  for (const dir of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(cx + dir * 26, 66);
-    ctx.bezierCurveTo(cx + dir * 50, 64, cx + dir * 50, 100, cx + dir * 24, 112);
-    ctx.strokeStyle = C.ink;
-    ctx.lineWidth = 10;
-    ctx.stroke();
-    ctx.strokeStyle = '#c9d0da';
-    ctx.lineWidth = 4;
-    ctx.stroke();
-  }
-  ctx.strokeStyle = C.ink;
-  // The urn: a foot, a round body and a rim.
-  ctx.beginPath();
-  ctx.moveTo(cx - 20, h - 58);
-  ctx.lineTo(cx - 8, h - 74);
-  ctx.bezierCurveTo(cx - 40, h - 80, cx - 40, 78, cx - 28, 62);
-  ctx.lineTo(cx + 28, 62);
-  ctx.bezierCurveTo(cx + 40, 78, cx + 40, h - 80, cx + 8, h - 74);
-  ctx.lineTo(cx + 20, h - 58);
-  ctx.closePath();
-  fillStroke(ctx, silver);
-  ctx.beginPath();
-  ctx.ellipse(cx, 62, 30, 7, 0, 0, Math.PI * 2);
-  fillStroke(ctx, silver, 5);
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(cx - 14, 76);
-  ctx.quadraticCurveTo(cx - 22, 96, cx - 12, 114);
-  ctx.stroke();
-  ctx.strokeStyle = C.ink;
-  // The player on the lid, kicking a ball.
-  ctx.beginPath();
-  ctx.moveTo(cx - 8, 58);
-  ctx.lineTo(cx - 4, 40);
-  ctx.lineTo(cx - 12, 32);
-  ctx.lineTo(cx - 2, 28);
-  ctx.lineTo(cx + 10, 22);
-  ctx.lineTo(cx + 6, 36);
-  ctx.lineTo(cx + 16, 50);
-  ctx.lineTo(cx + 8, 54);
-  ctx.lineTo(cx + 2, 44);
-  ctx.lineTo(cx + 2, 58);
-  ctx.closePath();
-  fillStroke(ctx, silver, 4);
-  circle(ctx, cx + 1, 18, 8);
-  fillStroke(ctx, silver, 4);
-  circle(ctx, cx + 22, 52, 6);
-  fillStroke(ctx, '#ffffff', 3.5);
+  ctx.scale(w / 240, h / 300);
+  drawTrophy(ctx, 240, 300);
 }
 
 // Copa Sudamérica: a tall, thin silver vase with a gold band, on a black base.

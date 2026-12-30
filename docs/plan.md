@@ -173,6 +173,8 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
 - [x] En prueba: antes del primer partido en el celular, una mano muestra el joystick, PATEAR y
   DASH y espera a que el jugador haga cada cosa. Al elegir rival ya no queda marcado el mismo
   club, y contra la IA el cartel final dice GANASTE o PERDISTE.
+- [x] En prueba: Copa Libertad con trofeo propio (bocha plateada, base de tres escalones y el TJ
+  arriba) en lugar del que se parecía al real.
 
 ## Ideas para después
 - Controles táctiles para celular.
