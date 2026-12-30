@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { GAME_W, GAME_H, COLORS, PALETTE, FONTS } from '../config.js';
 import { makeTextures } from '../art.js';
-import { titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton, menuBackground, backButton, SHOW_KEY_HINTS } from '../ui.js';
+import { titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton, menuBackground, backButton, SHOW_KEY_HINTS, markMain } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { NATION_BY_ID } from '../cup/nations.js';
 import { flagTexture } from '../cup/flags.js';
@@ -52,7 +52,7 @@ export default class CupDrawScene extends Phaser.Scene {
 
     this.buttons = [
       button(this, CX - 150, BTN_Y, 260, 66, t('draw.shuffle'), () => this.shuffle(), 22),
-      button(this, CX + 150, BTN_Y, 260, 66, t('draw.done'), () => this.done(), 24),
+      markMain(button(this, CX + 150, BTN_Y, 260, 66, t('draw.done'), () => this.done(), 24)),
     ];
     this.buttons.forEach((b, i) => b.zone.on('pointerover', () => this.focusButton(i)));
     uiText(this, CX, GAME_H - 34, t('draw.hint'), 15).setVisible(SHOW_KEY_HINTS);

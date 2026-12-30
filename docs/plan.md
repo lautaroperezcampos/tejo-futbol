@@ -162,6 +162,9 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
   completa como fuente propia (`marca/`).
 - [x] 55. En prueba: titular contra titular siempre que se pueda; el visitante usa la suplente
   solo si las dos titulares se parecen.
+- [x] En prueba: en el calendario, los días de liga van en azul oscuro y los de copa en
+  naranja oscuro (el próximo partido, con marco verde); en el celu, el botón principal de cada
+  pantalla va en verde flúo también en ligas, copas, opciones, pausa y final.
 
 ## Ideas para después
 - Controles táctiles para celular.

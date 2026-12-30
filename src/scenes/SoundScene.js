@@ -3,7 +3,7 @@ import {
   GAME_W, GAME_H, COLORS, PALETTE, FONTS, MOBILE_LAYOUT,
 } from '../config.js';
 import {
-  titleText, uiText, button, centerOnTallScreen, backButton, SHOW_KEY_HINTS,
+  titleText, uiText, button, centerOnTallScreen, backButton, SHOW_KEY_HINTS, markMain,
 } from '../ui.js';
 import {
   sfx, unlockAudio, getChannel, setChannel, isMuted, toggleMute, onVolumeChange,
@@ -81,6 +81,7 @@ export default class SoundScene extends Phaser.Scene {
     this.muteBtn = button(this, CX, y + L.mute.y, w - 100, L.mute.h, '', () => this.pressMute(), L.mute.size);
     this.muteBtn.zone.on('pointerover', () => this.setFocus(MUTE_ROW));
     this.doneBtn = button(this, CX, y + L.done.y, L.done.w, L.done.h, t('common.ready'), () => this.close(), L.done.size);
+    markMain(this.doneBtn);
     this.doneBtn.zone.on('pointerover', () => this.setFocus(DONE_ROW));
     uiText(this, CX, y + h - 28, t('sound.hint'), 14, '#aeb6c6').setVisible(SHOW_KEY_HINTS);
 

@@ -9,7 +9,7 @@ import { t, botLevelName } from '../i18n.js';
 import { makeTextures, kitTexture, matchCrowd, SPRITE_SCALE } from '../art.js';
 import {
   titleText, uiText, ribbon, goTo, wipeIn, optionsButton, openOptions, iconButton, button, bake,
-  drawPlayIcon, drawGearIcon, drawExitIcon, drawPauseIcon, SHOW_KEY_HINTS, fitWidth,
+  drawPlayIcon, drawGearIcon, drawExitIcon, drawPauseIcon, SHOW_KEY_HINTS, fitWidth, MAIN_COLOR,
 } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import {
@@ -1006,7 +1006,7 @@ export default class GameScene extends Phaser.Scene {
 
   friendlyButtons() {
     return [
-      { title: t('game.playAgain'), sub: 'R', color: 0x2fb36c, drawIcon: drawPlayIcon, action: () => this.rematch() },
+      { title: t('game.playAgain'), sub: 'R', color: MAIN_COLOR, drawIcon: drawPlayIcon, action: () => this.rematch() },
       { title: t('game.menu'), sub: 'Esc / B', color: COLORS.p2, drawIcon: drawExitIcon, action: () => goTo(this, 'Menu') },
     ];
   }
@@ -1305,7 +1305,7 @@ export default class GameScene extends Phaser.Scene {
       winner,
       verdict,
       buttons: [
-        { title: t('game.continue'), sub: 'Enter / A', color: 0x2fb36c, drawIcon: drawPlayIcon, action: () => this.leaveMatch() },
+        { title: t('game.continue'), sub: 'Enter / A', color: MAIN_COLOR, drawIcon: drawPlayIcon, action: () => this.leaveMatch() },
       ],
     });
   }
@@ -1372,7 +1372,7 @@ export default class GameScene extends Phaser.Scene {
     const quitLabel = t(this.match ? 'common.quit' : 'game.quitToMenu');
     const quitSub = t(this.match ? 'game.quitMatchSub' : 'game.quitFriendlySub');
     const items = [
-      { title: t('game.resume'), sub: this.mobile ? '' : 'Esc / Start', color: 0x2fb36c, drawIcon: drawPlayIcon, action: () => this.togglePause() },
+      { title: t('game.resume'), sub: this.mobile ? '' : 'Esc / Start', color: MAIN_COLOR, drawIcon: drawPlayIcon, action: () => this.togglePause() },
       { title: t('options.title'), sub: t(this.mobile ? 'game.optionsSubTouch' : 'game.optionsSub'), drawIcon: drawGearIcon, action: () => openOptions(this) },
       { title: quitLabel, sub: quitSub, color: COLORS.p2, drawIcon: drawExitIcon, action: () => this.quitFromPause() },
     ];

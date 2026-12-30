@@ -23,6 +23,13 @@ export function pressFeedback(container, scale = 1, onEnd = null) {
 // show (a tap would leave the button looking selected): buttons only light up while
 // they're being pressed, except the main one of a screen (setPrimary).
 export const SHOW_FOCUS = !MOBILE;
+// The colour of the main icon button of a window. On a PC the lime is for the focus.
+export const MAIN_COLOR = SHOW_FOCUS ? COLORS.green : COLORS.yellow;
+// Lights up the main button of a screen on a phone. On a PC the focus does it.
+export const markMain = (btn) => {
+  if (!SHOW_FOCUS) btn.setPrimary(true);
+  return btn;
+};
 // The lines that explain the keys and joystick buttons ("↑ ↓ elegir · Enter / A ...") make
 // no sense on a touch screen: on a phone they're hidden.
 export const SHOW_KEY_HINTS = !MOBILE;
@@ -437,7 +444,7 @@ export function iconButton(scene, x, y, w, h, { title, sub = '', color = COLORS.
   let pressed = false;
 
   const draw = () => {
-    const on = pressed || (SHOW_FOCUS && focused);
+    const on = pressed || color === COLORS.yellow || (SHOW_FOCUS && focused);
     bg.clear();
     bg.fillStyle(COLORS.ink, 1);
     bg.fillRoundedRect(-w / 2, -h / 2 + 6, w, h, 20);
@@ -449,7 +456,7 @@ export function iconButton(scene, x, y, w, h, { title, sub = '', color = COLORS.
     bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 20);
     label.setColor(on ? PALETTE.ink : PALETTE.white).setStroke(PALETTE.ink, on ? 0 : 6);
     subText.setColor(on ? PALETTE.ink : PALETTE.white).setStroke(PALETTE.ink, on ? 0 : 4);
-    if (!pressed) container.setScale(on ? 1.04 : 1);
+    if (!pressed) container.setScale(SHOW_FOCUS && focused ? 1.04 : 1);
   };
   const setActive = (on) => {
     focused = on;

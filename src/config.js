@@ -176,6 +176,8 @@ export const PALETTE = {
   green: '#2f9e5b',
   gold: '#ffc42e', // the marks of the first places in the tables
   cyan: '#6fb4ff',
+  league: '#1f3f94', // the calendar: league days in dark blue...
+  cup: '#c2560a', // ...and international cup days in dark orange
   white: '#ffffff',
   titleFill: '#ffffff',
   p1: '#4a7dff',

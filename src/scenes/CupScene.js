@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { GAME_W, GAME_H, COLORS, PALETTE, FONTS } from '../config.js';
 import { makeTextures } from '../art.js';
 import { flagTexture } from '../cup/flags.js';
-import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground, backButton, SHOW_KEY_HINTS, confirmWindow } from '../ui.js';
+import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground, backButton, SHOW_KEY_HINTS, markMain, confirmWindow } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { matchKits } from '../league/teams.js';
 import { NATION_BY_ID } from '../cup/nations.js';
@@ -240,6 +240,7 @@ export default class CupScene extends Phaser.Scene {
       const main = button(this, 610, btnY, 320, BTN_H, label, () => this.mainAction(), 26);
       items.push([main, () => this.mainAction()]);
     }
+    markMain(items[items.length - 1][0]);
     this.footer = items.map(([btn, action]) => ({ btn, action }));
     this.footer.forEach((item, i) => item.btn.zone.on('pointerover', () => this.focusFooter(i)));
     this.focusFooter(this.footer.length - 1, true);

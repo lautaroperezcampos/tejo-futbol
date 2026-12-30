@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { GAME_W, GAME_H, COLORS, STUDIO_LOGO, MOBILE_LAYOUT } from '../config.js';
 import {
   titleText, uiText, button, iconButton, controlsPanel, creditsPanel, openSoundPanel, drawGamepadIcon,
-  drawSpeakerIcon, drawGlobeIcon, drawStarIcon, centerOnTallScreen, backButton, SHOW_KEY_HINTS,
+  drawSpeakerIcon, drawGlobeIcon, drawStarIcon, centerOnTallScreen, backButton, SHOW_KEY_HINTS, markMain,
 } from '../ui.js';
 import { MOBILE, SCREEN_H } from '../mobile.js';
 import {
@@ -84,6 +84,7 @@ export default class OptionsScene extends Phaser.Scene {
       title: t('options.credits'), sub: t('options.credits.sub'), drawIcon: drawStarIcon,
     }, () => this.press(CREDITS));
     const done = button(this, CX, rowY(DONE) - 7 * G, 240 * G, 62 * G, t('common.ready'), () => this.press(DONE), Math.round(26 * G));
+    markMain(done);
     this.items = [controls, sound, language, credits, done].filter(Boolean);
     this.items.forEach((item, i) => item.zone.on('pointerover', () => this.setFocus(i)));
     uiText(this, CX, y + h - 26, t('options.hint'), 14, '#aeb6c6').setVisible(SHOW_KEY_HINTS);

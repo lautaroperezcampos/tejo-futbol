@@ -21,7 +21,7 @@ const GRID = { x: 40, y: tallY(232), w: GAME_W - 80, rowH: 90 * STRETCH, gap: 6 
 const CELL_W = GRID.w / 7;
 const DETAIL = { x: 40, y: tallY(822), w: GAME_W - 80, h: 142 * STRETCH };
 const BUTTON_Y = tallY(1040);
-const COMP_COLOR = { league: COLORS.purple, cup: 0x1277c9 };
+const COMP_COLOR = { league: COLORS.league, cup: COLORS.cup };
 
 const monthOf = (date) => {
   const d = new Date(date);
@@ -156,15 +156,21 @@ export default class CalendarScene extends Phaser.Scene {
     g.fillStyle(e ? COLORS.ink : 0xffffff, e ? 1 : 0.07);
     g.fillRoundedRect(x, y, w, h, 12);
     if (e) {
-      g.fillStyle(e.next ? COLORS.yellow : COMP_COLOR[e.comp], e.tbd ? 0.4 : 1);
-      g.fillRoundedRect(x + 3, y + 3, w - 6, h - 6, 10);
+      // The next match has a lime frame around its competition's colour.
+      if (e.next) {
+        g.fillStyle(COLORS.yellow, 1);
+        g.fillRoundedRect(x + 3, y + 3, w - 6, h - 6, 10);
+      }
+      const inset = e.next ? 9 : 3;
+      g.fillStyle(COMP_COLOR[e.comp], e.tbd ? 0.4 : 1);
+      g.fillRoundedRect(x + inset, y + inset, w - inset * 2, h - inset * 2, e.next ? 6 : 10);
       if (selected) {
         g.lineStyle(5, 0xffffff, 1);
         g.strokeRoundedRect(x + 1, y + 1, w - 2, h - 2, 12);
       }
     }
-    const dayColor = e?.next ? PALETTE.ink : e ? PALETTE.white : '#8a92a3';
-    add(uiText(this, x + 9, y + 15 * GROW, String(day), F(14), dayColor).setOrigin(0, 0.5).setStroke(PALETTE.ink, e?.next ? 0 : 3));
+    const dayColor = e ? PALETTE.white : '#8a92a3';
+    add(uiText(this, x + (e?.next ? 13 : 9), y + (e?.next ? 19 : 15) * GROW, String(day), F(14), dayColor).setOrigin(0, 0.5).setStroke(PALETTE.ink, 3));
     if (!e) return;
 
     const cx = x + w / 2;
@@ -177,9 +183,9 @@ export default class CalendarScene extends Phaser.Scene {
       const barH = h * 0.27;
       const top = y + h - barH - 5;
       g.fillStyle(e.played ? OUTCOME[e.outcome].color : COLORS.ink, e.played ? 1 : 0.75);
-      g.fillRoundedRect(x + 6, top, w - 12, barH, 7);
+      g.fillRoundedRect(x + (e.next ? 12 : 6), top - (e.next ? 6 : 0), w - (e.next ? 24 : 12), barH, 7);
       const label = e.played ? `${e.userIsHome ? e.hg : e.ag} - ${e.userIsHome ? e.ag : e.hg}` : TEAM_BY_ID[e.rival].short;
-      const text = uiText(this, cx, top + barH / 2, label, F(e.played ? 17 : 13), e.played ? PALETTE.ink : PALETTE.white);
+      const text = uiText(this, cx, top - (e.next ? 6 : 0) + barH / 2, label, F(e.played ? 17 : 13), e.played ? PALETTE.ink : PALETTE.white);
       if (e.played) text.setStroke(PALETTE.ink, 0);
       add(fit(text, w - 18));
     }
