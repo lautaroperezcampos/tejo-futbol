@@ -8,7 +8,7 @@ import {
 import { t, botLevelName } from '../i18n.js';
 import { makeTextures, kitTexture, matchCrowd, SPRITE_SCALE } from '../art.js';
 import {
-  titleText, uiText, ribbon, goTo, wipeIn, optionsButton, openOptions, iconButton, button, bake,
+  titleText, uiText, titlePlate, goTo, wipeIn, optionsButton, openOptions, iconButton, button, bake,
   drawPlayIcon, drawGearIcon, drawExitIcon, drawPauseIcon, SHOW_KEY_HINTS, fitWidth, MAIN_COLOR,
 } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
@@ -1173,7 +1173,7 @@ export default class GameScene extends Phaser.Scene {
   classicIntro() {
     const parts = this.asUI(() => [
       titleText(this, CENTER_X, MID_Y - 50, t('game.classic'), 92, PALETTE.yellow).setDepth(11),
-      ribbon(this, CENTER_X, MID_Y + 40, `${this.p1Name}  vs  ${this.p2Name}`, 460, 56).setDepth(11),
+      titlePlate(this, CENTER_X, MID_Y + 44, `${this.p1Name}  vs  ${this.p2Name}`).setDepth(11),
     ]);
     parts.forEach((part) => part.setScale(0.2));
     this.tweens.add({ targets: parts, scale: 1, duration: 380, ease: 'Back.Out' });
@@ -1370,10 +1370,10 @@ export default class GameScene extends Phaser.Scene {
     }
 
     const quitLabel = t(this.match ? 'common.quit' : 'game.quitToMenu');
-    const quitSub = t(this.match ? 'game.quitMatchSub' : 'game.quitFriendlySub');
+    const quitSub = this.match ? t('game.quitMatchSub') : '';
     const items = [
       { title: t('game.resume'), sub: this.mobile ? '' : 'Esc / Start', color: MAIN_COLOR, drawIcon: drawPlayIcon, action: () => this.togglePause() },
-      { title: t('options.title'), sub: t(this.mobile ? 'game.optionsSubTouch' : 'game.optionsSub'), drawIcon: drawGearIcon, action: () => openOptions(this) },
+      { title: t('options.title'), sub: this.mobile ? '' : 'O / Y', drawIcon: drawGearIcon, action: () => openOptions(this) },
       { title: quitLabel, sub: quitSub, color: COLORS.p2, drawIcon: drawExitIcon, action: () => this.quitFromPause() },
     ];
     this.pauseButtons = items.map((item, i) => {
@@ -1450,7 +1450,7 @@ export default class GameScene extends Phaser.Scene {
     }
     const banner = this.asUI(() => {
       const big = titleText(this, 0, -40, title, 96);
-      const band = ribbon(this, 0, 50, subtitle, 380, 56);
+      const band = titlePlate(this, 0, 68, subtitle);
       return this.add.container(CENTER_X, MID_Y, [band, big]).setDepth(10).setScale(0.2);
     });
     this.banner = banner;

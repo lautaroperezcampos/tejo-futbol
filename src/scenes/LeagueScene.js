@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { GAME_W, GAME_H, COLORS, PALETTE, FONTS, LEAGUE, LEAGUE_B } from '../config.js';
 import { makeTextures, kitTexture } from '../art.js';
-import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground, backButton, SHOW_KEY_HINTS, markMain, confirmWindow, growWindow } from '../ui.js';
+import { titleText, uiText, titlePlate, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground, backButton, SHOW_KEY_HINTS, markMain, confirmWindow, growWindow } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { TEAM_BY_ID, matchKits } from '../league/teams.js';
 import {
@@ -220,10 +220,8 @@ export default class LeagueScene extends Phaser.Scene {
       // Another country's league: its name with the flag.
       const nation = NATION_BY_ID[WORLD_LEAGUE_BY_ID[this.league.country].nation];
       const title = t('league.worldTitle', { country: nation.short });
-      const w = Math.max(380, title.length * 22 + 110);
-      ribbon(this, CX + 26, tallY(58), title, w, 54);
-      this.add.image(CX + 26 - w / 2 - 30, tallY(58), flagTexture(this, nation.id)).setScale(0.36).setDepth(1);
-    } else ribbon(this, CX, tallY(58), t(this.b ? 'leagueB.title' : 'league.title'), 380, 54);
+      titlePlate(this, CX, tallY(56), title, { flag: flagTexture(this, nation.id) });
+    } else titlePlate(this, CX, tallY(56), t(this.b ? 'leagueB.title' : 'league.title'));
     const level = levelLabel(this.league.difficulty ?? 'medium')
       + (this.league.hazards ? `  ·  ${t('common.powerups')}` : '');
     let subtitle;
@@ -284,7 +282,7 @@ export default class LeagueScene extends Phaser.Scene {
       uiText(this, CX + 215, rowY, away.short, FS(22)).setOrigin(1, 0.5);
       this.add.image(CX + 250, rowY, kitTexture(this, kits.away, '9')).setScale(0.38 * GROW);
     } else if (!isFinished(l)) {
-      uiText(this, CX, tallY(920), t(l.userDone ? 'leagueB.promotedGoesOn' : 'league.goesOn'), FS(17), PALETTE.yellow);
+      uiText(this, CX, tallY(920), t(l.userDone ? 'leagueB.promoted' : 'cup.out'), FS(24), PALETTE.yellow);
     }
 
     // Footer buttons, left to right. Arrows / joystick move the yellow highlight and
@@ -507,7 +505,7 @@ export default class LeagueScene extends Phaser.Scene {
 
   // One zone's table. Marks on the left: in Primera green for the playoffs; in the B gold
   // for the final, green for the reducido and red for the relegation places.
-  // opts (the other countries' leagues): title, rows, legend, mark(i, count), cut (where the
+  // opts (the other countries' leagues): title, rows, mark(i, count), cut (where the
   // white line goes, or null) and prev (whether to show the ▲ ▼).
   renderTable(zone, opts = {}) {
     const add = (obj) => this.content.add(obj);
@@ -519,8 +517,7 @@ export default class LeagueScene extends Phaser.Scene {
     const rows = opts.rows ?? standings(this.league, zone);
     const prev = opts.prev === false ? null : this.league.prevPositions;
     const cut = 'cut' in opts ? opts.cut : this.b ? LEAGUE_B.reducidoTo : LEAGUE.qualifiers;
-    // A second line under the table (the continental cups' places) takes a bit of room.
-    const ROW_H = Math.min(ROW_MAX, Math.floor((BODY_BOTTOM - (opts.legend2 ? 62 : 40) * GROW - TABLE_TOP) / (rows.length + 1)));
+    const ROW_H = Math.min(ROW_MAX, Math.floor((BODY_BOTTOM - 12 * GROW - TABLE_TOP) / (rows.length + 1)));
 
     g.fillStyle(COLORS.ink, 0.92);
     g.fillRoundedRect(x0 - 6, TABLE_TOP - 6, w + 12, ROW_H * (rows.length + 1) + 16, 18);
@@ -573,8 +570,6 @@ export default class LeagueScene extends Phaser.Scene {
         add(this.add.text(cx, cy, String(stats[k]), style).setOrigin(0.5));
       });
     });
-    add(uiText(this, CX, TABLE_TOP + ROW_H * (rows.length + 1) + 26 * GROW, opts.legend ?? t(this.b ? 'leagueB.legend' : 'league.legend'), FS(15), '#aeb6c6'));
-    if (opts.legend2) add(uiText(this, CX, TABLE_TOP + ROW_H * (rows.length + 1) + 50 * GROW, opts.legend2, FS(15), PALETTE.cyan));
   }
 
   // The places for the continental cups (WORLD_RULES spots): cyan for the big one, pink for
@@ -585,7 +580,6 @@ export default class LeagueScene extends Phaser.Scene {
     const [[a, n], [b, m]] = spots;
     return {
       cupMark: (i) => (i < n ? COLORS.cyan : i < n + m ? COLORS.pink : null),
-      legend2: t('world.legend.cups', { a: t(`clubCup.${a}`), n, b: t(`clubCup.${b}`), from: n + 1, to: n + m }),
     };
   }
 
@@ -599,7 +593,7 @@ export default class LeagueScene extends Phaser.Scene {
     if (view === 'annual') {
       const uru = system === 'uruguay';
       this.renderTable('A', {
-        title: t('world.annual'), rows: annualStandings(l), legend: t(uru ? 'world.legend.annual' : 'world.legend.annualCups'),
+        title: t('world.annual'), rows: annualStandings(l),
         cut: uru ? 1 : null, prev: false, mark: (i) => (uru && i === 0 ? 0x3dd68c : null), ...this.cupSpots(),
       });
       return;
@@ -609,7 +603,7 @@ export default class LeagueScene extends Phaser.Scene {
       const g = view.slice(2);
       this.renderTable('A', {
         title: t('world.group', { g }), rows: phaseStandings(l, index, phases[index].groups[g]),
-        legend: t('world.legend.colGroups'), cut: 1, mark: gold, prev: currentPhase(l) === phases[index],
+        cut: 1, mark: gold, prev: currentPhase(l) === phases[index],
       });
       return;
     }
@@ -618,7 +612,6 @@ export default class LeagueScene extends Phaser.Scene {
     const opts = {
       title: t(phase.key === 'regular' ? 'league.table' : `world.phase.${phase.key}`),
       rows: phaseStandings(l, index), cut: null, mark: gold, prev: currentPhase(l) === phase,
-      legend: t('league.worldLegend'),
     };
     const rules = worldRules(l);
     if (system === 'double') {
@@ -629,15 +622,9 @@ export default class LeagueScene extends Phaser.Scene {
         if (rules.playoff && i === count - n - 1) return 0xff9f1a;
         return null;
       };
-      opts.legend = rules.playoff
-        ? t('world.legend.doublePlayoff', { n, pos: opts.rows.length - n })
-        : t('world.legend.double', { n });
-    } else if (system === 'ac') opts.legend = t('world.legend.ac');
-    else if (system === 'uruguay') opts.legend = t('world.legend.uru');
-    else if (system === 'colombia') {
+    } else if (system === 'colombia') {
       opts.cut = rules.qualifiers;
       opts.mark = (i) => (i < rules.qualifiers ? 0x3dd68c : null);
-      opts.legend = t('world.legend.colRegular');
     }
     // The table that decides the continental cups (Uruguay and Paraguay: the year's one).
     if (system === 'double' || (system === 'colombia' && index === 0)) Object.assign(opts, this.cupSpots());
@@ -738,7 +725,7 @@ export default class LeagueScene extends Phaser.Scene {
       const heading = titleText(this, CX, tallY(640), title, this.b ? 72 : 100);
       if (heading.width > GAME_W - 60) heading.setScale((GAME_W - 60) / heading.width);
       add(heading);
-      add(ribbon(this, CX, tallY(735), this.user.short, 380, 56));
+      add(titlePlate(this, CX, tallY(735), this.user.short));
       add(uiText(this, CX, tallY(820), t('league.wonStats', { pts: mine.pts, wins: mine.pg, gd: `${mine.dg > 0 ? '+' : ''}${mine.dg}` }), 24, PALETTE.yellow));
       sfx.win();
       this.time.addEvent({ delay: 700, repeat: 4, callback: () => this.confetti() });
@@ -751,7 +738,7 @@ export default class LeagueScene extends Phaser.Scene {
       const text = titleText(this, CX, tallY(640), heading, two ? 44 : champion.short.length > 9 ? 52 : 64);
       if (text.width > GAME_W - 40) text.setScale((GAME_W - 40) / text.width);
       add(text);
-      add(ribbon(this, CX, tallY(735), this.userFinish(), 560, 56));
+      add(titlePlate(this, CX, tallY(735), this.userFinish()));
       add(uiText(this, CX, tallY(820), t('common.nextTime'), 24, PALETTE.yellow));
     }
   }

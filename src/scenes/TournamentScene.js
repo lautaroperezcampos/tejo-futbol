@@ -154,7 +154,7 @@ export default class TournamentScene extends CupScene {
     const title = c.format === 'swiss' ? t('tour.leaguePhase') : t('league.table');
     add(uiText(this, CX, TOP + 4, title, 24));
     const top = TOP + 30;
-    const rowH = Math.min(40 * STRETCH, Math.floor((BOTTOM - top - 30) / (PER_PAGE + 1)));
+    const rowH = Math.min(40 * STRETCH, Math.floor((BOTTOM - top - 12) / (PER_PAGE + 1)));
     const x0 = 30;
     const w = GAME_W - 60;
     const g = add(this.add.graphics());
@@ -194,8 +194,6 @@ export default class TournamentScene extends CupScene {
         add(this.add.text(x, cy, String(stats[k]), style).setOrigin(0.5));
       });
     });
-    const legend = c.format === 'swiss' ? t('tour.legendSwiss') : t('tour.legendLeague');
-    add(uiText(this, CX, top + rowH * (rows.length + 1) + 22, legend, 15, '#aeb6c6'));
   }
 
   // How far the user got: the league formats say the position.

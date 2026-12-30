@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { GAME_W, GAME_H, COLORS, PALETTE, WIN_GOALS, FRIENDLY_LENGTHS, PITCHES, WORLD_RULES } from '../config.js';
+import { GAME_W, GAME_H, COLORS, PALETTE, WIN_GOALS, FRIENDLY_LENGTHS, PITCHES } from '../config.js';
 import { makeTextures, kitTexture } from '../art.js';
 import {
   titleText, uiText, button, goTo, wipeIn, playMenuMusic, optionsButton, sportsCard, levelBadge, levelOf, starsOf, menuBackground,
@@ -37,14 +37,6 @@ const CHOOSE = { y: tallY(1030), w: 540 * GROW, h: 86 * GROW, font: Math.round(3
 const TYPES = ['clubs', 'nations'];
 const TYPE_TABS = { x: CX + (GROW > 1 ? 48 : 0), y: CARD.y + 38 * GROW, w: Math.round(190 * GROW), h: Math.round(44 * GROW), gap: 10, fontSize: Math.round(20 * GROW) };
 const FLAG = { x: CX - (GROW > 1 ? 264 : 232), y: tallY(372) + 6 * GROW, scale: 0.46 * Math.min(GROW, 1.1), thumb: 0.26, perRow: 8, step: 90 };
-
-// One line under the stars, by how strong the club is (the giants abroad aren't Argentine).
-function tagline(strength, country = 'ARG') {
-  if (strength >= 0.9) return t(country === 'ARG' ? 'team.tag1' : 'team.tag1Abroad');
-  if (strength >= 0.75) return t('team.tag2');
-  if (strength >= 0.55) return t('team.tag3');
-  return t('team.tag4');
-}
 
 // FIFA-style club picker (same look as the cup's NationSelectScene): a big card with the
 // selected club (home and away kits, level, stars) and a strip with the kits below.
@@ -123,7 +115,6 @@ export default class TeamSelectScene extends Phaser.Scene {
     menuBackground(this, 0.6);
 
     this.titleTxt = titleText(this, CX, tallY(72), '', Math.round(50 * GROW));
-    this.subTxt = uiText(this, CX, tallY(132), '', Math.round(19 * GROW), PALETTE.yellow);
     optionsButton(this, GAME_W - 48, tallY(48));
     backButton(this, () => { if (!this.setup) this.back(); });
 
@@ -289,23 +280,13 @@ export default class TeamSelectScene extends Phaser.Scene {
     this.showKits(); // after player 1 picks, the kits shown are the rival's
     if (this.purpose !== 'friendly') {
       this.titleTxt.setText(t('team.title.league'));
-      const sub = {
-        leagueB: 'team.sub.leagueB', lib: 'team.sub.clubCup', sud: 'team.sub.clubCup', ucl: 'team.sub.clubCup', uel: 'team.sub.clubCup', career: 'team.sub.career',
-      }[this.purpose] ?? 'team.sub.league';
-      const n = this.purpose === 'leagueWorld' ? this.teams.length : 0;
-      this.subTxt.setText(this.purpose === 'leagueWorld'
-        ? t(`world.short.${WORLD_RULES[this.country].system}`, { n })
-        : t(sub, { cup: t(`clubCup.${this.purpose}`) }));
       return;
     }
     const vsBot = this.friendly.mode === 'bot';
     if (this.picks.length === 0) {
       this.titleTxt.setText(t('team.title.p1'));
-      this.subTxt.setText(t(vsBot ? 'team.sub.p1.bot' : 'team.sub.p1.pvp'));
     } else {
       this.titleTxt.setText(t(vsBot ? 'team.title.rival' : 'team.title.p2'));
-      // On a phone the back button (not Esc) changes player 1's club.
-      this.subTxt.setText(t(SHOW_KEY_HINTS ? 'team.sub.p2' : 'team.sub.p2.touch', { team: this.picks[0].short }));
     }
   }
 
@@ -344,17 +325,15 @@ export default class TeamSelectScene extends Phaser.Scene {
     this.counter.setText(`${this.index + 1} / ${this.teams.length}`);
 
     this.showKits();
-    // Clubs go by their code (no real names); the city goes with the tagline.
+    // Clubs go by their code (no real names); the city goes under the stars.
     const name = team.short.toUpperCase();
     this.nameText.setText(name).setFontSize(name.length > 12 ? 42 : 50);
     this.starsText.setText(starsOf(team.strength));
     const nation = this.type === 'nations';
     this.flag.setVisible(nation);
     if (nation) this.flag.setTexture(flagTexture(this, team.id));
-    const cups = team.titles ? `${t('nation.worldCups')}: ${team.titles}` : t('nation.noCups');
-    const line = nation ? cups : tagline(team.strength, team.country);
-    this.tagText.setText(team.city ? `${team.city.toUpperCase()}  ·  ${line}` : line);
-    this.tagText.setScale(Math.min(1, (CARD.w - 40) / this.tagText.width));
+    this.tagText.setText(nation ? (team.titles ? `${t('nation.worldCups')}: ${team.titles}` : '') : team.city.toUpperCase());
+    this.tagText.setScale(Math.min(1, (CARD.w - 40) / Math.max(1, this.tagText.width)));
     this.badge.setLevel(levelOf(team.strength));
     this.chooseBtn.container.list[1].setText(t('common.choose', { team: team.short }));
 
@@ -442,7 +421,6 @@ export default class TeamSelectScene extends Phaser.Scene {
       const team = this.teams[index];
       this.openSetup({
         icons: [{ texture: kitTexture(this, team.home, '10'), scale: 0.55 }],
-        subtitle: t('team.careerSetup', { team: team.short }),
         difficulty: 'medium',
         onStart: ({ difficulty, hazards }) => {
           newCareer(team.id, difficulty, hazards);
@@ -457,7 +435,6 @@ export default class TeamSelectScene extends Phaser.Scene {
       const kind = this.purpose;
       this.openSetup({
         icons: [{ texture: kitTexture(this, team.home, '10'), scale: 0.55 }],
-        subtitle: t('team.clubCupSetup', { team: team.short, cup: t(`clubCup.${kind}`) }),
         difficulty: 'medium',
         onStart: ({ difficulty, hazards }) => {
           saveClubCup(newClubCup(kind, team.id, { difficulty, hazards }));
@@ -472,7 +449,6 @@ export default class TeamSelectScene extends Phaser.Scene {
       const kind = this.purpose;
       this.openSetup({
         icons: [{ texture: kitTexture(this, team.home, '10'), scale: 0.55 }],
-        subtitle: t('team.euroCupSetup', { team: team.short, cup: t(`clubCup.${kind}`) }),
         difficulty: 'medium',
         onStart: ({ difficulty, hazards }) => {
           saveTournament(newTournament({ kind, userId: team.id, difficulty, hazards }));
@@ -486,7 +462,6 @@ export default class TeamSelectScene extends Phaser.Scene {
       const team = this.teams[index];
       this.openSetup({
         icons: [{ texture: kitTexture(this, team.home, '10'), scale: 0.55 }],
-        subtitle: t('team.leagueSetup', { team: team.short }),
         difficulty: 'medium',
         onStart: ({ difficulty, hazards }) => {
           if (this.purpose === 'leagueWorld') {
@@ -555,7 +530,6 @@ export default class TeamSelectScene extends Phaser.Scene {
         { texture: kitTexture(this, kits.home, '10'), scale: 0.55 },
         { texture: kitTexture(this, kits.away, '9'), scale: 0.55 },
       ],
-      subtitle: `${t1.short} vs ${t2.short}${vsBot ? ' (bot)' : ''}`,
       difficulty: vsBot ? this.friendly.level : null,
       rememberBotLevel: true,
       onStart: ({ difficulty, hazards, p1Side, length, pitch }) => {

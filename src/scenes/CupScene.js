@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { GAME_W, GAME_H, COLORS, PALETTE, FONTS } from '../config.js';
 import { makeTextures } from '../art.js';
 import { flagTexture } from '../cup/flags.js';
-import { titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground, backButton, SHOW_KEY_HINTS, markMain, confirmWindow } from '../ui.js';
+import { titleText, uiText, titlePlate, button, goTo, wipeIn, playMenuMusic, optionsButton, levelLabel, menuBackground, backButton, SHOW_KEY_HINTS, markMain, confirmWindow } from '../ui.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { matchKits } from '../league/teams.js';
 import { NATION_BY_ID } from '../cup/nations.js';
@@ -188,7 +188,7 @@ export default class CupScene extends Phaser.Scene {
 
   drawHeader() {
     const c = this.cup;
-    ribbon(this, CX, tallY(56), this.title(), 400, 52);
+    titlePlate(this, CX, tallY(56), this.title());
     const extras = `${levelLabel(c.difficulty)}${c.hazards ? `  ·  ${t('common.powerups')}` : ''}`;
     const status = c.eliminated && !this.logic.isFinished(c) ? t('cup.out') : this.logic.stageLabel(c);
     uiText(this, CX, tallY(116), `${status}  ·  ${this.user.short}  ·  ${extras}`, FS(19), PALETTE.yellow);
@@ -216,7 +216,7 @@ export default class CupScene extends Phaser.Scene {
       uiText(this, CX + 218, rowY, away.short, FS(22)).setOrigin(1, 0.5);
       this.icon(CX + 268, rowY, away.id, 0.24 * GROW);
     } else if (c.eliminated && !this.logic.isFinished(c)) {
-      uiText(this, CX, tallY(920), t('cup.goesOn'), FS(17), PALETTE.yellow);
+      uiText(this, CX, tallY(920), t('cup.out'), FS(24), PALETTE.yellow);
     } else if (this.resting) {
       uiText(this, CX, tallY(920), t('tour.resting'), FS(17), PALETTE.yellow);
     }
@@ -392,8 +392,6 @@ export default class CupScene extends Phaser.Scene {
         }).setOrigin(1, 0.5));
       });
     });
-    const note = t(thirdsGo ? 'cup.noteThirds' : 'cup.note');
-    this.add2(uiText(this, CX, BODY_BOTTOM + 8, note, 15, '#aeb6c6'));
   }
 
   // The current knockout round (or the final, once the cup is over).
@@ -409,7 +407,6 @@ export default class CupScene extends Phaser.Scene {
     const c = this.cup;
     this.add2(uiText(this, CX, BODY_TOP + 8, t('clubCup.prelim'), 24));
     this.matchList(c.prelim.map((m) => ({ a: m.a, b: m.b, ag: m.ag, bg: m.bg, pens: m.pens, winner: m.winner })), BODY_TOP + 44);
-    if (!c.prelim.some((m) => m.pens)) this.add2(uiText(this, CX, BODY_BOTTOM + 8, t('clubCup.prelimNote'), 15, '#aeb6c6'));
   }
 
   // Home-and-away round (club cups) whose first leg is played and second isn't: its ties,
@@ -500,13 +497,13 @@ export default class CupScene extends Phaser.Scene {
 
     if (won) {
       this.add2(titleText(this, CX, tallY(630), t('common.champion'), 100));
-      this.add2(ribbon(this, CX, tallY(725), this.user.short, 380, 56));
+      this.add2(titlePlate(this, CX, tallY(725), this.user.short));
       this.add2(uiText(this, CX, tallY(805), this.wonText(), 26, PALETTE.yellow));
       sfx.win();
       this.time.addEvent({ delay: 700, repeat: 4, callback: () => this.confetti() });
     } else {
       this.add2(titleText(this, CX, tallY(630), t('common.championOf', { team: champion.short }), champion.short.length > 9 ? 52 : 64));
-      this.add2(ribbon(this, CX, tallY(725), `${this.user.short}: ${this.userFinish()}`, 520, 56));
+      this.add2(titlePlate(this, CX, tallY(725), `${this.user.short}: ${this.userFinish()}`));
       this.add2(uiText(this, CX, tallY(805), t('common.nextTime'), 24, PALETTE.yellow));
     }
   }

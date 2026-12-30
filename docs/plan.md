@@ -165,6 +165,9 @@ de temporadas que había hecho Fer está en el commit 44650a2 (`src/career/caree
 - [x] En prueba: en el calendario, los días de liga van en azul oscuro y los de copa en
   naranja oscuro (el próximo partido, con marco verde); en el celu, el botón principal de cada
   pantalla va en verde flúo también en ligas, copas, opciones, pausa y final.
+- [x] En prueba: los títulos van en una placa como la del logo (sin la cinta de banderín), más
+  grandes; se sacaron los textos de explicación de todo el juego; las decisiones de cómo se ve
+  están en `docs/apartado-visual.md`.
 
 ## Ideas para después
 - Controles táctiles para celular.

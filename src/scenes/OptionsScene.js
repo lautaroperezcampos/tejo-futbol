@@ -72,16 +72,16 @@ export default class OptionsScene extends Phaser.Scene {
 
     const rowY = (i) => y + (175 + i * 110) * G;
     const controls = MOBILE ? null : iconButton(this, CX, rowY(CONTROLS), w - 90, 92 * G, {
-      title: t('options.controls'), sub: t('options.controls.sub'), drawIcon: drawGamepadIcon,
+      title: t('options.controls'), drawIcon: drawGamepadIcon,
     }, () => this.press(CONTROLS));
     const sound = iconButton(this, CX, rowY(SOUND), w - 90, 92 * G, {
-      title: t('options.sound'), sub: this.soundSummary(), drawIcon: (icon) => drawSpeakerIcon(icon, iconLevel()),
+      title: t('options.sound'), drawIcon: (icon) => drawSpeakerIcon(icon, iconLevel()),
     }, () => this.press(SOUND));
     const language = iconButton(this, CX, rowY(LANGUAGE), w - 90, 92 * G, {
       title: t('options.language'), sub: this.languageSummary(), drawIcon: drawGlobeIcon,
     }, () => this.press(LANGUAGE));
     const credits = iconButton(this, CX, rowY(CREDITS), w - 90, 92 * G, {
-      title: t('options.credits'), sub: t('options.credits.sub'), drawIcon: drawStarIcon,
+      title: t('options.credits'), drawIcon: drawStarIcon,
     }, () => this.press(CREDITS));
     const done = button(this, CX, rowY(DONE) - 7 * G, 240 * G, 62 * G, t('common.ready'), () => this.press(DONE), Math.round(26 * G));
     markMain(done);
@@ -89,11 +89,10 @@ export default class OptionsScene extends Phaser.Scene {
     this.items.forEach((item, i) => item.zone.on('pointerover', () => this.setFocus(i)));
     uiText(this, CX, y + h - 26, t('options.hint'), 14, '#aeb6c6').setVisible(SHOW_KEY_HINTS);
 
-    // The sound row shows the current levels, also after changing them in the sound panel.
+    // The sound icon follows the volume, also after changing it in the sound panel.
     const stop = onVolumeChange(() => {
       sound.icon.clear();
       drawSpeakerIcon(sound.icon, iconLevel());
-      sound.setLabel(t('options.sound'), this.soundSummary());
     });
     this.events.once('shutdown', stop);
 
@@ -119,12 +118,6 @@ export default class OptionsScene extends Phaser.Scene {
     padMenu(this, onKey);
 
     this.setFocus(this.focus, true);
-  }
-
-  soundSummary() {
-    if (isMuted()) return t('options.sound.muted');
-    const pct = (ch) => `${Math.round(getChannel(ch) * 100)} %`;
-    return t('options.sound.summary', { music: pct('music'), crowd: pct('crowd'), sfx: pct('sfx') });
   }
 
   languageSummary() {

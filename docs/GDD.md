@@ -409,7 +409,7 @@ juega por primera vez pueda ganar:
   pasto verde lima con franjas, tribuna con público de colores y carteles de publicidad.
 - Jugadores tipo dibujo animado con sombra, brillo y número (azul 10, rojo 9).
 - Pelota clásica blanca y negra que gira, con estela cuando va rápida.
-- Efectos: explosión amarilla en cada patada, cartel "¡GOLAZO!" con cinta violeta y
+- Efectos: explosión amarilla en cada patada, cartel "¡GOLAZO!" con placa negra y
   papelitos en cada gol.
 - Fuentes: Bungee (títulos) y Rubik (textos).
 - Sonidos simples generados por el navegador: rebote, patada, gol y victoria.

@@ -7,6 +7,8 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
 **Phaser 4** y **Vite**, en JavaScript (ES modules). Se publica en **Vercel**.
 
 - Diseño del juego: `docs/GDD.md` (leerlo antes de cambiar reglas).
+- Apartado visual (colores, letras, títulos, qué textos no van y por qué):
+  `docs/apartado-visual.md` (leerlo antes de cambiar una pantalla).
 - Plan de implementación y estado de cada paso: `docs/plan.md`.
 
 ## Comandos
@@ -55,7 +57,7 @@ Juego de fútbol 1 vs 1 en cancha vertical (mezcla de Pong, Haxball y tejo) hech
   Los colores salen de `PALETTE` (paleta "noche de cancha"): `yellow` es el verde flúo que
   resalta y `purple` / `purpleDark` los grises de botones y paneles (conservan el nombre de
   la paleta anterior). Sobre el verde flúo, los textos van en `ink` y sin contorno.
-- `src/ui.js` — textos con contorno, la cinta violeta de los carteles y el botón de
+- `src/ui.js` — textos con contorno, la placa negra de los títulos (`titlePlate`, medidas en `PLATE`) y el botón de
   opciones (`optionsButton`, engranaje arriba a la derecha en cada pantalla; también con
   la tecla O, y la M silencia todo). `openOptions(scene)` abre las opciones,
   `openSoundPanel(scene)` el sonido y `controlsPanel` el panel de controles. También

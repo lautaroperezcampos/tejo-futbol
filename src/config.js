@@ -214,6 +214,11 @@ export const COLORS = Object.fromEntries(
   Object.entries(PALETTE).map(([k, v]) => [k, parseInt(v.slice(1), 16)]),
 );
 
+// The plates of the screens' titles (titlePlate in src/ui.js). font, slant and pad are
+// fractions of the height, which grows on a phone; maxW: what fits between the back and the
+// options buttons.
+export const PLATE = { h: 72, maxW: 610, font: 0.5, slant: 0.24, pad: 0.55 };
+
 export const FONTS = {
   title: '"Bungee", "Arial Black", sans-serif',
   ui: '"Rubik", "Arial", sans-serif',

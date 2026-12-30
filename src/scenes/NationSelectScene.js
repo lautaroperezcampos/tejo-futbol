@@ -269,8 +269,6 @@ export default class NationSelectScene extends Phaser.Scene {
       for (let i = 0; i < n.titles; i++) {
         this.cupsLayer.add(this.add.image(label.x + label.width / 2 + 34 + i * 40, tallY(640) - 2, 'trophy').setScale(0.14));
       }
-    } else {
-      this.cupsLayer.add(uiText(this, CX, tallY(640), t('nation.noCups'), 18, '#aeb6c6'));
     }
 
     // Little pop when the nation changes.
@@ -311,7 +309,6 @@ export default class NationSelectScene extends Phaser.Scene {
         { texture: kitTexture(this, nation.home, '10'), scale: 0.55 },
       ],
       vs: false,
-      subtitle: t('cup.setupSub', { team: nation.short }),
       extraRows: [formatRow, sizeRow, drawRow],
       difficulty: 'medium',
       // Changing the format swaps the size options, keeping the closest size.

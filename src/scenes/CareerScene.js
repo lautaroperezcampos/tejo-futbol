@@ -4,7 +4,7 @@ import {
 } from '../config.js';
 import { makeTextures, kitTexture } from '../art.js';
 import {
-  titleText, uiText, ribbon, button, goTo, wipeIn, playMenuMusic, optionsButton, menuBackground, backButton,
+  titleText, uiText, titlePlate, button, goTo, wipeIn, playMenuMusic, optionsButton, menuBackground, backButton,
   sportsCard, starsOf, SHOW_FOCUS, drawStarIcon, drawExitIcon, drawPlayIcon,
   fitWidth, growWindow, confirmWindow,
 } from '../ui.js';
@@ -91,7 +91,7 @@ export default class CareerScene extends Phaser.Scene {
     titleText(this, CX, tallY(64), t('career.title'), F(50));
     backButton(this, () => (this.modal ? this.closeModal() : goTo(this, 'Menu')));
     optionsButton(this, GAME_W - 48, tallY(48));
-    ribbon(this, CX, tallY(132), t('career.season', { n: c.season }), 300 * GROW, 46 * GROW);
+    titlePlate(this, CX, tallY(132), t('career.season', { n: c.season }), { h: 52 * GROW });
 
     this.drawClub();
     this.drawObjective();
@@ -232,7 +232,7 @@ export default class CareerScene extends Phaser.Scene {
     });
     const x = TILE_X + w + TILE_GAP;
     if (!cup) {
-      this.competitionTile(x, w, { icon: 'trophy', title: t('career.tile.noCup'), sub: t('career.tile.noCupSub'), dim: true });
+      this.competitionTile(x, w, { icon: 'trophy', title: t('career.tile.noCup'), dim: true });
       return;
     }
     const out = cupOver(cup) || cup.eliminated;
@@ -241,7 +241,7 @@ export default class CareerScene extends Phaser.Scene {
   }
 
   // A competition: its icon on the left, its name and how it's going.
-  competitionTile(x, w, { icon, title, sub, dim = false, progress = null }) {
+  competitionTile(x, w, { icon, title, sub = '', dim = false, progress = null }) {
     const { y, h } = COMPS;
     this.tile(x, y, w, h, { dim });
     const size = h * 0.62;
@@ -249,7 +249,7 @@ export default class CareerScene extends Phaser.Scene {
     if (dim) art.setTint(0x434b5c).setAlpha(0.7);
     const left = x + size + 30;
     const max = x + w - 18 - left;
-    this.fit(titleText(this, left, y + h * 0.34, title, F(23), dim ? '#aeb6c6' : PALETTE.titleFill).setOrigin(0, 0.5), max);
+    this.fit(titleText(this, left, y + h * (sub ? 0.34 : 0.5), title, F(23), dim ? '#aeb6c6' : PALETTE.titleFill).setOrigin(0, 0.5), max);
     this.fit(uiText(this, left, y + h * 0.63, sub, F(16), '#aeb6c6').setOrigin(0, 0.5), max);
     if (progress === null) return;
     const g = this.add.graphics();
@@ -495,11 +495,11 @@ export default class CareerScene extends Phaser.Scene {
     const c = this.career;
     const offers = c.offers ?? [];
     const rows = offers.length + (c.fired ? 0 : 1);
-    const modal = this.openPanel(170 + rows * 112, t(c.fired ? 'career.offers.firedTitle' : 'career.offers.title'), t(c.fired ? 'career.offers.firedSub' : 'career.offers.sub'));
+    const modal = this.openPanel(130 + rows * 112, t(c.fired ? 'career.offers.firedTitle' : 'career.offers.title'));
     modal.parts.forEach((p) => p.setDepth(100));
     offers.forEach((id, i) => {
       const club = TEAM_BY_ID[id];
-      const y = modal.top + 180 + i * 112;
+      const y = modal.top + 150 + i * 112;
       const btn = button(this, CX + 40, y, 480, 92, '', () => this.takeOffer(id), 24);
       btn.container.list[1].setText(`${club.short}   ${starsOf(club.strength)}`).setX(-30);
       const sub = uiText(this, -30, 30, this.divisionOf(id), 15, PALETTE.yellow);
@@ -509,7 +509,7 @@ export default class CareerScene extends Phaser.Scene {
       modal.buttons.push(btn);
     });
     if (!c.fired) {
-      const y = modal.top + 180 + offers.length * 112;
+      const y = modal.top + 150 + offers.length * 112;
       const stay = button(this, CX, y, 520, 80, t('career.offers.stay', { team: this.club.short }), () => this.takeOffer(null), 24);
       stay.setPrimary(true);
       this.addToModal(stay.container, stay.zone);

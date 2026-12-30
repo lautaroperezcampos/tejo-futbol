@@ -1,10 +1,10 @@
-// Shared cartoon UI pieces: chunky outlined text, buttons, the purple ribbon banner and
+// Shared cartoon UI pieces: chunky outlined text, buttons, the plate of the titles and
 // the striped wipe used between screens.
-import { COLORS, PALETTE, FONTS, GAME_W, GAME_H, BOT_LEVELS, CREATORS, STUDIO_LOGO, MOBILE_LAYOUT } from './config.js';
+import { COLORS, PALETTE, FONTS, GAME_W, GAME_H, BOT_LEVELS, CREATORS, STUDIO_LOGO, MOBILE_LAYOUT, PLATE } from './config.js';
 import { t, botLevelName } from './i18n.js';
 import { startLoop, stopLoop } from './music.js';
 import { unlockAudio, sfx, isMuted, toggleMute, onVolumeChange } from './sound.js';
-import { MOBILE, vibrate, tallY, SCREEN_H } from './mobile.js';
+import { MOBILE, vibrate, tallY, SCREEN_H, GROW } from './mobile.js';
 
 // A short squish when something is tapped, so the finger feels it (and a tiny buzz on
 // phones). setTimeout instead of a tween: tweens are stopped on the pause screen.
@@ -941,43 +941,59 @@ export function creditsPanel(scene, onClose) {
   return { container, key, close };
 }
 
-// A purple ribbon with notched tails, like a sports title card. Returns a container
-// centred on (x, y) holding the ribbon and its label.
-export function ribbon(scene, x, y, label, width = 420, height = 58) {
-  const g = scene.add.graphics();
-  const hw = width / 2;
-  const hh = height / 2;
-  const tail = 36;
-  const notch = 14;
-
-  // Tails behind the ribbon, a bit lower and darker.
-  for (const side of [-1, 1]) {
-    const inner = side * (hw - 20);
-    const outer = side * (hw + tail);
-    const pts = [
-      { x: inner, y: -hh + 12 }, { x: outer, y: -hh + 12 }, { x: outer - side * notch, y: 12 },
-      { x: outer, y: hh + 12 }, { x: inner, y: hh + 12 },
-    ];
-    g.fillStyle(COLORS.purpleDark, 1);
-    g.fillPoints(pts, true);
-    g.lineStyle(5, COLORS.ink, 1);
-    g.strokePoints(pts, true);
-  }
-
-  g.fillStyle(COLORS.purple, 1);
-  g.fillRect(-hw, -hh, width, height);
-  g.fillStyle(0xffffff, 0.18);
-  g.fillRect(-hw, -hh, width, height * 0.35);
-  g.lineStyle(5, COLORS.ink, 1);
-  g.strokeRect(-hw, -hh, width, height);
-
+// A screen's title on a plate with the shape of the logo's: near-black, slanted and with a
+// lime line inside. As wide as its text (and never more than maxW: long texts shrink).
+// flag: a texture shown before the text. Returns a container centred on (x, y).
+export function titlePlate(scene, x, y, label, { h = PLATE.h * GROW, maxW = PLATE.maxW, flag = null } = {}) {
   const text = scene.add.text(0, 0, label, {
-    fontFamily: FONTS.title,
-    fontSize: `${Math.round(height * 0.5)}px`,
-    color: PALETTE.white,
-    stroke: PALETTE.ink,
-    strokeThickness: 6,
+    fontFamily: FONTS.title, fontSize: `${Math.round(h * PLATE.font)}px`, color: PALETTE.white,
   }).setOrigin(0.5);
+  const slant = h * PLATE.slant;
+  const pad = h * PLATE.pad;
+  const pic = flag && scene.add.image(0, 0, flag);
+  if (pic) pic.setScale((h * 0.5) / pic.height);
+  const flagW = pic ? pic.displayWidth + h * 0.25 : 0;
+  fitWidth(text, maxW - pad * 2 - flagW);
+  const w = text.displayWidth + flagW + pad * 2;
+  text.setX(flagW / 2);
+  pic?.setX(-w / 2 + pad + pic.displayWidth / 2);
 
-  return scene.add.container(x, y, [g, text]);
+  const g = scene.add.graphics();
+  // The same slanted box, `inset` px smaller on each side and with rounded corners.
+  const box = (inset, color, dy = 0) => {
+    const hw = w / 2 - inset;
+    const hh = h / 2 - inset;
+    const s = (slant * hh) / h;
+    const path = roundedPath([
+      { x: -hw + s, y: -hh + dy }, { x: hw + s, y: -hh + dy }, { x: hw - s, y: hh + dy }, { x: -hw - s, y: hh + dy },
+    ], Math.max(4, h * 0.16 - inset));
+    g.fillStyle(color, 1);
+    g.fillPoints(path, true);
+  };
+  box(0, COLORS.ink, h * 0.07);
+  box(0, COLORS.ink);
+  box(h * 0.075, COLORS.yellow);
+  box(h * 0.075 + Math.max(3, h * 0.045), COLORS.ink);
+  return scene.add.container(x, y, [g, pic, text].filter(Boolean));
+}
+
+// The points of a polygon with its corners rounded (r: how far from the corner they start).
+function roundedPath(points, r) {
+  const out = [];
+  points.forEach((p, i) => {
+    const towards = (q) => {
+      const d = Math.hypot(q.x - p.x, q.y - p.y);
+      return { x: p.x + ((q.x - p.x) * r) / d, y: p.y + ((q.y - p.y) * r) / d };
+    };
+    const a = towards(points[(i + points.length - 1) % points.length]);
+    const b = towards(points[(i + 1) % points.length]);
+    for (let k = 0; k <= 6; k++) {
+      const m = k / 6;
+      out.push({
+        x: (1 - m) ** 2 * a.x + 2 * m * (1 - m) * p.x + m * m * b.x,
+        y: (1 - m) ** 2 * a.y + 2 * m * (1 - m) * p.y + m * m * b.y,
+      });
+    }
+  });
+  return out;
 }

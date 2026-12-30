@@ -23,20 +23,20 @@ const L = MOBILE
     row: { first: 262 * S, gap: 214 * S, h: 200 * S },
     // y, ramp...: from the middle of the row; segH: the first segment's height and what each adds.
     bar: { left: 122, seg: 52, gap: 6, y: 78 * S, segH: 50 * S, ramp: 4.5 * S, zoneY: 46 * S, zoneH: 104 * S, arrow: 48, arrowGap: 42, arrowW: 72 },
-    title: { y: 82 * S, size: 80 }, label: { y: -66 * S, size: 34 }, sub: { y: -30 * S, size: 20 }, percent: { y: -52 * S, size: 40 },
+    title: { y: 82 * S, size: 80 }, label: { y: -52 * S, size: 40 }, percent: { y: -52 * S, size: 40 },
     mute: { y: 872 * S, h: 100 * S, size: 30 }, done: { y: 1000 * S, w: 420, h: 104 * S, size: 38 },
   }
   : {
     card: { x: 50, y: 220, w: GAME_W - 100, h: 690 },
     row: { first: 180, gap: 96, h: 80 },
     bar: { left: 345, seg: 22, gap: 3, y: 20, segH: 18, ramp: 2.4, zoneY: 0, zoneH: 80, arrow: 22, arrowGap: 26, arrowW: 40 },
-    title: { y: 70, size: 60 }, label: { y: -11, size: 22 }, sub: { y: 17, size: 13 }, percent: { y: 0, size: 20 },
+    title: { y: 70, size: 60 }, label: { y: 0, size: 24 }, percent: { y: 0, size: 20 },
     mute: { y: 472, h: 66, size: 22 }, done: { y: 568, w: 240, h: 64, size: 26 },
   };
 const CARD = L.card;
 const ROW = { ...L.row, first: CARD.y + L.row.first };
 const BAR = L.bar; // ten segments, one per 10 %
-// Each label and the line under it come from src/lang/ (sound.<ch> and sound.<ch>.sub).
+// Each label comes from src/lang/ (sound.<ch>).
 const SLIDERS = ['music', 'crowd', 'sfx'];
 const MUTE_ROW = SLIDERS.length;
 const DONE_ROW = SLIDERS.length + 1;
@@ -113,7 +113,6 @@ export default class SoundScene extends Phaser.Scene {
   makeSlider(ch, y, index) {
     const bg = this.add.graphics();
     uiText(this, CARD.x + 40, y + L.label.y, t(`sound.${ch}`), L.label.size).setOrigin(0, 0.5);
-    uiText(this, CARD.x + 40, y + L.sub.y, t(`sound.${ch}.sub`), L.sub.size, '#aeb6c6').setOrigin(0, 0.5);
     const bar = this.add.graphics();
     const percent = this.add.text(CARD.x + CARD.w - 40, y + L.percent.y, '', {
       fontFamily: FONTS.title, fontSize: `${L.percent.size}px`, color: PALETTE.white, stroke: PALETTE.ink, strokeThickness: 5,

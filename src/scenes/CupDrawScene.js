@@ -40,7 +40,6 @@ export default class CupDrawScene extends Phaser.Scene {
     menuBackground(this, 0.62);
     const groups = this.cup.format === 'groups';
     titleText(this, CX, 66, t(groups ? 'draw.titleGroups' : 'draw.titleBracket'), 46);
-    this.status = uiText(this, CX, 132, '', 17, PALETTE.yellow);
     optionsButton(this, GAME_W - 48, tallY(48));
     backButton(this, () => this.back());
 
@@ -136,8 +135,6 @@ export default class CupDrawScene extends Phaser.Scene {
       });
     });
 
-    const p = this.picked && this.slots[this.picked.box][this.picked.row];
-    this.status.setText(p ? t('draw.picked', { team: NATION_BY_ID[p].short }) : t('draw.sub'));
     this.buttons.forEach((b, i) => b.setActive(this.button === i));
   }
 

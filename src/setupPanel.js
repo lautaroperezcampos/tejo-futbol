@@ -35,7 +35,6 @@ const levels = () => ['veryEasy', 'easy', 'medium', 'hard'].map((id) => ({ id, l
 export default class SetupPanel {
   //   icons: [{ texture, scale }] shown at the top (kits, a flag...)
   //   vs: write 'VS' between two icons (two kits facing off); defaults to true for two
-  //   subtitle: line under the title
   //   extraRows: more { key, label, values: [{ id, label }], index } rows shown first
   //   difficulty: starting level id, or null to hide that row
   //   rememberBotLevel: store the chosen difficulty as the default for vs-bot matches
@@ -44,7 +43,7 @@ export default class SetupPanel {
   //   onClosed(): the panel is gone (started or cancelled)
   //   title / playLabel: the heading and the main button's text (ANTES DE JUGAR / JUGAR)
   constructor(scene, {
-    icons = [], vs = icons.length === 2, subtitle = '', extraRows = [], difficulty = null, rememberBotLevel = false,
+    icons = [], vs = icons.length === 2, extraRows = [], difficulty = null, rememberBotLevel = false,
     onChange, onStart, onCancel, onClosed, title = t('setup.title'), playLabel = t('setup.play'),
   }) {
     this.scene = scene;
@@ -61,11 +60,11 @@ export default class SetupPanel {
 
     // Without icons the heading goes up and the rows with it.
     // On a phone it takes the screen's width and everything is up to 1.6 times bigger, centred.
-    const usual = 350 - (icons.length ? 0 : 100) + rows.length * SETUP_ROW.gap;
+    const usual = 295 - (icons.length ? 0 : 100) + rows.length * SETUP_ROW.gap;
     const G = MOBILE ? Math.min(1.6, (SCREEN_H - MOBILE_LAYOUT.panelPad * 4) / usual) : 1;
     const lift = (icons.length ? 0 : 100) * G;
     const gap = SETUP_ROW.gap * G;
-    const height = 240 * G - lift + rows.length * gap + 110 * G;
+    const height = 205 * G - lift + rows.length * gap + 90 * G;
     const top = MOBILE ? (GAME_H - height) / 2 : rows.length > 4 ? 150 : rows.length > 2 ? 230 : 290;
     const half = MOBILE ? MOBILE_LAYOUT.panelW / 2 : 310;
     const dim = scene.add.rectangle(0, -GAME_H, GAME_W, GAME_H * 3, COLORS.ink, 0.78).setOrigin(0).setInteractive();
@@ -84,7 +83,6 @@ export default class SetupPanel {
     });
     if (vs && icons.length === 2) parts.push(titleText(scene, cx, top + 62 * G, t('common.vs'), Math.round(34 * G), PALETTE.yellow));
     parts.push(fitWidth(titleText(scene, cx, top + 140 * G - lift, title, Math.round(40 * G)), half * 2 - 40));
-    parts.push(fitWidth(uiText(scene, cx, top + 186 * G - lift, subtitle, Math.round(17 * G), PALETTE.yellow), half * 2 - 40));
 
     // Each row: a bar with the value between a ◀ and a ▶ button. Tapping the bar's left
     // half goes back too, and its right half forward.
@@ -93,7 +91,7 @@ export default class SetupPanel {
     const rowW = Math.min(SETUP_ROW.w * G, half * 2 - 2 * (arrowR * 2 + SETUP_ROW.arrowGap * G * 2));
     this.rowW = rowW;
     rows.forEach((row, i) => {
-      const y = top + 250 * G - lift + i * gap;
+      const y = top + 220 * G - lift + i * gap;
       row.btn = button(scene, cx, y, rowW, SETUP_ROW.h * G, '', (pointer, localX) => {
         this.focus(i);
         this.change(localX < rowW / 2 ? -1 : 1);
@@ -117,8 +115,6 @@ export default class SetupPanel {
         parts.push(arrow, zone);
       }
     });
-    const hazardsY = top + 250 * G - lift + (rows.length - 1) * gap;
-    parts.push(fitWidth(uiText(scene, cx, hazardsY + 48 * G, t('setup.hazardsHint'), Math.round(15 * G), PALETTE.cyan), half * 2 - 40));
 
     this.play = button(scene, cx, top + height - 60 * G, (lift ? 400 : 340) * G, 70 * G, playLabel, () => this.start(), Math.round(30 * G));
     this.play.zone.on('pointerover', () => this.focus(rows.length));

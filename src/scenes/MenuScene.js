@@ -1,8 +1,8 @@
 import * as Phaser from 'phaser';
-import { GAME_W, GAME_H, COLORS, PALETTE, FONTS, LOGO, WORLD_RULES } from '../config.js';
+import { GAME_W, GAME_H, COLORS, PALETTE, FONTS, LOGO } from '../config.js';
 import { makeTextures } from '../art.js';
 import {
-  titleText, uiText, ribbon, goTo, wipeIn, playMenuMusic, optionsButton, openOptions, menuBackground,
+  titleText, uiText, titlePlate, goTo, wipeIn, playMenuMusic, optionsButton, openOptions, menuBackground,
   backButton, pressFeedback, SHOW_FOCUS, SHOW_KEY_HINTS,
 } from '../ui.js';
 import { unlockAudio, sfx } from '../sound.js';
@@ -35,11 +35,11 @@ import { t } from '../i18n.js';
 const CX = GAME_W / 2;
 // The cards of a page: this wide, a bit shorter than what fits (fill) and at most maxH,
 // centred in the space under the page's title (see layoutPages).
-const CARD = { w: 700, maxH: 300, fill: 0.85, gap: 24, top: 112, bottom: 36 };
+const CARD = { w: 700, maxH: 300, fill: 0.85, gap: 24, top: 126, bottom: 36 };
 // A page with many rows (the leagues): tall rows one under the other, more than fit, so
 // the page slides with a finger (or the mouse wheel). drag: how far a finger moves
 // before it's a slide and not a tap.
-const LIST = { h: 150, gap: 16, top: 20, bottom: 30, drag: 12 };
+const LIST = { h: 128, gap: 16, top: 20, bottom: 30, drag: 12 };
 // The other countries' leagues: a row each on the LIGA page.
 const WORLD_KEYS = WORLD_LEAGUES.map((league) => `lg-${league.id}`);
 const countryOf = (key) => key.slice(3);
@@ -128,7 +128,7 @@ export default class MenuScene extends Phaser.Scene {
     // The page's title, the back button and the options, all at the top of the screen
     // (on a phone, above the 820 x 1120 layout).
     this.makeListScroll(view);
-    this.pageRibbon = this.add.container(CX, view.top + 54).setDepth(10);
+    this.pageTitle = this.add.container(CX, view.top + 58).setDepth(10);
     this.backBtn = backButton(this, () => this.goBack(), 52, view.top + 52).setDepth(10);
     optionsButton(this, GAME_W - 52, view.top + 52).setDepth(10);
 
@@ -307,18 +307,19 @@ export default class MenuScene extends Phaser.Scene {
     return this.makeCard('play', [title], title);
   }
 
-  // A wide card: its icon on the left (fitting the card's height), the title and the lines
-  // of description, all straight and left-aligned.
-  wideCard(key, icon, title, lines, extra = []) {
+  // A wide card: its icon on the left (fitting the card's height), the title and, if there's
+  // a saved game, a line with where it is.
+  wideCard(key, icon, title, status = null, extra = []) {
+    const lines = status ? [status] : [];
     const { w, h } = CARDS[key];
     const left = -w / 2;
     const size = Math.min(h - 44, 150);
     icon.setPosition(left + 36 + size / 2, 0);
     icon.setScale(size / Math.max(icon.width, icon.height));
     const textX = left + 76 + size;
-    const titleY = -(lines.length * 30) / 2 - 4;
-    const titleTxt = this.cardTitle(textX, titleY, title, 38, 0);
-    const lineTxts = lines.map((line, i) => uiText(this, textX + 2, titleY + 44 + i * 30, line, 19).setOrigin(0, 0.5));
+    const titleY = -(lines.length * 40) / 2;
+    const titleTxt = this.cardTitle(textX, titleY, title, 50, 0);
+    const lineTxts = lines.map((line) => uiText(this, textX + 2, titleY + 52, line, 26).setOrigin(0, 0.5));
     const room = w / 2 - textX - 22;
     for (const txt of [titleTxt, ...lineTxts]) {
       if (txt.width > room) txt.setScale(room / txt.width);
@@ -334,37 +335,35 @@ export default class MenuScene extends Phaser.Scene {
   makeNormalCard() {
     const ball = this.add.image(0, 0, 'ball');
     this.tweens.add({ targets: ball, angle: 360, duration: 3000, repeat: -1 });
-    return this.wideCard('normal', ball, t('menu.normal'), [t('menu.normal.line1'), t('menu.normal.line2')]);
+    return this.wideCard('normal', ball, t('menu.normal'));
   }
 
   makeTournamentCard() {
     const trophy = this.add.image(0, 0, 'trophy');
     this.sway(trophy, 6, 1100);
-    return this.wideCard('tournament', trophy, t('menu.tournament'), [t('menu.tournament.line1'), t('menu.tournament.line2')]);
+    return this.wideCard('tournament', trophy, t('menu.tournament'));
   }
 
-  // Career: the coach in his suit; the lines say where the saved career is, if there's one.
+  // Career: the coach in his suit; the line says where the saved career is, if there's one.
   makeCareerCard() {
     const career = loadCareer();
     const coach = this.add.image(0, 0, 'coach');
     this.sway(coach, 4, 900);
-    const lines = career
-      ? [t('menu.career.continue', { season: career.season, team: TEAM_BY_ID[career.userId].short }), t('menu.career.line2')]
-      : [t('menu.career.line1'), t('menu.career.line2')];
-    return this.wideCard('career', coach, t('menu.career'), lines);
+    const status = career && t('menu.career.continue', { season: career.season, team: TEAM_BY_ID[career.userId].short });
+    return this.wideCard('career', coach, t('menu.career'), status);
   }
 
   makeEditorCard() {
     const pencil = this.add.image(0, 0, 'pencil');
     this.sway(pencil, 8, 800);
-    return this.wideCard('editor', pencil, t('menu.editor'), [t('menu.editor.line1'), t('menu.editor.line2')]);
+    return this.wideCard('editor', pencil, t('menu.editor'));
   }
 
   // Campeonato's LIGA card: opens the page where you pick Primera or B Nacional.
   makeLeaguesCard() {
     const table = this.add.image(0, 0, 'standings');
     this.sway(table, 3, 1200);
-    return this.wideCard('leagues', table, t('menu.league'), [t('menu.leagues.sub')]);
+    return this.wideCard('leagues', table, t('menu.league'));
   }
 
   // key: 'league' (Primera) or 'leagueB': a row of the leagues list with the Argentine flag.
@@ -372,27 +371,14 @@ export default class MenuScene extends Phaser.Scene {
     const b = key === 'leagueB';
     const saved = loadLeague(b ? LEAGUE_KEYS.b : LEAGUE_KEYS.primera);
     const name = `${NATION_BY_ID.argentina.short} · ${t(b ? 'menu.leagueB' : 'team.group.primera')}`;
-    const about = t(b ? 'menu.leagueB.sub' : 'menu.league.sub');
-    return this.leagueRow(key, 'argentina', name, about, this.leagueProgress(saved) ?? t(b ? 'menu.leagueB.more' : 'menu.league.more'), !!this.leagueProgress(saved));
+    return this.leagueRow(key, 'argentina', name, this.leagueProgress(saved));
   }
 
   // Another country's league: its flag and name, and where the saved one is.
   makeWorldLeagueCard(key) {
     const league = WORLD_LEAGUE_BY_ID[countryOf(key)];
     const saved = loadLeague(worldLeagueKey(league.id));
-    const rules = WORLD_RULES[league.id];
-    const about = t(`world.short.${rules.system}`, { n: league.teams.length });
-    // The places for the continental cups, if there's no league going on.
-    const [[a, n], [b, m]] = Object.entries(rules.spots);
-    const cups = t('menu.world.cups', { n, a: t(`clubCup.${a}`), m, b: t(`clubCup.${b}`) });
-    const progress = this.leagueProgress(saved);
-    return this.leagueRow(key, league.nation, NATION_BY_ID[league.nation].short, about, progress ?? cups, !!progress);
-  }
-
-  // What a league row says under its name: the matchday or playoff round of the saved
-  // league, or what the league is like.
-  leagueStatus(saved, idle) {
-    return this.leagueProgress(saved) ?? idle;
+    return this.leagueRow(key, league.nation, NATION_BY_ID[league.nation].short, this.leagueProgress(saved));
   }
 
   // Where a saved league is ("Seguir: fecha 3 de 38", a playoff round), or null.
@@ -409,37 +395,37 @@ export default class MenuScene extends Phaser.Scene {
     return roundKey ? t(roundKey) : roundName(currentPlayoffRound(saved).length * 2);
   }
 
-  // A row of the leagues list: the big flag on the left, the name and two lines: what the
-  // league is like and either where the saved one is (yellow) or something more about it.
-  leagueRow(key, nationId, name, about, more, going = false) {
+  // A row of the leagues list: the big flag on the left, the name and where the saved one
+  // is, if there's one.
+  leagueRow(key, nationId, name, status) {
     const { w, h } = CARDS[key];
     const left = -w / 2;
     const flag = this.add.image(0, 0, flagTexture(this, nationId));
-    flag.setScale((h * 0.5) / flag.height);
+    flag.setScale((h * 0.58) / flag.height);
     flag.setPosition(left + 30 + flag.displayWidth / 2, 0);
     const textX = left + 58 + flag.displayWidth;
-    const title = this.cardTitle(textX, -h * 0.22, name, 36, 0);
-    const line1 = uiText(this, textX + 2, h * 0.1, about, 20).setOrigin(0, 0.5);
-    const line2 = uiText(this, textX + 2, h * 0.3, more, 19, going ? PALETTE.yellow : '#e8ebf1').setOrigin(0, 0.5);
+    const title = this.cardTitle(textX, status ? -h * 0.15 : 0, name, 40, 0);
+    const line = status && uiText(this, textX + 2, h * 0.22, status, 23, PALETTE.yellow).setOrigin(0, 0.5);
+    const texts = [title, line].filter(Boolean);
     const room = w / 2 - textX - 22;
-    for (const txt of [title, line1, line2]) {
+    for (const txt of texts) {
       if (txt.width > room) txt.setScale(room / txt.width);
     }
-    return this.makeCard(key, [flag, title, line1, line2], title);
+    return this.makeCard(key, [flag, ...texts], title);
   }
 
   // Campeonato's COPAS card: opens the page with the nations cup and the two club cups.
   makeCupsCard() {
     const cup = this.add.image(0, 0, 'worldCup');
     this.sway(cup, 6, 1100);
-    return this.wideCard('cups', cup, t('menu.cups'), [t('menu.cups.sub')]);
+    return this.wideCard('cups', cup, t('menu.cups'));
   }
 
-  // A cup's card: its trophy, its name and a line under it.
+  // A cup's card: its trophy, its name and where the saved one is.
   cupRow(key, texture, name, status) {
     const pic = this.add.image(0, 0, texture);
     this.sway(pic, 5, 1200);
-    return this.wideCard(key, pic, name, [status]);
+    return this.wideCard(key, pic, name, status);
   }
 
   // COPAS DE AMÉRICA / COPAS DE EUROPA: the two trophies side by side.
@@ -447,7 +433,7 @@ export default class MenuScene extends Phaser.Scene {
     const pics = textures.map((tex, i) => this.add.image((i - 0.5) * 96, i ? 10 : 0, tex).setScale(i ? 0.9 : 1));
     const pair = this.add.container(0, 0, pics).setSize(200, 190);
     this.sway(pair, 4, 1300);
-    return this.wideCard(key, pair, t(`menu.${key}`), [t(`menu.${key}.sub`)]);
+    return this.wideCard(key, pair, t(`menu.${key}`));
   }
 
   // kind: 'lib' (Copa Libertad) or 'sud' (Copa Sudamérica); shows where its saved cup is.
@@ -455,7 +441,7 @@ export default class MenuScene extends Phaser.Scene {
     const saved = loadClubCup(kind);
     const subText = saved && !isClubCupFinished(saved)
       ? t('menu.cup.continue', { stage: clubStageLabel(saved).split(' · ')[0] })
-      : t(`menu.${kind}.sub`);
+      : null;
     return this.cupRow(kind, `${kind}Cup`, t(`clubCup.${kind}`), subText);
   }
 
@@ -464,7 +450,7 @@ export default class MenuScene extends Phaser.Scene {
     const saved = loadTournament(kind);
     const subText = saved && !isTourFinished(saved)
       ? t('menu.cup.continue', { stage: tourStageLabel(saved) })
-      : t(`menu.${kind}.sub`);
+      : null;
     return this.cupRow(kind, texture, t(`clubCup.${kind}`), subText);
   }
 
@@ -473,7 +459,7 @@ export default class MenuScene extends Phaser.Scene {
     const saved = loadCup();
     const subText = saved && !isCupFinished(saved)
       ? t('menu.cup.continue', { stage: stageLabel(saved).split(' · ')[0] })
-      : t('menu.cup.sub');
+      : null;
     return this.cupRow('cup', 'worldCup', t('menu.cup'), subText);
   }
 
@@ -530,10 +516,10 @@ export default class MenuScene extends Phaser.Scene {
     const home = page === 'home';
     this.logo.setVisible(home);
     this.hints.forEach((hint) => hint.setVisible(home && SHOW_KEY_HINTS));
-    this.pageRibbon.removeAll(true);
+    this.pageTitle.removeAll(true);
     if (PAGES[page].title) {
       const title = t(PAGES[page].title);
-      this.pageRibbon.add(ribbon(this, 0, 0, title, Math.min(540, title.length * 24 + 80), 52));
+      this.pageTitle.add(titlePlate(this, 0, 0, title));
     }
     this.backBtn.setVisible(!home);
     this.listCover.setVisible(!!PAGES[page].list);
